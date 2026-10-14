@@ -34,3 +34,23 @@ export const CreateProjectInputSchema = z
   .strict();
 
 export type CreateProjectInput = z.input<typeof CreateProjectInputSchema>;
+
+/**
+ * The key cannot change after creation: task keys such as WEB-12 are shown and linked
+ * (LLD-backend 4.3). `version` is the project version the edit is based on.
+ */
+export const UpdateProjectInputSchema = z
+  .object({
+    name: z.string().trim().min(1).max(PROJECT_NAME_MAX_LENGTH).optional(),
+    description: z.string().max(PROJECT_DESCRIPTION_MAX_LENGTH).optional(),
+    color: z.enum(PALETTE).optional(),
+    version: z.number().int().positive(),
+  })
+  .strict();
+
+export type UpdateProjectInput = z.input<typeof UpdateProjectInputSchema>;
+
+/** Task counts, requested only by the project index (LLD-backend 4.4, R31). Top-level tasks. */
+export type ProjectCounts = { taskCount: number; openTaskCount: number };
+
+export type ProjectListItem = Project & Partial<ProjectCounts>;

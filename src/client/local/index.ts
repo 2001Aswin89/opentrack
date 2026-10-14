@@ -4,7 +4,7 @@ import { newId as defaultNewId, type IdGenerator } from "@/shared/ids";
 
 import type { Repositories } from "../repositories";
 
-import { createLocalCommands } from "./local-commands";
+import { createLocalCommands } from "./commands";
 import { DEMO_USER_ID, upgradeDemoData } from "./local-data";
 import { createRepositoriesFromCommands } from "./local-repositories";
 import { LocalStore, type KeyValueStorage } from "./local-store";

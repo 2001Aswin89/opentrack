@@ -1,7 +1,12 @@
 import type { Activity } from "@/shared/schemas/activity";
 import type { CreateLabelInput, Label } from "@/shared/schemas/label";
-import type { CreateProjectInput, Project } from "@/shared/schemas/project";
-import type { Status } from "@/shared/schemas/status";
+import type {
+  CreateProjectInput,
+  Project,
+  ProjectListItem,
+  UpdateProjectInput,
+} from "@/shared/schemas/project";
+import type { CreateStatusInput, ReorderStatusInput, Status } from "@/shared/schemas/status";
 import type {
   Board,
   CreateTaskInput,
@@ -22,17 +27,29 @@ export type Page<T> = { data: T[]; nextCursor: string | null };
 export type ProjectWithStatuses = Project & { statuses: Status[] };
 
 export interface ProjectRepository {
-  list(options?: { archived?: boolean }): Promise<Page<Project>>;
+  /** Counts are for the project index only; the sidebar never asks for them (R31). */
+  list(options?: { archived?: boolean; includeCounts?: boolean }): Promise<Page<ProjectListItem>>;
   /** Accepts the project id or its key; rejects with AppError("not_found"). */
   get(idOrKey: string): Promise<ProjectWithStatuses>;
   /** Creates the project and its default statuses. Rejects with "validation_failed" or "key_taken". */
   create(input: CreateProjectInput): Promise<Project>;
+  /** Name, description and colour. Rejects with "version_conflict" or "project_archived". */
+  update(id: string, input: UpdateProjectInput): Promise<Project>;
+  /** Archived projects are hidden from the main list and read-only. */
+  setArchived(id: string, archived: boolean): Promise<Project>;
   /** First page and count of every status column (LLD-backend 4.4, R31). */
   board(
     projectId: string,
     filter?: Omit<TaskFilter, "projectId">,
     perColumn?: number,
   ): Promise<Board>;
+}
+
+export interface StatusRepository {
+  /** Appended to the project's statuses. Rejects with "status_name_taken". */
+  create(projectId: string, input: CreateStatusInput): Promise<Status>;
+  /** Returns the project's statuses in their new order. */
+  reorder(id: string, input: ReorderStatusInput): Promise<Status[]>;
 }
 
 export interface TaskRepository {
@@ -58,6 +75,7 @@ export interface LabelRepository {
 
 export interface Repositories {
   projects: ProjectRepository;
+  statuses: StatusRepository;
   tasks: TaskRepository;
   labels: LabelRepository;
 }

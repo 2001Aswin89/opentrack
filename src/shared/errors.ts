@@ -9,6 +9,7 @@ export const ERROR_CODES = [
   "conflict",
   "key_taken",
   "label_exists",
+  "status_name_taken",
   "project_archived",
   "version_conflict",
   "forbidden",

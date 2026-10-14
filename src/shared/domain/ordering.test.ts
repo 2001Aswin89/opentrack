@@ -7,6 +7,7 @@ import {
   isStrictlyOrdered,
   keyAfter,
   keyBetween,
+  placeAmong,
 } from "./ordering";
 
 describe("ordering keys", () => {
@@ -53,5 +54,50 @@ describe("ordering keys", () => {
       { id: "a", position: "a0" },
     ];
     expect(items.sort(compareByPosition).map((i) => i.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("placeAmong", () => {
+  const column = () => freshKeys(3).map((position, i) => ({ id: `t${i}`, position }));
+  const order = (items: { id: string; position: string }[]) =>
+    [...items].sort((a, b) => compareKeys(a.position, b.position)).map((i) => i.id);
+
+  it("places an item after a neighbour, before one, or at the end", () => {
+    const items = column();
+    const after = placeAmong(items, { afterId: "t0" });
+    expect(order([...items, { id: "new", position: after.position }])).toEqual([
+      "t0",
+      "new",
+      "t1",
+      "t2",
+    ]);
+    const before = placeAmong(items, { beforeId: "t0" });
+    expect(order([...items, { id: "new", position: before.position }])).toEqual([
+      "new",
+      "t0",
+      "t1",
+      "t2",
+    ]);
+    const end = placeAmong(items, { afterId: "gone" });
+    expect(order([...items, { id: "new", position: end.position }])).toEqual([
+      "t0",
+      "t1",
+      "t2",
+      "new",
+    ]);
+    expect(after.renumbered.size).toBe(0);
+  });
+
+  it("renumbers the siblings when the neighbours share a key", () => {
+    const [a, b] = freshKeys(2) as [string, string];
+    const items = [
+      { id: "t0", position: a },
+      { id: "t1", position: a },
+      { id: "t2", position: b },
+    ];
+    const { position, renumbered } = placeAmong(items, { afterId: "t0", beforeId: "t1" });
+    const next = items.map((i) => ({ ...i, position: renumbered.get(i.id) ?? i.position }));
+    expect(order([...next, { id: "new", position }])).toEqual(["t0", "new", "t1", "t2"]);
+    expect(new Set(next.map((i) => i.position)).size).toBe(3);
   });
 });

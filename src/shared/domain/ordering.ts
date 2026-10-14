@@ -43,3 +43,36 @@ export function keyAfter(last: OrderKey | null): OrderKey {
 export function freshKeys(count: number): OrderKey[] {
   return generateNKeysBetween(null, null, count);
 }
+
+type Positioned = { id: string; position: OrderKey };
+
+/**
+ * Where an item lands among its siblings (sorted by position, the item itself left out): after
+ * `afterId`, else before `beforeId`, else at the end. A neighbour that is no longer among the
+ * siblings is ignored. When the neighbours share a key, the siblings get fresh keys first and
+ * `renumbered` lists the ones that changed. Used for task moves and status reordering.
+ */
+export function placeAmong(
+  siblings: readonly Positioned[],
+  neighbours: { afterId?: string | null; beforeId?: string | null },
+): { position: OrderKey; renumbered: Map<string, OrderKey> } {
+  const indexOf = (id: string | null | undefined) =>
+    id ? siblings.findIndex((s) => s.id === id) : -1;
+  const afterIndex = indexOf(neighbours.afterId);
+  const beforeIndex = indexOf(neighbours.beforeId);
+  const slot = afterIndex >= 0 ? afterIndex + 1 : beforeIndex >= 0 ? beforeIndex : siblings.length;
+
+  const renumbered = new Map<string, OrderKey>();
+  let keys = siblings.map((s) => s.position);
+  let position = keyBetween(keys[slot - 1] ?? null, keys[slot] ?? null);
+  if (position === null) {
+    keys = freshKeys(siblings.length);
+    siblings.forEach((sibling, i) => {
+      const key = keys[i];
+      if (key !== undefined && key !== sibling.position) renumbered.set(sibling.id, key);
+    });
+    // Fresh keys are strictly ordered, so a key between them always exists.
+    position = generateKeyBetween(keys[slot - 1] ?? null, keys[slot] ?? null);
+  }
+  return { position, renumbered };
+}

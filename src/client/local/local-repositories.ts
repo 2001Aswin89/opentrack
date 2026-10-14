@@ -1,6 +1,6 @@
 import type { Repositories } from "../repositories";
 
-import type { LocalCommands } from "./local-commands";
+import type { LocalCommands } from "./commands";
 
 /**
  * The repository interfaces over the synchronous commands. Every method is async, so a thrown
@@ -12,7 +12,13 @@ export function createRepositoriesFromCommands(commands: LocalCommands): Reposit
       list: async (options) => commands.listProjects(options),
       get: async (idOrKey) => commands.getProject(idOrKey),
       create: async (input) => commands.createProject(input),
+      update: async (id, input) => commands.updateProject(id, input),
+      setArchived: async (id, archived) => commands.setProjectArchived(id, archived),
       board: async (projectId, filter, perColumn) => commands.board(projectId, filter, perColumn),
+    },
+    statuses: {
+      create: async (projectId, input) => commands.createStatus(projectId, input),
+      reorder: async (id, input) => commands.reorderStatus(id, input),
     },
     tasks: {
       list: async (filter, options) => commands.listTasks(filter, options),

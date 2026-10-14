@@ -18,3 +18,23 @@ export const StatusSchema = z.object({
 });
 
 export type Status = z.infer<typeof StatusSchema>;
+
+/** New statuses are added at the end of the project's list (LLD-backend 4.5). */
+export const CreateStatusInputSchema = z
+  .object({
+    name: z.string().trim().min(1).max(STATUS_NAME_MAX_LENGTH),
+    category: z.enum(STATUS_CATEGORIES),
+  })
+  .strict();
+
+export type CreateStatusInput = z.input<typeof CreateStatusInputSchema>;
+
+/** Place the status after afterId or before beforeId, like a task move. */
+export const ReorderStatusInputSchema = z
+  .object({
+    afterId: z.uuid().nullable().optional(),
+    beforeId: z.uuid().nullable().optional(),
+  })
+  .strict();
+
+export type ReorderStatusInput = z.input<typeof ReorderStatusInputSchema>;
