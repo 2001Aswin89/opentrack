@@ -1,0 +1,25 @@
+import { QueryClient } from "@tanstack/react-query";
+
+import { isAppError } from "@/shared/errors";
+
+/** Query keys, defined once (docs/LLD-frontend.md 3.3). */
+export const qk = {
+  projects: (archived = false) => ["projects", { archived }] as const,
+  project: (key: string) => ["project", key.toUpperCase()] as const,
+};
+
+const LIST_STALE_TIME_MS = 30_000;
+const MAX_RETRIES = 2;
+
+export function createQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: LIST_STALE_TIME_MS,
+        // Known application errors (not found, validation...) never succeed on retry.
+        retry: (failureCount, error) => !isAppError(error) && failureCount < MAX_RETRIES,
+      },
+      mutations: { retry: false },
+    },
+  });
+}

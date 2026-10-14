@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+
+import { hashHref, parseHash } from "./hash-navigation";
+import { pathToRoute, routeToLocation, routeToPath, type Route } from "./routes";
+
+describe("routes", () => {
+  const cases: [string, Route][] = [
+    ["/", { name: "home" }],
+    ["/projects/WEB/list", { name: "project", key: "WEB", view: "list" }],
+    ["/projects/WEB/board", { name: "project", key: "WEB", view: "board" }],
+    ["/dev/ui", { name: "kitchen-sink" }],
+  ];
+
+  it.each(cases)("round-trips %s", (path, route) => {
+    expect(pathToRoute(path)).toEqual(route);
+    expect(routeToPath(route)).toBe(path);
+  });
+
+  it("defaults a project without a view to the list", () => {
+    expect(pathToRoute("/projects/WEB")).toEqual({ name: "project", key: "WEB", view: "list" });
+  });
+
+  it("reports unknown paths as not found", () => {
+    expect(pathToRoute("/projects/WEB/calendar")).toEqual({
+      name: "not-found",
+      path: "/projects/WEB/calendar",
+    });
+    expect(pathToRoute("/nope")).toEqual({ name: "not-found", path: "/nope" });
+  });
+
+  it("ignores query strings when parsing paths", () => {
+    expect(pathToRoute("/projects/WEB/board?task=WEB-1")).toEqual({
+      name: "project",
+      key: "WEB",
+      view: "board",
+    });
+  });
+
+  it("adds search parameters, skipping empty values", () => {
+    const route: Route = { name: "project", key: "WEB", view: "board" };
+    expect(routeToLocation(route, { task: "WEB-12", q: "" })).toBe(
+      "/projects/WEB/board?task=WEB-12",
+    );
+  });
+});
+
+describe("hash navigation", () => {
+  it("builds hash hrefs", () => {
+    expect(hashHref({ name: "project", key: "WEB", view: "board" }, { task: "WEB-3" })).toBe(
+      "#/projects/WEB/board?task=WEB-3",
+    );
+  });
+
+  it("parses hashes, including empty ones", () => {
+    expect(parseHash("").route).toEqual({ name: "home" });
+    const parsed = parseHash("#/projects/WEB/board?task=WEB-3");
+    expect(parsed.route).toEqual({ name: "project", key: "WEB", view: "board" });
+    expect(parsed.search.get("task")).toBe("WEB-3");
+  });
+});

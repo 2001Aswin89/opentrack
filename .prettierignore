@@ -1,6 +1,9 @@
 .next
 out
 build
+dist-demo
+test-results
+playwright-report
 coverage
 node_modules
 package-lock.json

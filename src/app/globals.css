@@ -39,12 +39,15 @@
   --color-accent-subtle: var(--accent-subtle);
   --color-accent-fill: var(--accent-fill);
   --color-accent-fill-fg: var(--accent-fill-fg);
+  --color-accent-fill-hover: var(--accent-fill-hover);
   --color-ink: var(--ink);
   --color-ink-fg: var(--ink-fg);
+  --color-ink-hover: var(--ink-hover);
 
   --color-danger: var(--danger);
   --color-danger-fill: var(--danger-fill);
   --color-danger-fill-fg: var(--danger-fill-fg);
+  --color-danger-fill-hover: var(--danger-fill-hover);
   --color-warning: var(--warning);
   --color-success: var(--success);
 

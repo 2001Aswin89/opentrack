@@ -76,6 +76,10 @@ Next.js static export (`output: "export"`) cannot run server code that reads coo
 - **Two route trees, one codebase**: the demo's only entry is `app/page.demo.tsx` with `app/layout.demo.tsx`. With `DEMO=1`, `next.config` sets `pageExtensions: ["demo.tsx"]` and `output: "export"`, so the real tree (`page.tsx`, `route.ts`, middleware) is invisible to the demo build; otherwise `pageExtensions` is the default and `*.demo.tsx` files are ignored.
 - **M1 is developed entirely through the demo tree** (`npm run dev:demo`). M2 adds the real route tree as thin wrappers around the same screens.
 - **Spike in M1 step 1**: verify the `pageExtensions` switch and hash routing with the installed Next.js version (build, deploy to a static host, create a project, refresh, deep link). **Fallback**: a small Vite app for the demo that imports the same screens, `lib/nav` hash implementation and `LocalRepository`.
+- **Spike result (2026-10-14, Next.js 16.4): passed; no fallback needed.**
+  - `OPENTRACK_DEMO=1` switches `next.config.ts` to `output: "export"`, `pageExtensions: ["demo.tsx"]` and `distDir: "dist-demo"` (so the demo build never touches the server build's `.next`). Each build sees only its own route tree, confirmed by the page titles of both builds.
+  - The demo build must turn off `cacheComponents` and `partialPrefetching`: Next.js refuses partial prerendering in export mode ("PPR cannot be enabled in export mode"). The demo is a client-side app, so nothing is lost; the server app keeps both.
+  - Proven by `e2e/demo-routing.spec.ts` against the build served like a plain static host (`scripts/serve-static.mjs`: files only, no rewrites, real 404s): a project created in the browser survives refresh, deep links work in a new tab, Cmd/Ctrl+click on a project link opens it in a new tab, unknown projects and pages show helpful messages.
 - The demo has no server, so there is no session: `SessionProvider` holds a fixed local demo user, and settings show "Reset demo data" instead of export.
 
 ---
@@ -123,10 +127,10 @@ All methods return validated DTOs; `HttpRepository` parses responses with the zo
 
 ### 3.2 `LocalRepository` (M1 backend stand-in)
 
-- Storage: in-memory `Map`s hydrated from `localStorage` key `pm.demo.v1`; schema version stored; mismatch -> reset with seed. Writes are **debounced** (at most every 500 ms, flushed on `pagehide`), so an edit never serialises the whole dataset synchronously; `?seed=large` data is kept in memory only and never persisted.
+- Storage: in-memory data hydrated from `localStorage` key `opentrack.demo.v1`; schema version stored; mismatch or corrupt data -> start empty (or with seed). Writes are **batched to the end of the current task** (one write per user action, also flushed on `pagehide`). A 500 ms debounce was tried and rejected in the spike: a tab opened right after creating a project read storage before the write and showed "Project not found". `?seed=large` data is kept in memory only and never persisted. If storage is blocked or full, the demo keeps working in memory.
 - **Contains storage only; business rules come from `src/shared/domain` (R6)**, the same pure functions the server services call: numbering (`KEY-n`), default statuses, subtask depth <= 1, `completed_at` handling, text-version checks and conflict errors, fractional ordering (`ordering.ts`), soft delete, label uniqueness. A rule is never written twice.
 - Dev affordances: `?latency=300` simulated delay, `?failRate=0.1` random failures, `?seed=large` generates 5,000 tasks for performance work, Settings > "Reset demo data".
-- Cross-tab consistency: a `storage` event listener invalidates queries when another tab mutates.
+- Cross-tab consistency: a `storage` event listener reloads the store from storage and invalidates every query when another tab changes the demo data.
 - **Conformance suite** (`client/conformance.test.ts`), introduced in **M2** when the second implementation exists: one table of scenarios run against both `LocalRepository` and `HttpRepository` (against a test server with Postgres). Divergence fails CI. In M1, the shared domain functions have their own unit tests. If drift persists anyway, evaluate PGlite (Postgres in WASM) to run the real service code in the browser.
 
 ### 3.3 Query keys and cache policy
