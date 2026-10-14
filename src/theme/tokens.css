@@ -1,0 +1,238 @@
+/*
+ * OpenTrack design tokens: the single source of every design value.
+ *
+ * Change a value here and it applies everywhere: the app, the static demo and the marketing page.
+ * Nothing else in the codebase may contain colour values or design constants (enforced by
+ * `npm run lint`). Docker operators can override any variable without rebuilding by mounting a
+ * CSS file and setting THEME_FILE (docs/DESIGN.md section 0).
+ *
+ * What each token means and why it has this value: docs/DESIGN.md.
+ */
+
+/* ---------------------------------------------------------------------------------------------
+ * Theme-independent tokens: type, shape, size, layers, motion
+ * ------------------------------------------------------------------------------------------- */
+:root {
+  /* Fonts (DESIGN.md 4.1). --font-geist-* are set by next/font in the root layout. */
+  --font-family-sans:
+    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Noto Sans", "Noto Sans Malayalam", sans-serif;
+  --font-family-mono:
+    var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Type scale (DESIGN.md 4.2), in rem so user font-size settings are respected */
+  --type-xs-size: 0.75rem;
+  --type-xs-line: 1rem;
+  --type-sm-size: 0.8125rem;
+  --type-sm-line: 1.25rem;
+  --type-base-size: 0.875rem;
+  --type-base-line: 1.25rem;
+  --type-md-size: 1rem;
+  --type-md-line: 1.625rem;
+  --type-lg-size: 1.125rem;
+  --type-lg-line: 1.625rem;
+  --type-xl-size: 1.25rem;
+  --type-xl-line: 1.75rem;
+  --type-2xl-size: 1.5rem;
+  --type-2xl-line: 2rem;
+  --type-input-size: var(--type-base-size);
+
+  /* Shape (DESIGN.md 5.3) */
+  --shape-control: 6px;
+  --shape-chip: 4px;
+  --shape-card: 8px;
+  --shape-dialog: 12px;
+
+  /* Sizes (DESIGN.md 5.2); touch sizes are set in the coarse-pointer block below */
+  --size-control: 32px;
+  --size-control-compact: 28px;
+  --size-row: 36px;
+  --size-icon-button: 28px;
+  --size-topbar: 48px;
+
+  /* Layout widths (DESIGN.md 5.2, 6.1) */
+  --width-sidebar: 248px;
+  --width-drawer: 560px;
+  --width-column: 300px;
+  --width-page: 720px;
+  --width-reading: 72ch;
+
+  /* Focus ring (DESIGN.md 9) */
+  --focus-width: 2px;
+  --focus-offset: 2px;
+
+  /* Layers (DESIGN.md 5.5): the only z-index values allowed */
+  --layer-sticky: 10;
+  --layer-sidebar-overlay: 20;
+  --layer-drawer: 30;
+  --layer-dialog: 40;
+  --layer-popover: 50;
+  --layer-toast: 60;
+  --layer-tooltip: 70;
+  --layer-drag: 80;
+
+  /* Motion (DESIGN.md 8) */
+  --motion-fast: 120ms;
+  --motion-popover: 150ms;
+  --motion-toast: 180ms;
+  --motion-reorder: 200ms;
+  --motion-panel: 220ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Touch screens: larger targets, and 16px inputs so iOS does not zoom (DESIGN.md 4.3, 5.2) */
+@media (pointer: coarse) {
+  :root {
+    --size-control: 44px;
+    --size-control-compact: 44px;
+    --size-row: 48px;
+    --size-icon-button: 44px;
+    --size-topbar: 52px;
+    --type-input-size: 1rem;
+  }
+}
+
+/* Reduced motion: every duration becomes instant from this one place (DESIGN.md 8) */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-popover: 0ms;
+    --motion-toast: 0ms;
+    --motion-reorder: 0ms;
+    --motion-panel: 0ms;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Light theme colours (default)
+ * ------------------------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  /* Surfaces and lines (DESIGN.md 3.1) */
+  --canvas: #fafafa;
+  --surface: #ffffff;
+  --surface-muted: #f4f4f5;
+  --surface-raised: #ffffff;
+  --border: #e4e4e7;
+  --border-strong: #8a8a93;
+
+  /* Text (DESIGN.md 3.2) */
+  --text: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #6b6b73;
+
+  /* Accent and interactive (DESIGN.md 3.3) */
+  --accent: #2563eb;
+  --accent-strong: #1d4ed8;
+  --accent-subtle: #eff6ff;
+  --accent-fill: #2563eb;
+  --accent-fill-fg: #ffffff;
+  --ink: #18181b;
+  --ink-fg: #fafafa;
+
+  /* Semantic (DESIGN.md 3.4) */
+  --danger: #dc2626;
+  --danger-fill: #dc2626;
+  --danger-fill-fg: #ffffff;
+  --warning: #b45309;
+  --success: #15803d;
+
+  /* Category palette (DESIGN.md 3.5); names must match src/shared/palette.ts */
+  --cat-gray-fg: #55534e;
+  --cat-gray-bg: #f1f1ef;
+  --cat-gray-dot: #71717a;
+  --cat-red-fg: #9f2f2d;
+  --cat-red-bg: #fdebec;
+  --cat-red-dot: #dc2626;
+  --cat-orange-fg: #8f4a13;
+  --cat-orange-bg: #fbecdd;
+  --cat-orange-dot: #ea580c;
+  --cat-yellow-fg: #7a5600;
+  --cat-yellow-bg: #fbf3db;
+  --cat-yellow-dot: #b7791f;
+  --cat-green-fg: #346538;
+  --cat-green-bg: #edf3ec;
+  --cat-green-dot: #16a34a;
+  --cat-teal-fg: #22655a;
+  --cat-teal-bg: #e4f2ef;
+  --cat-teal-dot: #0d9488;
+  --cat-blue-fg: #1f6c9f;
+  --cat-blue-bg: #e1f3fe;
+  --cat-blue-dot: #2563eb;
+  --cat-purple-fg: #6a3e96;
+  --cat-purple-bg: #f2eef8;
+  --cat-purple-dot: #9333ea;
+  --cat-pink-fg: #9c2f5a;
+  --cat-pink-bg: #fbeef3;
+  --cat-pink-dot: #db2777;
+
+  /* Elevation (DESIGN.md 5.4) */
+  --elevation-1: 0 1px 2px rgb(24 24 27 / 0.06);
+  --elevation-2: 0 8px 24px -6px rgb(24 24 27 / 0.12);
+  --elevation-3: 0 24px 48px -12px rgb(24 24 27 / 0.18);
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Dark theme colours (applied by the .dark class on <html>)
+ * ------------------------------------------------------------------------------------------- */
+.dark {
+  color-scheme: dark;
+
+  --canvas: #09090b;
+  --surface: #121214;
+  --surface-muted: #1a1a1d;
+  --surface-raised: #202024;
+  --border: #27272a;
+  --border-strong: #6e6e78;
+
+  --text: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #8e8e97;
+
+  --accent: #60a5fa;
+  --accent-strong: #93c5fd;
+  --accent-subtle: #172554;
+  --accent-fill: #2563eb;
+  --accent-fill-fg: #ffffff;
+  --ink: #f4f4f5;
+  --ink-fg: #18181b;
+
+  --danger: #f87171;
+  --danger-fill: #dc2626;
+  --danger-fill-fg: #ffffff;
+  --warning: #fbbf24;
+  --success: #4ade80;
+
+  --cat-gray-fg: #d4d4d8;
+  --cat-gray-bg: #2a2a2e;
+  --cat-gray-dot: #a1a1aa;
+  --cat-red-fg: #fca5a5;
+  --cat-red-bg: #3b1c1d;
+  --cat-red-dot: #f87171;
+  --cat-orange-fg: #fdba74;
+  --cat-orange-bg: #3a2414;
+  --cat-orange-dot: #fb923c;
+  --cat-yellow-fg: #fde68a;
+  --cat-yellow-bg: #362c10;
+  --cat-yellow-dot: #facc15;
+  --cat-green-fg: #86efac;
+  --cat-green-bg: #1a3020;
+  --cat-green-dot: #4ade80;
+  --cat-teal-fg: #5eead4;
+  --cat-teal-bg: #14302c;
+  --cat-teal-dot: #2dd4bf;
+  --cat-blue-fg: #93c5fd;
+  --cat-blue-bg: #152a44;
+  --cat-blue-dot: #60a5fa;
+  --cat-purple-fg: #c4b5fd;
+  --cat-purple-bg: #2a2140;
+  --cat-purple-dot: #c084fc;
+  --cat-pink-fg: #f9a8d4;
+  --cat-pink-bg: #3a1b2a;
+  --cat-pink-dot: #f472b6;
+
+  --elevation-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --elevation-2: 0 8px 24px -6px rgb(0 0 0 / 0.6);
+  --elevation-3: 0 24px 48px -12px rgb(0 0 0 / 0.7);
+}

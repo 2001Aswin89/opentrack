@@ -1,0 +1,16 @@
+{
+  "app.name": "OpenTrack",
+  "app.description": "Free, self-hosted project tracking for freelancers and small businesses.",
+  "home.status": "This is an early placeholder while the app is being built.",
+  "home.paletteHeading": "Label colours",
+  "home.paletteNote": "Every colour on this page comes from one file: src/theme/tokens.css.",
+  "palette.gray": "Gray",
+  "palette.red": "Red",
+  "palette.orange": "Orange",
+  "palette.yellow": "Yellow",
+  "palette.green": "Green",
+  "palette.teal": "Teal",
+  "palette.blue": "Blue",
+  "palette.purple": "Purple",
+  "palette.pink": "Pink"
+}

@@ -1,0 +1,170 @@
+# Open-Source Project Manager — Build Plan
+
+## 1. Goals and constraints (from the owner)
+
+- Open source under **Apache 2.0**. Anyone can self-host, modify, fork, and run it on their own domain with full data ownership.
+- The owner does **not** host anything. Build it, release it, hand it to the community. Hosting cost is zero for the owner.
+- **Scalable** and **SaaS-capable**: a third party can run one instance for many customer organisations.
+- **Start small, see results early**: built **frontend-first**, so something is visible within days. The first milestones are single-user; v0.1 adds the small-team features a company needs (invite links, roles, comments).
+- **Who it is for (decided)**: **individual freelancers and small businesses** who want these features at low or zero cost compared with existing tools. Consequences for the design:
+  - **Installing must be easy for non-experts**: one-command Docker Compose, a step-by-step guide for a cheap VPS, and one-click templates for popular low-cost hosting platforms. It must also run on the user's own computer for zero-cost single-user use.
+  - **Small footprint**: app + Postgres must run comfortably on a 1 vCPU / 1 GB RAM server, the cheapest tier most hosts sell.
+  - **Freelancer needs move up the backlog**: read-only client sharing and time tracking (section 6).
+- **Working name**: "OpenTrack" (proposed). The name is already used by several unrelated open-source projects, including a well-known head-tracking program that owns the `opentrack` GitHub organisation, so the final name is still open (section 7).
+- Features from the competitor reference list (ClickUp, Jira, Asana, MS Project, Teamwork) are added later as a backlog, not up front.
+
+**Design documents:** [docs/HLD.md](docs/HLD.md) records decisions only; [docs/LLD-backend.md](docs/LLD-backend.md) and [docs/LLD-frontend.md](docs/LLD-frontend.md) hold the details; [docs/DESIGN.md](docs/DESIGN.md) owns appearance and copy style. Each fact lives in one document and the others link to it. Precedence: this plan governs scope and sequencing; the LLDs govern design details. Review fixes R1-R37 are listed in the HLD revision log (HLD section 21).
+
+## 2. Key decisions
+
+| Decision | Choice | Why |
+|---|---|---|
+| License | Apache 2.0 + `NOTICE` | Permissive, patent grant, enterprise-friendly. Contributions accepted under **DCO** (sign-off); no CLA needed since there is no relicensing plan. |
+| Stack | TypeScript everywhere: **Next.js (App Router) + React**, Node runtime | Matches the owner's skills; one language and one deployable keeps it maintainable by a community. |
+| Database | **PostgreSQL only** | One mandatory dependency. Also covers search (full-text), job queue (pg-boss) and, later, row-level security. No Redis or Elasticsearch in v1. |
+| ORM / migrations | Drizzle (SQL-first, migrations checked in, run automatically on boot) | Readable migrations; contributors can reason about the schema. |
+| UI | Tailwind v4 + shadcn/ui (copied-in Radix components, restyled), dnd-kit, TanStack Query, react-hook-form + zod, Phosphor icons, Geist fonts (self-hosted) | No heavy vendor lock; accessible by default. |
+| Visual design | **[docs/DESIGN.md](docs/DESIGN.md)**: calm, document-like look; ink primary buttons, one accent colour, nine named category colours; contrast verified | Suits a tool used all day by freelancers and small businesses. |
+| Theming | **Every design value in one file**, `src/theme/tokens.css`; Docker operators override any value with a mounted `THEME_FILE` (no rebuild) | Change one place, reflect everywhere. |
+| Engineering principles | **Modular and SOLID** (HLD 4.4): small interfaces, swappable implementations with shared contract tests, explicit dependencies; a single home for every kind of value (design tokens, text, settings, limits, defaults), enforced by lint and tests | Keeps the codebase changeable by volunteers. |
+| Shared contract | **zod schemas** define every entity and API payload; OpenAPI generated from them | The UI is built against the contract first (mock data), then switched to the real backend with no UI rewrite. |
+| Auth | Better Auth (email + password in MVP; OIDC/SSO later) | Self-host friendly, no external service. Verify it is still the maintained choice at M2. |
+| Deploy | Single Docker image (Next.js `standalone` output) + Postgres via `docker-compose.yml` | "One command" install. **Avoid Vercel-specific features** so it runs anywhere. |
+| Repo layout | Single app first (`src/app`, `src/server`, `src/lib`) with strict server/client boundaries; split into packages only when needed | Less tooling for newcomers. |
+| Contributor workflow | UI work needs **no database** (`npm run dev:demo`). Backend work and integration tests use any Postgres 15+ via `DATABASE_URL` / `TEST_DATABASE_URL`; Docker is optional for contributors, Testcontainers only when Docker is present | Contributors shouldn't need Docker for UI work. |
+| Owner's dev environment | **Docker Desktop (decided)**, with WSL 2 on Windows | Same Postgres and container setup that operators run; needed for M3 anyway. |
+
+### Tenancy: build multi-tenant-ready from day one, ship single-tenant first
+
+- Every business table carries `workspace_id` (the tenant) and uses a **composite primary key `(workspace_id, id)`** (IDs are UUIDv7), so tables can later be partitioned or distributed by tenant without a rewrite.
+- Config flag `DEPLOYMENT_MODE=single | multi`:
+  - `single` (default): first run auto-creates one workspace; no sign-up beyond the first admin.
+  - `multi`: workspace creation/sign-up, workspace resolved from the subdomain or custom domain by the server-side route wrapper.
+- All data access goes through a server layer that requires a workspace context (set on every database transaction from M2). Postgres **row-level security** policies are authored in M2 but **enabled at M5**, together with the non-superuser database role requirement and tenant-isolation tests; multi mode is not supported before then.
+- Retrofitting tenancy later is the expensive mistake, so the column and the access layer exist from M2 even though the UI shows a single workspace.
+
+### Licensing decision (settled)
+
+Apache 2.0, final. The owner does not self-host and does not require permission: anyone, including SaaS operators, may run, modify, and redistribute it freely. Multi mode exists so such operators have first-class support.
+
+## 3. Scope
+
+**M1-M2 (single user):** one user, one workspace (auto-created); projects; tasks with title, description, status, priority, due date, labels, subtasks; List and Board views with drag-and-drop; task drawer; quick-add; search and filters; core keyboard shortcuts (`c`, `/`, `Enter`, `Esc`); activity history; light/dark theme; responsive layout.
+
+**Added for v0.1 (M2.5, small teams):** invite members with a copyable single-use link (no email needed), members list, roles (owner, admin, member), comments on tasks, editable statuses, labels manager, real assignees.
+
+**Out of v0.1** (see backlog, section 6): @mentions and notifications, guest role, calendar/timeline/Gantt, time tracking, automations, integrations, AI, attachments, SSO, email, mobile apps.
+
+### Data model (v0.1)
+
+`workspace`, `user` (owned by the auth library), `membership(role)`, `invitation`, `project`, `status`, `task`, `label`, `task_label`, `comment`, `activity`, plus `audit_log` and `instance_setting`. Ordering uses fractional indexing so a drag writes one row; statuses are a per-project ordered list so workflows are configurable.
+
+## 4. Milestones (frontend first)
+
+Estimates assume **one developer working full-time: about 11-15 weeks to v0.1**. Built alongside a job, plan on roughly double (**22-30 weeks**). Each milestone ends with something you can open in the browser or run.
+
+**M0: Foundation (2-3 days)**
+- Settle the **project name** (target user already decided, section 1). Check it against GitHub organisations, npm, Docker Hub/GHCR and existing projects in the same space.
+- Review [docs/DESIGN.md](docs/DESIGN.md) (drafted) and change anything that doesn't fit, especially the accent colour.
+- Create the repo: Next.js + strict TypeScript, Tailwind, shadcn/ui, ESLint, Prettier, Vitest, Playwright, GitHub Actions CI (lint, typecheck, test, build).
+- Add `LICENSE` (Apache 2.0), `NOTICE`, `README`, `CONTRIBUTING` (DCO), `CODE_OF_CONDUCT`, `SECURITY.md`.
+- Install Docker Desktop (decided; enable WSL 2 and hardware virtualisation on Windows). Add a `docker compose` service for local Postgres and `DATABASE_URL` / `TEST_DATABASE_URL` to `.env.example`.
+- Exit: `npm run dev` shows a placeholder page styled only through `src/theme/tokens.css`; lint, typecheck, unit tests and build pass locally and in CI.
+- **Status (2026-10-14): done locally.** Next.js 16.4 + strict TypeScript, Tailwind v4 wired to `src/theme/tokens.css` (default palette removed), Geist fonts, typed `t()` with `src/messages/en.json`, palette and contrast tests, design-token guard in `npm run lint`, CI workflow, licence and community files. Moved: Playwright to M1 step 1 (with the first end-to-end test), shadcn/ui setup to M1 step 1 (restyled on arrival), the DCO check to when the GitHub repository exists. Open: install Docker Desktop (owner), push to GitHub.
+
+**M1: Visible UI on mock data (3-4 weeks)**
+- **Step 1 is a demo-build spike**: prove that a static export with client-side (hash) routing survives a page refresh on a project created in the browser. Fallback: a small Vite build of the same screens. Everything else builds on this.
+- zod schemas and **shared domain rules** (`src/shared/domain`: ordering, subtask depth, completion, text-edit versioning), repository interfaces, navigation adapter, `LocalRepository` with seed data.
+- App shell, project list and create (blank or **from a template**: "Client project", "Personal to-dos"), **List view** (grouped by status, sorting, inline edits), task drawer (autosave, labels picked or created inline, subtasks, activity), title-only quick-add, basic filters and search, core shortcuts, **Board view** with drag-and-drop (pointer, touch, keyboard, and a "Move to…" menu), light/dark theme, responsive layout, accessibility essentials.
+- Not in M1: statuses editor and labels manager (M2.5); command palette, alternate groupings, column visibility, virtualisation, quick-add tokens, i18n lint (M1.5, optional).
+- Exit: a fully clickable product with no backend, published as a static demo.
+
+**Demo gate (about 1 week, end of M1)**
+- Publish the static demo (free static hosting, no server, no data collection) with a **logo, favicon and one-page landing page** (DESIGN.md sections 12-13), finalise the one-sentence positioning statement, and show it to 5-10 freelancers and small-business owners.
+- Draft positioning to test: *"Free, self-hosted project tracking for freelancers and small businesses: runs on a $5 server or your own computer, and your data never leaves it."*
+- Questions to ask testers: Would you self-host this, or do you need someone to host it for you? Do you need to share progress with clients? Do you need time tracking or invoicing? What do you use today, and what does it cost you?
+- Record feedback and make an explicit **go / adjust / stop** decision before investing in M2.
+
+**M1.5: Optional polish (any time after the Demo gate)**
+- Command palette, alternate groupings, column visibility, virtualisation if measurements need it, quick-add tokens, i18n lint warning. None of it blocks v0.1.
+
+**M2: Real backend and persistence (3-4 weeks)**
+- Auth spike and ADR **before** the schema is frozen (user-id type, hashing, email normalisation, session lookup).
+- Postgres schema and migrations (composite primary keys, `workspace_id` everywhere, RLS policies written but not enabled), services reusing `src/shared/domain`, `/api/v1` handlers validated by the zod schemas (including the one-request board endpoint), OpenAPI output.
+- Maintenance runner (purges, retention, renormalisation) and the matching CLI commands.
+- Real Next.js route tree as thin wrappers around the M1 screens; swap the repository from mock to API; one repository conformance suite against both implementations.
+- Email/password auth; first-run setup protected by a setup token generated at first boot.
+- Exit: data survives restarts; integration tests pass against a real Postgres (`TEST_DATABASE_URL`); concurrency tests (parallel moves in both directions, concurrent creates, drag while editing) and query-plan checks pass.
+
+**M2.5: Team and completeness (2-3 weeks, required for v0.1)**
+- Invite by single-use, expiring link (role chosen by the inviter), accept-invite page, members list with role changes and removal, comments in the task timeline, real assignee picker, statuses editor, labels manager, full accessibility audit.
+- Exit: two people on one instance can share a project, assign tasks to each other and discuss them in comments.
+
+**M3: Self-hosting release, v0.1 (about 1 week)**
+- Dockerfile (multi-stage, non-root), `docker-compose.yml` (app + Postgres + volume), `.env.example`, migrations on boot (direct connection), `/healthz` and `/readyz`.
+- **Export and import** of the versioned JSON format, so data can always move between instances.
+- Docs: install, reverse proxy and TLS with a custom domain (Caddy/Traefik/nginx), backup/restore, **backup-before-upgrade**, configuration reference, connection budget, rolling-deploy notes.
+- **Non-expert install path**: a step-by-step guide for a cheap 1 GB VPS, a "run it on your own computer" guide, and one-click templates for at least one or two popular low-cost hosting platforms.
+- Footprint check: the compose stack runs on 1 vCPU / 1 GB RAM with a seeded workspace.
+- CI: destructive-migration lint; release workflow publishing the image to GHCR on tag.
+- Exit: v0.1 is **tagged and published (not yet announced)**. A stranger can run `docker compose up` and have a working instance on their own domain, and can move data between two instances.
+
+**M4: Community handover and public announcement (about 1 week)**
+- Dependabot/Renovate with auto-merge for passing patch updates, issue and PR templates, "good first issue" labels, architecture overview and ADRs in `docs/`, `MAINTAINERS.md` and `GOVERNANCE.md`.
+- Move the repo to a GitHub **organization**, add 1-2 co-maintainers, publish the trademark/name policy (Apache 2.0 grants no trademark rights).
+- Expand the landing page into the project website (install guides, screenshots, FAQ) for the announcement.
+- **Announce v0.1 publicly only once at least two maintainers exist.**
+- Exit: the project can survive without you actively maintaining it.
+
+**M5 (later, 3-4 weeks): Multi-tenant mode**
+- Decide the identity model (global vs per-workspace users) in an ADR first.
+- Sign-up and workspace creation, host-based workspace resolution, custom-domain mapping and the TLS guide (wildcard and on-demand certificates), **enable RLS** with a non-superuser app role, per-workspace limits and rate-limit keys, tenant-isolation test matrix as a release gate, operator guide for SaaS hosts.
+
+## 5. Scalability and "forget it" design rules
+
+- **Stateless app, state only in Postgres** (plus an object-storage abstraction for files later), so it scales by adding replicas behind a load balancer.
+- Cursor pagination everywhere; indexes led by `workspace_id`; connection pooling guidance (PgBouncer) in the docs.
+- Housekeeping (purges, retention, renormalisation) via a built-in maintenance runner guarded by a Postgres advisory lock, also available as CLI commands for cron. pg-boss only when a real queue is needed (webhooks, email). Redis, Elasticsearch, or WebSockets only behind optional adapters, never hard requirements.
+- Hot paths stay cheap: the board loads in one request; project task counts are computed only on the project index page.
+- Boring, pinned dependencies; committed lockfile; automated dependency PRs; strong CI so community PRs can be merged safely.
+- Everything configurable via environment variables. No telemetry, no phone-home, no external service required to run.
+- Public surfaces that forks can rely on: versioned `/api/v1` (documented as **unstable until 1.0**), a documented migration policy, semantic versioning with a changelog.
+- Database hygiene: composite `(workspace_id, id)` primary keys; `statement_timeout` and idle-in-transaction timeouts; a documented connection budget (replicas x pool size below `max_connections`); PgBouncer only with direct connections for migrations; no `LISTEN/NOTIFY` through a pooler.
+- Complexity budget: every new infrastructure dependency or cross-cutting mechanism needs an ADR; prefer dropping a feature to adding a service.
+
+## 6. Post-MVP backlog (from the competitor feature list)
+
+Rough order, to be re-prioritised by the community:
+1. **Client sharing** (freelancer priority): read-only guest access or share links so a client can see a project's progress, plus the guest role and project-level permissions it needs.
+2. **Time tracking** (freelancer priority): timers and manual entries, billable vs non-billable, per-client and per-project totals, CSV export; invoicing later.
+3. Collaboration: @mentions, in-app notifications.
+4. Views and planning: calendar, table view, milestones, saved filters.
+5. Custom fields, templates, recurring tasks, attachments (S3-compatible or local disk).
+6. API tokens, webhooks, import from Trello/Asana/Jira/CSV.
+7. Automation rules, dashboards and reports.
+8. SSO (OIDC/SAML), i18n catalogues.
+9. Timeline/Gantt with dependencies and critical path (a distinct, hard subsystem, so late).
+10. Plugin/extension API, optional AI (bring-your-own key or local model), real-time collaboration.
+
+The order of items 1 and 2 reflects the target user and is confirmed or changed at the Demo gate.
+
+## 7. Risks and open questions
+
+- **"Build and forget" vs. real maintenance**: community takeover only happens if contributors show up. M4 and early co-maintainers are the mitigation; budget some promotion time (README demo GIF, a launch post).
+- **Differentiator (largest product risk)**: existing OSS tools (OpenProject, Plane, Taiga, Redmine, Leantime) overlap. The positioning statement is produced at the **Demo gate** (end of M1) and validated with 5-10 target users before M2 starts; no amount of design work reduces this risk.
+- **Name and trademark**: "OpenTrack" collides with several existing open-source projects, including a popular head-tracking program that owns the `opentrack` GitHub organisation (about 5,000 stars) and a Next.js/Postgres analytics tool. That means search confusion and no matching GitHub organisation or package names. Either pick a distinct name in M0 or use a qualified form (for example "OpenTrack PM") after checking availability. Publish the trademark policy in M4.
+- **Target users may not be technical enough to self-host**: mitigated by the non-expert install path (M3), the small footprint, and the Demo gate question "would you self-host this?". If most testers say no, the plan needs community or partner hosting options (anyone may host it under Apache 2.0) rather than the owner hosting.
+- **Design skills need an image tool**: `brandkit`, `imagegen-frontend-web` and `image-to-code` generate images; without an image-generation tool they serve as checklists only, and the logo is drawn by hand (DESIGN.md section 13).
+- **Static demo feasibility**: Next.js static export cannot serve routes created in the browser; the M1 step-1 spike (hash routing, Vite fallback) retires this risk before screens are built.
+- **Scope creep**: the competitor list is a backlog; don't start backlog item 2 until M3 ships.
+- **Library choices** (Better Auth, Drizzle): re-check maintenance status at M2; both sit behind module boundaries so they can be replaced.
+- **Dependency churn vs. "build and forget"**: Next.js, React, Tailwind, Drizzle and the auth library change quickly. Mitigation: automated dependency PRs, CI strong enough to merge them with confidence, and co-maintainers. Without active maintainers the project will rot, so recruiting them is part of the plan (M4), not optional.
+- **Timeline**: 11-15 weeks full-time, 22-30 weeks part-time. Scope is cut (M1.5 first) before dates slip.
+
+## 8. Verification
+
+- M1: exercise create/edit/drag/filter in a browser; Playwright e2e for the golden path; in the static demo build, create a project, open its board, refresh, and use a deep link. Publish the demo and collect feedback (Demo gate).
+- M2.5: two browsers with two users: invite, accept, assign, comment, change a role, remove a member.
+- M2: integration tests against real Postgres; restart the server and confirm data persists.
+- M3: on a clean machine, `docker compose up`, open on a custom domain, back up and restore, upgrade to a newer image, and import an export into a fresh instance.
+- M5: tenant-isolation tests proving workspace A can never read or write workspace B's data.

@@ -1,0 +1,140 @@
+@import "tailwindcss";
+@import "../theme/tokens.css";
+
+/*
+ * This file wires the design tokens into Tailwind. It holds no design values of its own:
+ * every value lives in src/theme/tokens.css (docs/DESIGN.md section 0).
+ */
+
+/* Dark mode follows the .dark class on <html> (System / Light / Dark preference). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Remove Tailwind's built-in colour palette and scales, so only OpenTrack tokens exist.
+ * A class such as bg-blue-600 simply does not compile.
+ */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --text-*: initial;
+  --ease-*: initial;
+}
+
+/* Map tokens to Tailwind utilities (bg-surface, text-fg-muted, rounded-card, shadow-2, ...). */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-fg: var(--text);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-muted: var(--text-muted);
+
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-fill-fg: var(--accent-fill-fg);
+  --color-ink: var(--ink);
+  --color-ink-fg: var(--ink-fg);
+
+  --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
+  --color-danger-fill-fg: var(--danger-fill-fg);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+
+  --font-sans: var(--font-family-sans);
+  --font-mono: var(--font-family-mono);
+
+  --text-xs: var(--type-xs-size);
+  --text-xs--line-height: var(--type-xs-line);
+  --text-sm: var(--type-sm-size);
+  --text-sm--line-height: var(--type-sm-line);
+  --text-base: var(--type-base-size);
+  --text-base--line-height: var(--type-base-line);
+  --text-md: var(--type-md-size);
+  --text-md--line-height: var(--type-md-line);
+  --text-lg: var(--type-lg-size);
+  --text-lg--line-height: var(--type-lg-line);
+  --text-xl: var(--type-xl-size);
+  --text-xl--line-height: var(--type-xl-line);
+  --text-2xl: var(--type-2xl-size);
+  --text-2xl--line-height: var(--type-2xl-line);
+
+  --radius-control: var(--shape-control);
+  --radius-chip: var(--shape-chip);
+  --radius-card: var(--shape-card);
+  --radius-dialog: var(--shape-dialog);
+
+  --shadow-1: var(--elevation-1);
+  --shadow-2: var(--elevation-2);
+  --shadow-3: var(--elevation-3);
+
+  --ease-standard: var(--motion-ease);
+}
+
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--text);
+    font-family: var(--font-family-sans);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: var(--type-base-size);
+    line-height: var(--type-base-line);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: var(--type-input-size);
+  }
+
+  :focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: var(--focus-offset);
+  }
+
+  ::selection {
+    background-color: var(--accent-subtle);
+    color: var(--text);
+  }
+
+  a,
+  button,
+  input,
+  label,
+  select,
+  summary,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
