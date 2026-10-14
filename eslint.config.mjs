@@ -2,6 +2,17 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+const NO_PROCESS_ENV = {
+  selector: "MemberExpression[object.name='process'][property.name='env']",
+  message: "Read settings through src/server/config, never process.env directly (HLD 4.4).",
+};
+
+const NO_INNER_HTML = {
+  selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+  message:
+    "Only src/components/inline-script.tsx and the markdown renderer may set raw HTML (LLD-frontend 13).",
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -18,19 +29,18 @@ const eslintConfig = defineConfig([
           ],
         },
       ],
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "MemberExpression[object.name='process'][property.name='env']",
-          message: "Read settings through src/server/config, never process.env directly (HLD 4.4).",
-        },
-      ],
+      "no-restricted-syntax": ["error", NO_PROCESS_ENV, NO_INNER_HTML],
     },
+  },
+  {
+    // The single place allowed to render raw HTML (pre-paint scripts).
+    files: ["src/components/inline-script.tsx"],
+    rules: { "no-restricted-syntax": ["error", NO_PROCESS_ENV] },
   },
   {
     // Configuration entry points are the only places allowed to read process.env.
     files: ["src/server/config/**", "*.config.*", "scripts/**"],
-    rules: { "no-restricted-syntax": "off" },
+    rules: { "no-restricted-syntax": ["error", NO_INNER_HTML] },
   },
   globalIgnores([
     ".next/**",

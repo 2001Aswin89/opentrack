@@ -50,6 +50,7 @@
   --color-danger-fill-hover: var(--danger-fill-hover);
   --color-warning: var(--warning);
   --color-success: var(--success);
+  --color-overlay: var(--overlay);
 
   --font-sans: var(--font-family-sans);
   --font-mono: var(--font-family-mono);
@@ -79,6 +80,87 @@
   --shadow-3: var(--elevation-3);
 
   --ease-standard: var(--motion-ease);
+
+  /* Animations: durations come from the motion tokens, so reduced motion makes them instant. */
+  --animate-fade-in: ot-fade-in var(--motion-popover) var(--motion-ease);
+  --animate-fade-out: ot-fade-out var(--motion-popover) var(--motion-ease);
+  --animate-dialog-in: ot-dialog-in var(--motion-popover) var(--motion-ease);
+  --animate-dialog-out: ot-dialog-out var(--motion-popover) var(--motion-ease);
+  --animate-sheet-in: ot-sheet-in var(--motion-panel) var(--motion-ease);
+  --animate-sheet-out: ot-sheet-out var(--motion-panel) var(--motion-ease);
+  --animate-toast-in: ot-toast-in var(--motion-toast) var(--motion-ease);
+  --animate-toast-out: ot-fade-out var(--motion-toast) var(--motion-ease);
+}
+
+@keyframes ot-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ot-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ot-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes ot-dialog-out {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes ot-sheet-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes ot-sheet-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes ot-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes ot-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* Loading placeholder with a gentle shimmer that stops under reduced motion (DESIGN.md 9). */
+@utility skeleton-shimmer {
+  background-color: var(--surface-muted);
+  background-image: linear-gradient(
+    90deg,
+    var(--surface-muted) 25%,
+    var(--surface-raised) 50%,
+    var(--surface-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: ot-shimmer var(--motion-shimmer) linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 @layer base {

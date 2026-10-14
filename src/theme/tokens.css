@@ -80,6 +80,7 @@
   --motion-toast: 180ms;
   --motion-reorder: 200ms;
   --motion-panel: 220ms;
+  --motion-shimmer: 1600ms;
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -174,6 +175,9 @@
   --cat-pink-dot: #db2777;
 
   /* Elevation (DESIGN.md 5.4) */
+  /* Backdrop behind dialogs and sheets */
+  --overlay: rgb(9 9 11 / 0.4);
+
   --elevation-1: 0 1px 2px rgb(24 24 27 / 0.06);
   --elevation-2: 0 8px 24px -6px rgb(24 24 27 / 0.12);
   --elevation-3: 0 24px 48px -12px rgb(24 24 27 / 0.18);
@@ -240,6 +244,8 @@
   --cat-pink-fg: #f9a8d4;
   --cat-pink-bg: #3a1b2a;
   --cat-pink-dot: #f472b6;
+
+  --overlay: rgb(0 0 0 / 0.6);
 
   --elevation-1: 0 1px 2px rgb(0 0 0 / 0.4);
   --elevation-2: 0 8px 24px -6px rgb(0 0 0 / 0.6);
