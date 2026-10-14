@@ -1,11 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  DEMO_SCHEMA_VERSION,
-  DEMO_STORAGE_KEY,
-  LocalStore,
-  type KeyValueStorage,
-} from "./local-store";
+import { DEMO_SCHEMA_VERSION } from "./local-data";
+import { DEMO_STORAGE_KEY, LocalStore, type KeyValueStorage } from "./local-store";
 
 class CountingStorage implements KeyValueStorage {
   readonly items = new Map<string, string>();

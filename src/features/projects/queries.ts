@@ -21,9 +21,6 @@ export function useCreateProject() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateProjectInput) => projects.create(input),
-    onSuccess: (project) => {
-      queryClient.setQueryData(qk.project(project.key), project);
-      return queryClient.invalidateQueries({ queryKey: ["projects"] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["projects"] }),
   });
 }

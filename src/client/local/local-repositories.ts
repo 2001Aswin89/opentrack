@@ -1,0 +1,33 @@
+import type { Repositories } from "../repositories";
+
+import type { LocalCommands } from "./local-commands";
+
+/**
+ * The repository interfaces over the synchronous commands. Every method is async, so a thrown
+ * AppError reaches the UI as a rejected promise, exactly like a failed HTTP call.
+ */
+export function createRepositoriesFromCommands(commands: LocalCommands): Repositories {
+  return {
+    projects: {
+      list: async (options) => commands.listProjects(options),
+      get: async (idOrKey) => commands.getProject(idOrKey),
+      create: async (input) => commands.createProject(input),
+      board: async (projectId, filter, perColumn) => commands.board(projectId, filter, perColumn),
+    },
+    tasks: {
+      list: async (filter, options) => commands.listTasks(filter, options),
+      get: async (id) => commands.getTask(id),
+      getByKey: async (key) => commands.getTaskByKey(key),
+      create: async (input) => commands.createTask(input),
+      update: async (id, input) => commands.updateTask(id, input),
+      move: async (id, input) => commands.moveTask(id, input),
+      remove: async (id) => commands.removeTask(id),
+      setLabels: async (id, labelIds) => commands.setTaskLabels(id, labelIds),
+      activity: async (id) => commands.taskActivity(id),
+    },
+    labels: {
+      list: async () => commands.listLabels(),
+      create: async (input) => commands.createLabel(input),
+    },
+  };
+}

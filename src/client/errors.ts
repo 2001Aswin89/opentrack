@@ -4,6 +4,9 @@ import { isAppError, type ErrorCode } from "@/shared/errors";
 const MESSAGES: Partial<Record<ErrorCode, MessageKey>> = {
   validation_failed: "errors.validationFailed",
   key_taken: "errors.keyTaken",
+  label_exists: "errors.labelExists",
+  project_archived: "errors.projectArchived",
+  version_conflict: "errors.versionConflict",
   not_found: "errors.notFound",
 };
 

@@ -3,9 +3,12 @@ import { expect, test } from "@playwright/test";
 
 /** WCAG 2.1 AA checks with axe on the main screens, in both themes (LLD-frontend 9). */
 
+/** `ready` is text that appears once the screen's data has loaded. */
 const SCREENS = [
-  { name: "projects", path: "/" },
-  { name: "component gallery", path: "/#/dev/ui" },
+  { name: "projects", path: "/", ready: "Malabar Bakes website" },
+  { name: "project board", path: "/#/projects/MBW/board", ready: "Design the home page" },
+  { name: "project list", path: "/#/projects/MBW/list", ready: "Design the home page" },
+  { name: "component gallery", path: "/#/dev/ui", ready: "Component gallery" },
 ];
 
 const THEMES = ["light", "dark"] as const;
@@ -16,6 +19,7 @@ for (const theme of THEMES) {
       await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
       await page.goto(screen.path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByText(screen.ready).first()).toBeVisible();
 
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

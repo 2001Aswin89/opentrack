@@ -30,7 +30,13 @@ function browserStorage() {
 export function DemoApp() {
   const navigation = useHashNavigation();
   const [{ repositories, store }] = useState(() =>
-    createLocalRepositories({ storage: browserStorage(), writes: "batched" }),
+    createLocalRepositories({
+      storage: browserStorage(),
+      writes: "batched",
+      translate: t,
+      // Sample projects on a first visit; never while prerendering the page, which has no storage.
+      seed: typeof window === "undefined" ? "none" : "sample",
+    }),
   );
   const [queryClient] = useState(createQueryClient);
 
