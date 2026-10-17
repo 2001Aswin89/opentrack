@@ -19,8 +19,9 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
-const getSnapshot = () => window.location.hash;
-const getServerSnapshot = () => "";
+const getSnapshot = (): string | null => window.location.hash;
+/** Null on the server and during hydration: the hash is unknown there. */
+const getServerSnapshot = (): string | null => null;
 
 export function parseHash(hash: string): { route: Route; search: URLSearchParams } {
   const location = hash.replace(/^#/, "") || "/";
@@ -38,8 +39,9 @@ export function useHashNavigation(): Navigation {
   const hash = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   return useMemo(() => {
-    const { route, search } = parseHash(hash);
+    const { route, search } = parseHash(hash ?? "");
     return {
+      ready: hash !== null,
       route,
       search,
       href: hashHref,

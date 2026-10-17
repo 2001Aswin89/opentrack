@@ -5,7 +5,7 @@ import { useId } from "react";
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { errorMessageKey } from "@/client/errors";
 import { Button } from "@/components/ui/button";
-import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
+import { LoadingRegion } from "@/components/ui/skeleton";
 import { t } from "@/lib/i18n";
 import type { ProjectView } from "@/lib/nav/routes";
 import { useToday } from "@/lib/use-today";
@@ -15,10 +15,9 @@ import type { BoardColumn } from "@/shared/schemas/task";
 import { useBoard } from "./queries";
 import { StatusIcon } from "./status-icon";
 import { TaskCard, TaskMeta } from "./task-card";
+import { BoardSkeleton, ListSkeleton } from "./task-skeletons";
 
 type Column = BoardColumn & { status: Status };
-
-const SKELETON_COLUMNS = 3;
 
 /**
  * Read-only view of a project's tasks by status, so the sample data is visible before the real
@@ -36,10 +35,8 @@ export function TaskPreview({
 
   if (board.isPending) {
     return (
-      <LoadingRegion label={t("tasks.loading")} className="flex gap-3">
-        {Array.from({ length: SKELETON_COLUMNS }, (_, i) => (
-          <Skeleton key={i} className="h-40 w-(--width-column) shrink-0" />
-        ))}
+      <LoadingRegion label={t("tasks.loading")}>
+        {view === "board" ? <BoardSkeleton /> : <ListSkeleton />}
       </LoadingRegion>
     );
   }
@@ -101,7 +98,7 @@ function BoardPreview({ columns, today }: { columns: Column[]; today: string }) 
       aria-label={t("project.viewBoard")}
       tabIndex={0}
       // relative: keeps screen-reader-only text in hidden columns from widening the page
-      className="relative -mx-4 flex items-start gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6"
+      className="relative -mx-4 flex items-start gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
     >
       {columns.map((column) => {
         const headingId = `${baseId}-${column.statusId}`;

@@ -24,7 +24,7 @@ Every user-facing step is checked against these angles. A scenario list that ski
 | Business rules | Are the shared domain rules enforced (and by the same code the server will use)? |
 | Persistence | Does it survive a reload? Does a deep link open it directly? |
 | Concurrency | Second tab (demo) or second user (server): stale versions, simultaneous changes. |
-| Empty, loading, error states | What shows with no data, while loading, and when a call fails? |
+| Empty, loading, error states | What shows with no data and when a call fails? While loading, is it a shimmer shaped like the content (never a spinner or loading text)? |
 | Navigation | Back button, real links (Ctrl/Cmd+click), unknown addresses. |
 | Keyboard | Can everything be done without a mouse? Is focus moved and restored correctly? |
 | Accessibility | axe has no WCAG 2.1 AA violations, in light and dark, including open dialogs and menus. |
@@ -157,7 +157,24 @@ Status for finished steps: **covered** (test exists and passes), **gap** (to be 
 | S3-18 | "Reset demo data" asks for confirmation and brings back the sample projects. | U, E | covered |
 | S3-19 | Project settings and workspace settings pass axe in both themes. | A | covered |
 | S3-20 | The open "New project" dialog, template dialog, phone menu and user menu pass axe. | A | gap |
-| S3-21 | When loading projects fails, an error with "Try again" is shown. | E | gap (needs the `?failRate` switch, see S7-05) |
+| S3-21 | When loading projects fails, an error with "Try again" is shown. | E | covered (`loading-states.spec.ts`) |
+
+### Cross-cutting: loading states are shimmers (added 2026-10-18)
+
+Every new screen in later steps adds its own L scenario: its shimmer is shaped like it and appears under `?latency=`.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| L-01 | The projects page shows shimmer rows shaped like project rows, then the projects; no spinner and no visible loading text. | E | covered (`loading-states.spec.ts`) |
+| L-02 | The sidebar shows shimmer rows while projects load. | E | covered |
+| L-03 | A project page shows a shimmer shaped like its header, tabs and board, and the breadcrumb shows a shimmer bar for the project name. | E | covered |
+| L-04 | The task preview shows its own shimmer (board or list shape) after the project loads. | E | covered |
+| L-05 | Project settings show a form-shaped shimmer. | E | covered |
+| L-06 | A saving button shimmers instead of spinning and is marked busy. | E | covered |
+| L-07 | With reduced motion the shimmer stands still. | E | covered |
+| L-08 | Loading placeholders pass axe in light and dark. | A | covered |
+| L-09 | Before the app starts (prebuilt page), a deep link shows a neutral page shimmer, never the projects page. | E | covered |
+| L-10 | `?latency=` and `?failRate=` are parsed safely (clamped, bad values ignored), delay every call, and fail without running the call. | U | covered (`simulate.test.ts`) |
 
 ### M1 step 4: List view and task drawer (next)
 
@@ -243,7 +260,7 @@ Delivers LLD-frontend 4.4 and section 6.
 | S7-02 | Every screen and dialog passes axe in both themes (full sweep). | A |
 | S7-03 | Every screen works at 320 px width and 200% text size. | E, M |
 | S7-04 | Tablet (768 px) layout: overlay menu, board columns scroll, drawer overlays. | E |
-| S7-05 | `?failRate=0.1` and `?latency=300` switches exist; every screen shows its error state with "Try again", and loading skeletons appear. | E |
+| S7-05 | Every screen shows its error state with "Try again" under `?failRate=1` (the switches exist since the shimmer change, see L-01). | E |
 | S7-06 | The demo build sends a content security policy that blocks inline scripts other than the theme script's hash. | E |
 | S7-07 | Keyboard-only run through the golden path with shortcuts turned off. | E |
 | S7-08 | `web-design-guidelines` review: every finding fixed or recorded. | M |
@@ -276,4 +293,4 @@ These scenarios from steps 1 to 3 are not yet covered by a test. They are added 
 
 - **Step 1:** S1-07 (field validation), S1-11 (theme across tabs), S1-16 E (storage blocked in the browser), S1-17 (data across tabs), S1-20 (touch target sizes), S1-21 (manual gallery review, recorded).
 - **Step 3:** S3-03 (Escape and focus return), S3-05 (skip link), S3-06 (tooltips on focus), S3-07 (colour and description saved), S3-08 (cancel resets the form), S3-10 E (personal template), S3-11 E (counts on screen), S3-13 E (stale edit from a second tab), S3-16 (empty states), S3-20 (axe on open dialogs and menus).
-- **S3-21** depends on the failure switch planned in S7-05. It moves to step 7 rather than adding test-only hooks now.
+- S3-21 is now covered: the `?failRate=` switch was added with the shimmer change.

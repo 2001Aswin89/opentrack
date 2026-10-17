@@ -12,6 +12,7 @@ import { t, type MessageKey } from "@/lib/i18n";
 import { paletteVar } from "@/shared/palette";
 
 import { ArchivedNotice, ProjectGate } from "./project-gate";
+import { ProjectPageSkeleton } from "./project-skeletons";
 
 const VIEW_LABELS: Record<ProjectView, MessageKey> = {
   list: "project.viewList",
@@ -26,7 +27,7 @@ const VIEW_PLACEHOLDERS: Record<ProjectView, MessageKey> = {
 export function ProjectScreen({ projectKey, view }: { projectKey: string; view: ProjectView }) {
   return (
     <div className="flex w-full flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
-      <ProjectGate projectKey={projectKey}>
+      <ProjectGate projectKey={projectKey} fallback={<ProjectPageSkeleton view={view} />}>
         {(project) => (
           <>
             <header className="flex min-w-0 items-center gap-3">

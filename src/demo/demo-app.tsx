@@ -7,6 +7,7 @@ import { createLocalRepositories } from "@/client/local";
 import { DEMO_STORAGE_KEY } from "@/client/local/local-store";
 import { DemoControlsProvider, type DemoControls } from "@/client/demo-controls";
 import { RepositoryProvider } from "@/client/provider";
+import { parseSimulation, withSimulation } from "@/client/simulate";
 import { createQueryClient } from "@/client/query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppShell } from "@/features/shell/app-shell";
@@ -41,6 +42,13 @@ export function DemoApp() {
     }),
   );
   const [queryClient] = useState(createQueryClient);
+  // ?latency=300 and ?failRate=0.1 (before the #) slow down or break data calls, for testing.
+  const [simulated] = useState(() =>
+    withSimulation(
+      repositories,
+      parseSimulation(typeof window === "undefined" ? "" : window.location.search),
+    ),
+  );
   const [demoControls] = useState<DemoControls>(() => ({ resetData: async () => reset() }));
 
   useEffect(() => {
@@ -60,7 +68,7 @@ export function DemoApp() {
   }, [store, queryClient]);
 
   return (
-    <RepositoryProvider value={repositories}>
+    <RepositoryProvider value={simulated}>
       <DemoControlsProvider value={demoControls}>
         <QueryClientProvider client={queryClient}>
           <NavigationProvider value={navigation}>

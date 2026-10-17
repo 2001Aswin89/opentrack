@@ -3,9 +3,9 @@
 import { FolderSimpleIcon, GearSixIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { useProjects } from "@/features/projects/queries";
-import { NavLink, useRoute } from "@/lib/nav/context";
+import { NavLink, useNavigation } from "@/lib/nav/context";
 import type { Route } from "@/lib/nav/routes";
 import { t } from "@/lib/i18n";
 import { paletteVar } from "@/shared/palette";
@@ -36,10 +36,11 @@ function SidebarLink({
   );
 }
 
-function projectKeyOf(route: Route): string | undefined {
-  return route.name === "project" || route.name === "project-settings"
-    ? route.key.toUpperCase()
-    : undefined;
+function projectKeyOf(route: Route | undefined): string | undefined {
+  if (route?.name === "project" || route?.name === "project-settings") {
+    return route.key.toUpperCase();
+  }
+  return undefined;
 }
 
 /**
@@ -48,7 +49,9 @@ function projectKeyOf(route: Route): string | undefined {
  * menu when a link is chosen.
  */
 export function Sidebar({ footer, onNavigate }: { footer?: ReactNode; onNavigate?: () => void }) {
-  const route = useRoute();
+  const navigation = useNavigation();
+  // Nothing is marked current until the address is known (see Navigation.ready).
+  const route = navigation.ready ? navigation.route : undefined;
   const projects = useProjects();
   const activeKey = projectKeyOf(route);
 
@@ -74,7 +77,7 @@ export function Sidebar({ footer, onNavigate }: { footer?: ReactNode; onNavigate
           <li>
             <SidebarLink
               to={{ name: "home" }}
-              current={route.name === "home"}
+              current={route?.name === "home"}
               onNavigate={onNavigate}
             >
               <FolderSimpleIcon aria-hidden className="size-4 shrink-0" />
@@ -88,10 +91,15 @@ export function Sidebar({ footer, onNavigate }: { footer?: ReactNode; onNavigate
             {t("shell.projectsHeading")}
           </h2>
           {projects.isPending ? (
-            <div className="flex flex-col gap-1 px-2" aria-hidden>
-              <Skeleton className="h-5 w-3/4" />
-              <Skeleton className="h-5 w-1/2" />
-            </div>
+            <LoadingRegion label={t("projects.loadingLabel")} className="flex flex-col">
+              {[0, 1, 2].map((row) => (
+                <div key={row} className="flex min-h-(--size-row) items-center gap-2 px-2">
+                  <Skeleton className="size-2 rounded-full" />
+                  <Skeleton className="h-3.5 grow" />
+                  <Skeleton className="h-3 w-7" />
+                </div>
+              ))}
+            </LoadingRegion>
           ) : projects.isError || projects.data.data.length === 0 ? (
             <p className="px-2 text-xs text-fg-muted">{t("shell.noProjects")}</p>
           ) : (
@@ -123,7 +131,7 @@ export function Sidebar({ footer, onNavigate }: { footer?: ReactNode; onNavigate
       <div className="shrink-0 border-t border-border p-2">
         <SidebarLink
           to={{ name: "settings" }}
-          current={route.name === "settings"}
+          current={route?.name === "settings"}
           onNavigate={onNavigate}
         >
           <GearSixIcon aria-hidden className="size-4 shrink-0" />
