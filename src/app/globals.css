@@ -88,6 +88,10 @@
   --animate-dialog-out: ot-dialog-out var(--motion-popover) var(--motion-ease);
   --animate-sheet-in: ot-sheet-in var(--motion-panel) var(--motion-ease);
   --animate-sheet-out: ot-sheet-out var(--motion-panel) var(--motion-ease);
+  --animate-popover-in: ot-dialog-in var(--motion-popover) var(--motion-ease);
+  --animate-popover-out: ot-dialog-out var(--motion-popover) var(--motion-ease);
+  --animate-drawer-start-in: ot-drawer-start-in var(--motion-panel) var(--motion-ease);
+  --animate-drawer-start-out: ot-drawer-start-out var(--motion-panel) var(--motion-ease);
   --animate-toast-in: ot-toast-in var(--motion-toast) var(--motion-ease);
   --animate-toast-out: ot-fade-out var(--motion-toast) var(--motion-ease);
 }
@@ -127,6 +131,18 @@
 @keyframes ot-sheet-out {
   to {
     transform: translateX(100%);
+  }
+}
+
+@keyframes ot-drawer-start-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes ot-drawer-start-out {
+  to {
+    transform: translateX(-100%);
   }
 }
 

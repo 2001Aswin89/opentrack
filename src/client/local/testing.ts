@@ -41,7 +41,7 @@ export function setupLocal(
 ) {
   const storage = options.storage ?? new MemoryStorage();
   const clock = options.clock ?? testClock();
-  const { repositories, store } = createLocalRepositories({
+  const { repositories, store, reset } = createLocalRepositories({
     storage,
     writes: "immediate",
     clock: clock.now,
@@ -49,5 +49,5 @@ export function setupLocal(
     translate: t,
     seed: options.seed ?? "none",
   });
-  return { ...repositories, store, storage, clock };
+  return { ...repositories, store, storage, clock, reset };
 }

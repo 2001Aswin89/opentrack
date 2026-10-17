@@ -4,7 +4,7 @@ import { isAppError } from "@/shared/errors";
 
 /** Query keys, defined once (docs/LLD-frontend.md 3.3). */
 export const qk = {
-  projects: (archived = false) => ["projects", { archived }] as const,
+  projects: (archived = false, counts = false) => ["projects", { archived, counts }] as const,
   project: (key: string) => ["project", key.toUpperCase()] as const,
   board: (projectId: string, filter: Record<string, unknown> = {}) =>
     ["board", projectId, filter] as const,

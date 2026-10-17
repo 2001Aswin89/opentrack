@@ -59,6 +59,13 @@ describe("sample data", () => {
     );
   });
 
+  it("comes back after a reset, replacing the visitor's changes", async () => {
+    const { projects, reset } = setupLocal({ seed: "sample" });
+    await projects.create({ name: "Website", key: "WEB" });
+    reset();
+    expect((await projects.list()).data.map((p) => p.key).sort()).toEqual(["ATL", "GST", "MBW"]);
+  });
+
   it("is not added when the browser already has demo data", async () => {
     const storage = new MemoryStorage();
     await setupLocal({ storage }).projects.create({ name: "Website", key: "WEB" });

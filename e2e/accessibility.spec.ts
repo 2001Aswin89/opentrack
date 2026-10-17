@@ -8,6 +8,8 @@ const SCREENS = [
   { name: "projects", path: "/", ready: "Malabar Bakes website" },
   { name: "project board", path: "/#/projects/MBW/board", ready: "Design the home page" },
   { name: "project list", path: "/#/projects/MBW/list", ready: "Design the home page" },
+  { name: "project settings", path: "/#/projects/MBW/settings", ready: "Archive project…" },
+  { name: "settings", path: "/#/settings", ready: "Reset demo data…" },
   { name: "component gallery", path: "/#/dev/ui", ready: "Component gallery" },
 ];
 
