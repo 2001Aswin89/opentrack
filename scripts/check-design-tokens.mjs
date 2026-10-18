@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Design-token guard. Every design value lives in src/theme/tokens.css (docs/DESIGN.md
+ * Design-token guard (test plan S0-03). Every design value lives in src/theme/tokens.css (docs/DESIGN.md
  * section 0); this script fails if one appears anywhere else in src/. To accept a deliberate
  * exception (for example an anchor id that looks like a hex colour), add the comment
  * "design-tokens: allow" on the same line.

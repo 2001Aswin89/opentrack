@@ -89,21 +89,21 @@ Status for finished steps: **covered** (test exists and passes), **gap** (to be 
 | S1-04 | An unknown project and an unknown address each show a helpful page with a way back. | E | covered |
 | S1-05 | Every route round-trips between path and route; query strings are ignored when parsing. | U | covered (`routes.test.ts`) |
 | S1-06 | Creating a project with a key already in use shows the error on the key field. | E | covered |
-| S1-07 | An empty name and a malformed key are rejected on the field, before any save. | E | gap |
+| S1-07 | An empty name and a malformed key are rejected on the field, before any save. | E | covered (`step1-catch-up.spec.ts`) |
 | S1-08 | A chosen theme applies, is remembered, and sets the browser colour. | E | covered (`ui-components.spec.ts`) |
 | S1-09 | The stored theme applies before any app code runs (no flash). | E | covered |
 | S1-10 | "System" follows the operating-system setting live. | E | covered |
-| S1-11 | A theme change in one tab applies in another open tab. | E | gap |
+| S1-11 | A theme change in one tab applies in another open tab. | E | covered (`step1-catch-up.spec.ts`) |
 | S1-12 | A confirmation dialog starts on Cancel, closes with Escape and returns focus. | E | covered |
 | S1-13 | Confirming runs the action and shows a notification. | E | covered |
 | S1-14 | The side panel opens with a title and closes from its close button. | E | covered |
 | S1-15 | Notifications appear, are announced, and can be dismissed. | E | covered |
-| S1-16 | With storage blocked, the demo still works in memory. | U, E | U covered (`local-store.test.ts`); E gap |
-| S1-17 | A change in one tab appears in another open tab without a reload. | E | gap |
+| S1-16 | With storage blocked, the demo still works in memory. | U, E | covered (`local-store.test.ts`, `step1-catch-up.spec.ts`) |
+| S1-17 | A change in one tab appears in another open tab without a reload. | E | covered (`local-store.test.ts`, `step1-catch-up.spec.ts`) |
 | S1-18 | Several changes in one action cost one storage write; a new tab sees them at once. | U | covered (`local-store.test.ts`) |
 | S1-19 | The projects page and the component gallery pass axe in both themes. | A | covered |
-| S1-20 | Controls are 44 px tall on touch screens and at least 24 px with a mouse. | E | gap |
-| S1-21 | The gallery shows every component state correctly in light and dark. | M | gap (not yet recorded) |
+| S1-20 | Controls are 44 px tall on touch screens and at least 24 px with a mouse. | E | covered (`step1-catch-up.spec.ts`) |
+| S1-21 | The gallery shows every component state correctly in light and dark. | M | covered (manual, 2026-10-19: gallery reviewed in light and dark; no issues) |
 
 ### M1 step 2: Contract, shared rules and local data (done)
 
@@ -139,24 +139,24 @@ Status for finished steps: **covered** (test exists and passes), **gap** (to be 
 |---|---|---|---|
 | S3-01 | The sidebar lists projects, marks the current one, and can be hidden; the choice survives a reload. | E | covered (`app-shell.spec.ts`) |
 | S3-02 | On a phone the menu opens as a panel and closes after choosing a page; no sideways scroll. | E | covered |
-| S3-03 | Escape closes the phone menu and returns focus to the menu button. | E | gap |
+| S3-03 | Escape closes the phone menu and returns focus to the menu button. | E | covered (`step3-catch-up.spec.ts`; found and fixed: focus was lost) |
 | S3-04 | Breadcrumbs show the path and lead back. | E | covered |
-| S3-05 | The skip link moves keyboard focus to the main content. | E | gap |
-| S3-06 | Icon-only buttons show a tooltip on keyboard focus and have an accessible name. | E | gap |
-| S3-07 | "New project" saves name, key, colour and description; the project opens on its board. | E | gap (name and key covered; colour and description not checked) |
-| S3-08 | Cancelling "New project" closes the dialog and the next open starts empty. | E | gap |
+| S3-05 | The skip link moves keyboard focus to the main content. | E | covered (`step3-catch-up.spec.ts`) |
+| S3-06 | Icon-only buttons show a tooltip on keyboard focus and have an accessible name. | E | covered (`step3-catch-up.spec.ts`) |
+| S3-07 | "New project" saves name, key, colour and description; the project opens on its board. | E | covered (`step3-catch-up.spec.ts`) |
+| S3-08 | Cancelling "New project" closes the dialog and the next open starts empty. | E | covered (`step3-catch-up.spec.ts`) |
 | S3-09 | The client template adds "Waiting on client" before Done and puts its tasks in their statuses. | U, E | covered (`templates.test.ts`, `app-shell.spec.ts`) |
-| S3-10 | The personal template creates its four tasks in the default statuses. | U, E | U covered; E gap |
-| S3-11 | Project counts show open and total top-level tasks. | U, E | U covered; E gap |
+| S3-10 | The personal template creates its four tasks in the default statuses. | U, E | covered (`templates.test.ts`, `step3-catch-up.spec.ts`) |
+| S3-11 | Project counts show open and total top-level tasks. | U, E | covered (`templates.test.ts`, `step3-catch-up.spec.ts`) |
 | S3-12 | Project details can be edited; the key is shown but cannot change. | E | covered |
-| S3-13 | An edit based on an old version is rejected with a clear message (second tab). | U, E | U covered; E gap |
+| S3-13 | An edit based on an old version is rejected with a clear message (second tab); the unsaved edit is kept, untouched fields follow the other tab, and it can be discarded. | U, E | covered (`templates.test.ts`, `step3-catch-up.spec.ts`; found and fixed: unsaved edits were wiped) |
 | S3-14 | Archiving asks for confirmation, hides the project from Active and shows it under Archived. | E | covered |
 | S3-15 | An archived project is read-only (task, status and project changes rejected) and can be restored. | U, E | covered |
-| S3-16 | Empty states: no active projects (both actions offered) and no archived projects. | E | gap |
+| S3-16 | Empty states: no active projects (both actions offered) and no archived projects. | E | covered (`step3-catch-up.spec.ts`) |
 | S3-17 | The user menu changes the theme. | E | covered |
 | S3-18 | "Reset demo data" asks for confirmation and brings back the sample projects. | U, E | covered |
 | S3-19 | Project settings and workspace settings pass axe in both themes. | A | covered |
-| S3-20 | The open "New project" dialog, template dialog, phone menu and user menu pass axe. | A | gap |
+| S3-20 | The open "New project" dialog, template dialog, phone menu and user menu pass axe. | A | covered (`accessibility.spec.ts`; found and fixed: menus hid the page but left it focusable) |
 | S3-21 | When loading projects fails, an error with "Try again" is shown. | E | covered (`loading-states.spec.ts`) |
 
 ### Cross-cutting: loading states are shimmers (added 2026-10-18)
@@ -289,8 +289,12 @@ Scenario lists for these are written in full before each milestone starts, from 
 
 ## 6. Gaps in finished steps
 
-These scenarios from steps 1 to 3 are not yet covered by a test. They are added in a "test catch-up" pull request **before step 4 starts**, so step 4 begins from a fully verified base:
+None. The catch-up on 2026-10-19 closed all 16 gaps from steps 1 to 3 and corrected S0-05, which had been marked covered without a test. Writing the missing tests found three real bugs, each fixed in the same change:
 
-- **Step 1:** S1-07 (field validation), S1-11 (theme across tabs), S1-16 E (storage blocked in the browser), S1-17 (data across tabs), S1-20 (touch target sizes), S1-21 (manual gallery review, recorded).
-- **Step 3:** S3-03 (Escape and focus return), S3-05 (skip link), S3-06 (tooltips on focus), S3-07 (colour and description saved), S3-08 (cancel resets the form), S3-10 E (personal template), S3-11 E (counts on screen), S3-13 E (stale edit from a second tab), S3-16 (empty states), S3-20 (axe on open dialogs and menus).
-- S3-21 is now covered: the `?failRate=` switch was added with the shimmer change.
+- S3-03: closing the phone menu with Escape left keyboard focus nowhere; it now returns to the menu button.
+- S3-13: a save in another tab silently wiped unsaved edits in project settings; edits are now kept and the conflict is reported.
+- S3-20: open menus hid the page from screen readers while it stayed focusable; menus are now non-modal.
+
+## 7. Keeping the plan and the tests in step
+
+`npm run check` runs `scripts/check-test-plan.mjs`. It fails when a scenario is marked covered but no test carries its ID, or when a test names an ID the plan does not have. It also lists the open gaps, so a step's pull request shows at a glance whether the step is done.

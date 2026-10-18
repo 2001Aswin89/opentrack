@@ -1,23 +1,40 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /** WCAG 2.1 AA checks with axe on the main screens, in both themes (LLD-frontend 9). */
 
 /** `ready` is text that appears once the screen's data has loaded. */
 const SCREENS = [
-  { name: "projects", path: "/", ready: "Malabar Bakes website" },
-  { name: "project board", path: "/#/projects/MBW/board", ready: "Design the home page" },
-  { name: "project list", path: "/#/projects/MBW/list", ready: "Design the home page" },
-  { name: "project settings", path: "/#/projects/MBW/settings", ready: "Archive project…" },
-  { name: "settings", path: "/#/settings", ready: "Reset demo data…" },
-  { name: "component gallery", path: "/#/dev/ui", ready: "Component gallery" },
+  { id: "S1-19", name: "projects", path: "/", ready: "Malabar Bakes website" },
+  {
+    id: "S2-23",
+    name: "project board",
+    path: "/#/projects/MBW/board",
+    ready: "Design the home page",
+  },
+  {
+    id: "S2-23",
+    name: "project list",
+    path: "/#/projects/MBW/list",
+    ready: "Design the home page",
+  },
+  {
+    id: "S3-19",
+    name: "project settings",
+    path: "/#/projects/MBW/settings",
+    ready: "Archive project…",
+  },
+  { id: "S3-19", name: "settings", path: "/#/settings", ready: "Reset demo data…" },
+  { id: "S1-19", name: "component gallery", path: "/#/dev/ui", ready: "Component gallery" },
 ];
 
 const THEMES = ["light", "dark"] as const;
 
 for (const theme of THEMES) {
   for (const screen of SCREENS) {
-    test(`${screen.name} has no WCAG 2.1 AA violations (${theme} theme)`, async ({ page }) => {
+    test(`${screen.id} ${screen.name} has no WCAG 2.1 AA violations (${theme} theme)`, async ({
+      page,
+    }) => {
       await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
       await page.goto(screen.path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -27,6 +44,65 @@ for (const theme of THEMES) {
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze();
 
+      expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+    });
+  }
+}
+
+/** Dialogs and menus are checked while open (S3-20). */
+const OPEN_STATES: {
+  name: string;
+  path: string;
+  phone?: boolean;
+  open: (page: Page) => Promise<void>;
+}[] = [
+  {
+    name: "New project dialog",
+    path: "/",
+    open: (page) => page.getByRole("button", { name: "New project" }).first().click(),
+  },
+  {
+    name: "template dialog",
+    path: "/",
+    open: (page) => page.getByRole("button", { name: "Start from a template" }).first().click(),
+  },
+  {
+    name: "user menu",
+    path: "/",
+    open: (page) => page.getByRole("button", { name: "Account and theme" }).click(),
+  },
+  {
+    name: "phone menu",
+    path: "/",
+    phone: true,
+    open: (page) => page.getByRole("button", { name: "Open menu" }).click(),
+  },
+  {
+    name: "archive confirmation",
+    path: "/#/projects/MBW/settings",
+    open: (page) => page.getByRole("button", { name: "Archive project…" }).click(),
+  },
+];
+
+for (const theme of THEMES) {
+  for (const state of OPEN_STATES) {
+    test(`S3-20 the open ${state.name} has no WCAG 2.1 AA violations (${theme} theme)`, async ({
+      page,
+    }) => {
+      if (state.phone) await page.setViewportSize({ width: 375, height: 812 });
+      await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+      await page.goto(state.path);
+      await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+      await state.open(page);
+      await expect(
+        page.getByRole("dialog").or(page.getByRole("alertdialog")).or(page.getByRole("menu")),
+      ).toBeVisible();
+      // Let the opening animation finish, so colours are final.
+      await page.waitForTimeout(300);
+
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
       expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
     });
   }

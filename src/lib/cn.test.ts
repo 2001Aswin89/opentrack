@@ -14,7 +14,7 @@ function namesFor(prefix: string): string[] {
     .filter((name) => !name.includes("--"));
 }
 
-describe("cn token scales", () => {
+describe("S0-04 cn token scales", () => {
   it.each([
     ["color", TOKEN_SCALES.color],
     ["text", TOKEN_SCALES.text],

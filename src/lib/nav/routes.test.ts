@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { hashHref, parseHash } from "./hash-navigation";
 import { pathToRoute, routeToLocation, routeToPath, type Route } from "./routes";
 
-describe("routes", () => {
+describe("S1-05 routes", () => {
   const cases: [string, Route][] = [
     ["/", { name: "home" }],
     ["/projects/WEB/list", { name: "project", key: "WEB", view: "list" }],

@@ -68,7 +68,7 @@ describe("local project repository", () => {
     expect((await reloaded.get("WEB")).statuses).toHaveLength(4);
   });
 
-  it("starts empty when stored data is corrupt", async () => {
+  it("S2-16 starts empty when stored data is corrupt", async () => {
     const storage = new MemoryStorage();
     storage.setItem(DEMO_STORAGE_KEY, "{not json");
     expect((await setupLocal({ storage }).projects.list()).data).toEqual([]);
@@ -82,7 +82,7 @@ describe("local project repository", () => {
   });
 });
 
-describe("local label repository", () => {
+describe("S2-15 local label repository", () => {
   it("creates labels with the default colour and lists them by name", async () => {
     const { labels } = setupLocal();
     await labels.create({ name: "Waiting", color: "yellow" });

@@ -13,7 +13,7 @@ import { SAMPLE_DATA } from "./sample-data";
 import { MemoryStorage, sequentialIds, setupLocal } from "./testing";
 
 describe("sample data", () => {
-  it("is added on a first visit and every entity matches the contract", async () => {
+  it("S2-17 is added on a first visit and every entity matches the contract", async () => {
     const { projects, tasks, labels, store } = setupLocal({ seed: "sample" });
 
     const list = await projects.list();
@@ -34,7 +34,7 @@ describe("sample data", () => {
     store.read().activity.forEach((entry) => ActivitySchema.parse(entry));
   });
 
-  it("creates every sample task, with subtasks under their parents", async () => {
+  it("S2-17 creates every sample task, with subtasks under their parents", async () => {
     const { store } = setupLocal({ seed: "sample" });
     const expected = SAMPLE_DATA.projects
       .flatMap((p) => p.tasks)
@@ -42,7 +42,7 @@ describe("sample data", () => {
     expect(store.read().tasks).toHaveLength(expected);
   });
 
-  it("gives due dates relative to today and assigns tasks to the demo user", async () => {
+  it("S2-17 gives due dates relative to today and assigns tasks to the demo user", async () => {
     const { projects, tasks } = setupLocal({ seed: "sample" });
     const { id: projectId } = await projects.get("MBW");
     const { data } = await tasks.list({ projectId, due: "overdue" });
@@ -50,7 +50,7 @@ describe("sample data", () => {
     expect(data[0]).toMatchObject({ dueDate: "2026-10-13", assigneeId: DEMO_USER_ID });
   });
 
-  it("is written at once, so a second instance finds it instead of adding it again", () => {
+  it("S2-18 is written at once, so a second instance finds it instead of adding it again", () => {
     const storage = new MemoryStorage();
     const first = setupLocal({ storage, seed: "sample" });
     const second = setupLocal({ storage, seed: "sample" });
@@ -59,14 +59,14 @@ describe("sample data", () => {
     );
   });
 
-  it("comes back after a reset, replacing the visitor's changes", async () => {
+  it("S3-18 comes back after a reset, replacing the visitor's changes", async () => {
     const { projects, reset } = setupLocal({ seed: "sample" });
     await projects.create({ name: "Website", key: "WEB" });
     reset();
     expect((await projects.list()).data.map((p) => p.key).sort()).toEqual(["ATL", "GST", "MBW"]);
   });
 
-  it("is not added when the browser already has demo data", async () => {
+  it("S2-18 is not added when the browser already has demo data", async () => {
     const storage = new MemoryStorage();
     await setupLocal({ storage }).projects.create({ name: "Website", key: "WEB" });
     const { projects } = setupLocal({ storage, seed: "sample" });
@@ -74,7 +74,7 @@ describe("sample data", () => {
   });
 });
 
-describe("upgrading stored demo data", () => {
+describe("S2-16 upgrading stored demo data", () => {
   const deps = { newId: sequentialIds(), translate: t };
 
   it("adds default statuses to projects saved by version 1", async () => {

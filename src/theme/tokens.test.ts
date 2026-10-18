@@ -31,7 +31,7 @@ function expectContrast(tokens: TokenMap, fg: string, bg: string, minimum: numbe
   expect(ratio, `${fg} on ${bg} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(minimum);
 }
 
-describe("design tokens: structure", () => {
+describe("S0-01 design tokens: structure", () => {
   it("defines every palette colour, in both themes", () => {
     for (const name of PALETTE) {
       for (const part of PARTS) {
@@ -56,7 +56,7 @@ describe("design tokens: structure", () => {
   });
 });
 
-describe.each(THEMES)("design tokens: contrast in the %s theme", (_theme, tokens) => {
+describe.each(THEMES)("S0-02 design tokens: contrast in the %s theme", (_theme, tokens) => {
   const surfaces = ["--canvas", "--surface", "--surface-muted", "--surface-raised"];
 
   it("keeps every text colour readable on every surface", () => {

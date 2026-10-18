@@ -14,7 +14,7 @@ import {
 const NOW = "2026-10-14T10:00:00.000Z";
 const EARLIER = "2026-10-01T09:00:00.000Z";
 
-describe("task keys", () => {
+describe("S2-04 task keys", () => {
   it("formats and parses keys", () => {
     expect(taskKey("WEB", 12)).toBe("WEB-12");
     expect(parseTaskKey("web-12")).toEqual({ projectKey: "WEB", number: 12 });
@@ -24,7 +24,7 @@ describe("task keys", () => {
   });
 });
 
-describe("completedAt after a move", () => {
+describe("S2-06 completedAt after a move", () => {
   it("is set when entering done", () => {
     expect(
       completedAtAfterMove({
@@ -59,7 +59,7 @@ describe("completedAt after a move", () => {
   });
 });
 
-describe("subtask rules", () => {
+describe("S2-05 subtask rules", () => {
   const parent = { id: "p", projectId: "proj", parentId: null, deletedAt: null };
 
   it("accepts a top-level parent in the same project", () => {
@@ -82,7 +82,7 @@ describe("subtask rules", () => {
   });
 });
 
-describe("text versions", () => {
+describe("S2-07 text versions", () => {
   it("passes only for the current version", () => {
     expect(() => assertTextVersion(3, 3)).not.toThrow();
     try {

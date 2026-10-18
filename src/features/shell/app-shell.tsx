@@ -23,22 +23,22 @@ export function AppShell({ children, notice }: { children: ReactNode; notice?: R
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="flex min-h-dvh">
-      <button
-        type="button"
-        onClick={() => document.getElementById(MAIN_ID)?.focus()}
-        className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-(--layer-toast) focus:rounded-control focus:bg-surface-raised focus:px-3 focus:py-2 focus:text-sm focus:shadow-2"
-      >
-        {t("shell.skipToContent")}
-      </button>
+    <DialogPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>
+      <div className="flex min-h-dvh">
+        <button
+          type="button"
+          onClick={() => document.getElementById(MAIN_ID)?.focus()}
+          className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-(--layer-toast) focus:rounded-control focus:bg-surface-raised focus:px-3 focus:py-2 focus:text-sm focus:shadow-2"
+        >
+          {t("shell.skipToContent")}
+        </button>
 
-      {sidebarOpen ? (
-        <aside className="sticky top-0 hidden h-dvh w-(--width-sidebar) shrink-0 border-e border-border bg-surface-muted lg:block">
-          <Sidebar footer={notice} />
-        </aside>
-      ) : null}
+        {sidebarOpen ? (
+          <aside className="sticky top-0 hidden h-dvh w-(--width-sidebar) shrink-0 border-e border-border bg-surface-muted lg:block">
+            <Sidebar footer={notice} />
+          </aside>
+        ) : null}
 
-      <DialogPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-(--layer-sidebar-overlay) bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in lg:hidden" />
           <DialogPrimitive.Content
@@ -51,32 +51,29 @@ export function AppShell({ children, notice }: { children: ReactNode; notice?: R
             <Sidebar footer={notice} onNavigate={() => setMenuOpen(false)} />
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
-      </DialogPrimitive.Root>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-(--layer-sticky) flex h-(--size-topbar) shrink-0 items-center gap-2 border-b border-border bg-surface px-2 sm:px-3">
-          <IconButton
-            className="lg:hidden"
-            label={t("shell.openMenu")}
-            icon={<ListIcon />}
-            onClick={() => setMenuOpen(true)}
-          />
-          <IconButton
-            className="hidden lg:inline-flex"
-            label={sidebarOpen ? t("shell.hideSidebar") : t("shell.showSidebar")}
-            aria-expanded={sidebarOpen}
-            icon={<SidebarSimpleIcon />}
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-          />
-          <Breadcrumbs />
-          <div className="ms-auto">
-            <UserMenu />
-          </div>
-        </header>
-        <main id={MAIN_ID} tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
-          {children}
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-(--layer-sticky) flex h-(--size-topbar) shrink-0 items-center gap-2 border-b border-border bg-surface px-2 sm:px-3">
+            <DialogPrimitive.Trigger asChild>
+              <IconButton className="lg:hidden" label={t("shell.openMenu")} icon={<ListIcon />} />
+            </DialogPrimitive.Trigger>
+            <IconButton
+              className="hidden lg:inline-flex"
+              label={sidebarOpen ? t("shell.hideSidebar") : t("shell.showSidebar")}
+              aria-expanded={sidebarOpen}
+              icon={<SidebarSimpleIcon />}
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+            />
+            <Breadcrumbs />
+            <div className="ms-auto">
+              <UserMenu />
+            </div>
+          </header>
+          <main id={MAIN_ID} tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </DialogPrimitive.Root>
   );
 }

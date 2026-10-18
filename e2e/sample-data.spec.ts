@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 /** A first visit to the demo shows realistic sample projects (M1 step 2). */
 
-test("a first visit shows the sample projects, once", async ({ page }) => {
+test("S2-19 a first visit shows the sample projects, once", async ({ page }) => {
   await page.goto("/");
   const projects = page.getByRole("main").getByRole("list");
   await expect(projects.getByRole("link")).toHaveText([
@@ -15,7 +15,7 @@ test("a first visit shows the sample projects, once", async ({ page }) => {
   await expect(projects.getByRole("link")).toHaveCount(3);
 });
 
-test("the board preview shows tasks by status with their details", async ({ page }) => {
+test("S2-20 the board preview shows tasks by status with their details", async ({ page }) => {
   await page.goto("/#/projects/MBW/board");
 
   const board = page.getByRole("region", { name: "Board" });
@@ -29,14 +29,14 @@ test("the board preview shows tasks by status with their details", async ({ page
   await expect(todo.getByText("Waiting")).toBeVisible();
 });
 
-test("the list preview groups tasks by status", async ({ page }) => {
+test("S2-21 the list preview groups tasks by status", async ({ page }) => {
   await page.goto("/#/projects/GST/list");
   const done = page.getByRole("region", { name: /^Done, 1$/ });
   await expect(done.getByRole("listitem")).toHaveText([/Download sales invoices/]);
 });
 
 for (const view of ["board", "list"]) {
-  test(`the ${view} preview never scrolls the page sideways on a phone`, async ({ page }) => {
+  test(`S2-22 the ${view} preview never scrolls the page sideways on a phone`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(`/#/projects/MBW/${view}`);
     await expect(page.getByText("Design the home page")).toBeVisible();
