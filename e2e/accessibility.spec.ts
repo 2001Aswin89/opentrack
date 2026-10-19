@@ -25,6 +25,12 @@ const SCREENS = [
     ready: "Archive project…",
   },
   { id: "S3-19", name: "settings", path: "/#/settings", ready: "Reset demo data…" },
+  {
+    id: "S4-24",
+    name: "task drawer beside the list",
+    path: "/#/projects/MBW/list?task=MBW-1",
+    ready: "Subtasks",
+  },
   { id: "S1-19", name: "component gallery", path: "/#/dev/ui", ready: "Component gallery" },
 ];
 
@@ -51,48 +57,74 @@ for (const theme of THEMES) {
 
 /** Dialogs and menus are checked while open (S3-20). */
 const OPEN_STATES: {
+  id: string;
   name: string;
   path: string;
   phone?: boolean;
   open: (page: Page) => Promise<void>;
 }[] = [
   {
+    id: "S3-20",
     name: "New project dialog",
     path: "/",
     open: (page) => page.getByRole("button", { name: "New project" }).first().click(),
   },
   {
+    id: "S3-20",
     name: "template dialog",
     path: "/",
     open: (page) => page.getByRole("button", { name: "Start from a template" }).first().click(),
   },
   {
+    id: "S3-20",
     name: "user menu",
     path: "/",
     open: (page) => page.getByRole("button", { name: "Account and theme" }).click(),
   },
   {
+    id: "S3-20",
     name: "phone menu",
     path: "/",
     phone: true,
     open: (page) => page.getByRole("button", { name: "Open menu" }).click(),
   },
   {
+    id: "S3-20",
     name: "archive confirmation",
     path: "/#/projects/MBW/settings",
     open: (page) => page.getByRole("button", { name: "Archive project…" }).click(),
+  },
+  {
+    id: "S4-24",
+    name: "task drawer over the list",
+    path: "/#/projects/MBW/list?task=MBW-1",
+    phone: true,
+    open: (page) => page.getByLabel("Task title").waitFor(),
+  },
+  {
+    id: "S4-24",
+    name: "status menu in a list row",
+    path: "/#/projects/MBW/list",
+    open: (page) => page.getByRole("button", { name: /^Status of MBW-1:/ }).click(),
+  },
+  {
+    id: "S4-24",
+    name: "label picker in the drawer",
+    path: "/#/projects/MBW/list?task=MBW-1",
+    open: (page) => page.getByRole("button", { name: /^Labels:/ }).click(),
   },
 ];
 
 for (const theme of THEMES) {
   for (const state of OPEN_STATES) {
-    test(`S3-20 the open ${state.name} has no WCAG 2.1 AA violations (${theme} theme)`, async ({
+    test(`${state.id} the open ${state.name} has no WCAG 2.1 AA violations (${theme} theme)`, async ({
       page,
     }) => {
       if (state.phone) await page.setViewportSize({ width: 375, height: 812 });
       await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
       await page.goto(state.path);
-      await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+      // The page's heading element (an open modal hides it from the accessibility tree).
+      await expect(page.locator("main h1")).toBeVisible();
       await state.open(page);
       await expect(
         page.getByRole("dialog").or(page.getByRole("alertdialog")).or(page.getByRole("menu")),

@@ -1,11 +1,126 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 
 import { useRepositories } from "@/client/provider";
-import { qk } from "@/client/query";
+import { qk, TASK_QUERY_ROOTS } from "@/client/query";
+import type { CreateLabelInput } from "@/shared/schemas/label";
+import type {
+  CreateTaskInput,
+  MoveTaskInput,
+  TaskSort,
+  UpdateTaskInput,
+} from "@/shared/schemas/task";
+
+/** Rows per page in the list (LLD-frontend 4.3). */
+export const LIST_PAGE_SIZE = 50;
 
 export function useBoard(projectId: string) {
   const { projects } = useRepositories();
   return useQuery({ queryKey: qk.board(projectId), queryFn: () => projects.board(projectId) });
+}
+
+/** One status group of the list, loaded a page at a time. */
+export function useStatusTasks(options: {
+  projectId: string;
+  statusId: string;
+  sort: TaskSort;
+  dir: "asc" | "desc" | undefined;
+  enabled: boolean;
+}) {
+  const { tasks } = useRepositories();
+  const { enabled, ...filter } = options;
+  return useInfiniteQuery({
+    queryKey: qk.tasks(filter),
+    queryFn: ({ pageParam }) => tasks.list(filter, { cursor: pageParam, limit: LIST_PAGE_SIZE }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled,
+  });
+}
+
+export function useTask(key: string) {
+  const { tasks } = useRepositories();
+  return useQuery({ queryKey: qk.task(key), queryFn: () => tasks.getByKey(key) });
+}
+
+/** Subtasks are few; they load in one page, ordered like the board. */
+export function useSubtasks(projectId: string, parentId: string) {
+  const { tasks } = useRepositories();
+  const filter = { projectId, parentId };
+  return useQuery({
+    queryKey: qk.tasks(filter),
+    queryFn: async () => (await tasks.list(filter, { limit: 200 })).data,
+  });
+}
+
+export function useTaskActivity(taskId: string, enabled: boolean) {
+  const { tasks } = useRepositories();
+  return useQuery({
+    queryKey: qk.activity(taskId),
+    queryFn: () => tasks.activity(taskId),
+    enabled,
+  });
+}
+
+export function useLabels() {
+  const { labels } = useRepositories();
+  return useQuery({ queryKey: qk.labels(), queryFn: () => labels.list() });
+}
+
+function refreshTasks(queryClient: QueryClient) {
+  return Promise.all(
+    TASK_QUERY_ROOTS.map((root) => queryClient.invalidateQueries({ queryKey: [root] })),
+  );
+}
+
+export function useUpdateTask() {
+  const { tasks } = useRepositories();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdateTaskInput }) => tasks.update(id, input),
+    onSettled: () => refreshTasks(queryClient),
+  });
+}
+
+export function useMoveTask() {
+  const { tasks } = useRepositories();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: MoveTaskInput }) => tasks.move(id, input),
+    onSettled: () => refreshTasks(queryClient),
+  });
+}
+
+export function useCreateTask() {
+  const { tasks } = useRepositories();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateTaskInput) => tasks.create(input),
+    onSettled: () => refreshTasks(queryClient),
+  });
+}
+
+export function useRemoveTask() {
+  const { tasks } = useRepositories();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => tasks.remove(id),
+    onSettled: () => refreshTasks(queryClient),
+  });
+}
+
+export function useCreateLabel() {
+  const { labels } = useRepositories();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateLabelInput) => labels.create(input),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: qk.labels() }),
+  });
 }

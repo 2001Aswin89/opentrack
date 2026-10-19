@@ -2,13 +2,18 @@
 
 import { GearSixIcon } from "@phosphor-icons/react";
 
-import { Tooltip } from "@/components/ui/tooltip";
-import { TaskPreview } from "@/features/tasks/task-preview";
+import type { ProjectWithStatuses } from "@/client/repositories";
 import { buttonVariants } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
+import { DRAWER_BESIDE_QUERY, TaskDrawer } from "@/features/tasks/drawer/task-drawer";
+import { TaskList } from "@/features/tasks/list/task-list";
+import { TaskPreview } from "@/features/tasks/task-preview";
 import { cn } from "@/lib/cn";
-import { NavLink } from "@/lib/nav/context";
+import { NavLink, useNavigation } from "@/lib/nav/context";
+import { listStateToSearch, parseListState, type ListState } from "@/lib/nav/list-state";
 import { PROJECT_VIEWS, type ProjectView } from "@/lib/nav/routes";
 import { t, type MessageKey } from "@/lib/i18n";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { paletteVar } from "@/shared/palette";
 
 import { ArchivedNotice, ProjectGate } from "./project-gate";
@@ -19,61 +24,93 @@ const VIEW_LABELS: Record<ProjectView, MessageKey> = {
   board: "project.viewBoard",
 };
 
-const VIEW_PLACEHOLDERS: Record<ProjectView, MessageKey> = {
-  list: "project.listComing",
-  board: "project.boardComing",
-};
-
 export function ProjectScreen({ projectKey, view }: { projectKey: string; view: ProjectView }) {
   return (
-    <div className="flex w-full flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
-      <ProjectGate projectKey={projectKey} fallback={<ProjectPageSkeleton view={view} />}>
-        {(project) => (
+    <ProjectGate
+      projectKey={projectKey}
+      fallback={
+        <div className="px-4 py-6 sm:px-6 lg:px-8">
+          <ProjectPageSkeleton view={view} />
+        </div>
+      }
+    >
+      {(project) => <ProjectPage project={project} view={view} />}
+    </ProjectGate>
+  );
+}
+
+/** Header, view tabs and the current view; the task drawer opens over or beside it. */
+function ProjectPage({ project, view }: { project: ProjectWithStatuses; view: ProjectView }) {
+  const navigation = useNavigation();
+  const state = parseListState(navigation.search);
+  const beside = useMediaQuery(DRAWER_BESIDE_QUERY);
+  const route = { name: "project", key: project.key, view } as const;
+  // List settings replace the history entry; opening a task (a link) adds one, so Back closes it.
+  const setState = (next: ListState) =>
+    navigation.navigate(route, { search: listStateToSearch(next), replace: true });
+
+  return (
+    <div className="flex min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
+        <header className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden
+            className="size-3 shrink-0 rounded-full"
+            style={{ backgroundColor: paletteVar(project.color, "dot") }}
+          />
+          <h1 className="min-w-0 truncate text-xl font-semibold text-fg">{project.name}</h1>
+          <span className="font-mono text-sm text-fg-muted" translate="no">
+            {project.key}
+          </span>
+          <Tooltip content={t("projectSettings.title")}>
+            <NavLink
+              to={{ name: "project-settings", key: project.key }}
+              aria-label={t("projectSettings.title")}
+              className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "ms-auto")}
+            >
+              <GearSixIcon aria-hidden className="size-4" />
+            </NavLink>
+          </Tooltip>
+        </header>
+
+        <ArchivedNotice project={project} />
+
+        <nav aria-label={t("project.views")} className="flex gap-1 border-b border-border">
+          {PROJECT_VIEWS.map((option) => (
+            <NavLink
+              key={option}
+              to={{ name: "project", key: project.key, view: option }}
+              aria-current={option === view ? "page" : undefined}
+              className={cn(
+                "-mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-fg-secondary hover:text-fg",
+                option === view && "border-accent text-fg",
+              )}
+            >
+              {t(VIEW_LABELS[option])}
+            </NavLink>
+          ))}
+        </nav>
+
+        {view === "list" ? (
+          <TaskList project={project} state={state} onStateChange={setState} />
+        ) : (
           <>
-            <header className="flex min-w-0 items-center gap-3">
-              <span
-                aria-hidden
-                className="size-3 shrink-0 rounded-full"
-                style={{ backgroundColor: paletteVar(project.color, "dot") }}
-              />
-              <h1 className="min-w-0 truncate text-xl font-semibold text-fg">{project.name}</h1>
-              <span className="font-mono text-sm text-fg-muted" translate="no">
-                {project.key}
-              </span>
-              <Tooltip content={t("projectSettings.title")}>
-                <NavLink
-                  to={{ name: "project-settings", key: project.key }}
-                  aria-label={t("projectSettings.title")}
-                  className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "ms-auto")}
-                >
-                  <GearSixIcon aria-hidden className="size-4" />
-                </NavLink>
-              </Tooltip>
-            </header>
-
-            <ArchivedNotice project={project} />
-
-            <nav aria-label={t("project.views")} className="flex gap-1 border-b border-border">
-              {PROJECT_VIEWS.map((option) => (
-                <NavLink
-                  key={option}
-                  to={{ name: "project", key: project.key, view: option }}
-                  aria-current={option === view ? "page" : undefined}
-                  className={cn(
-                    "-mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-fg-secondary hover:text-fg",
-                    option === view && "border-accent text-fg",
-                  )}
-                >
-                  {t(VIEW_LABELS[option])}
-                </NavLink>
-              ))}
-            </nav>
-
-            <p className="text-sm text-fg-muted">{t(VIEW_PLACEHOLDERS[view])}</p>
+            <p className="text-sm text-fg-muted">{t("project.boardComing")}</p>
             <TaskPreview project={project} view={view} />
           </>
         )}
-      </ProjectGate>
+      </div>
+
+      {state.task ? (
+        <TaskDrawer
+          project={project}
+          taskKey={state.task}
+          view={view}
+          state={state}
+          beside={beside}
+          onClose={() => setState({ ...state, task: undefined })}
+        />
+      ) : null}
     </div>
   );
 }

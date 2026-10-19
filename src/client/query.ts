@@ -9,7 +9,14 @@ export const qk = {
   board: (projectId: string, filter: Record<string, unknown> = {}) =>
     ["board", projectId, filter] as const,
   task: (key: string) => ["task", key.toUpperCase()] as const,
+  /** One page sequence of tasks, e.g. a status group in the list. */
+  tasks: (filter: Record<string, unknown>) => ["tasks", filter] as const,
+  activity: (taskId: string) => ["activity", taskId] as const,
+  labels: () => ["labels"] as const,
 };
+
+/** Everything that shows tasks; refreshed after any task change. */
+export const TASK_QUERY_ROOTS = ["tasks", "task", "board", "activity", "projects"] as const;
 
 const LIST_STALE_TIME_MS = 30_000;
 const MAX_RETRIES = 2;

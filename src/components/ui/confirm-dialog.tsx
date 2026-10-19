@@ -9,7 +9,10 @@ import { Button } from "./button";
 
 type ConfirmDialogProps = {
   /** The element that opens the dialog, for example a "Delete task…" button. */
-  trigger: ReactNode;
+  trigger?: ReactNode;
+  /** Controlled use, when something other than a trigger opens it (an unsaved-changes guard). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   /** Names the object: "Delete task WEB-12?" */
   title: ReactNode;
   description: ReactNode;
@@ -30,8 +33,15 @@ export function ConfirmDialog({
   confirmLabel,
   tone = "danger",
   onConfirm,
+  open: controlledOpen,
+  onOpenChange,
 }: ConfirmDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  };
   const [pending, setPending] = useState(false);
 
   async function confirm() {
@@ -46,7 +56,7 @@ export function ConfirmDialog({
 
   return (
     <AlertDialog.Root open={open} onOpenChange={setOpen}>
-      <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>
+      {trigger ? <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger> : null}
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-(--layer-dialog) bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <AlertDialog.Content className="fixed top-1/2 left-1/2 z-(--layer-dialog) flex w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 rounded-dialog border border-border bg-surface-raised p-6 text-fg shadow-3 data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in">

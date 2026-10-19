@@ -129,7 +129,7 @@ Status for finished steps: **covered** (test exists and passes), **gap** (to be 
 | S2-18 | Sample data is added once, never on top of existing data, and a second instance finds the same data. | U | covered |
 | S2-19 | The first visit shows the sample projects in the browser, once. | E | covered (`sample-data.spec.ts`) |
 | S2-20 | The board preview shows tasks by status with key, labels, overdue date, priority and subtask progress. | E | covered |
-| S2-21 | The list preview groups tasks by status. | E | covered |
+| S2-21 | The list groups tasks by status (the preview since step 4 is the real list). | E | covered |
 | S2-22 | Neither preview scrolls the page sideways on a phone. | E | covered |
 | S2-23 | Board and list previews pass axe in both themes. | A | covered |
 
@@ -176,37 +176,42 @@ Every new screen in later steps adds its own L scenario: its shimmer is shaped l
 | L-09 | Before the app starts (prebuilt page), a deep link shows a neutral page shimmer, never the projects page. | E | covered |
 | L-10 | `?latency=` and `?failRate=` are parsed safely (clamped, bad values ignored), delay every call, and fail without running the call. | U | covered (`simulate.test.ts`) |
 
-### M1 step 4: List view and task drawer (next)
+### M1 step 4: List view and task drawer (done)
 
-Delivers LLD-frontend 4.3 and 4.5: a table grouped by status, sorting, inline edits, and a drawer with autosave, labels, subtasks and history. Introduces component tests (Testing Library).
+Delivers LLD-frontend 4.3 and 4.5: a table grouped by status, sorting, inline edits, and a drawer with autosave, labels, subtasks and history. Introduces component tests (Testing Library, `src/test/render-with-app.tsx`). The L-11 and L-12 rows belong to the cross-cutting loading scenarios.
 
-| ID | Scenario | Level |
-|---|---|---|
-| S4-01 | The list shows tasks grouped by status in board order, with key, title, labels, subtask progress, status, priority, due date and updated time. | E |
-| S4-02 | Group headers show the count; groups collapse and the collapsed state is in the URL. | E |
-| S4-03 | Clicking a column header sorts (updated, due, created, priority) and writes `sort`/`dir` to the URL; a deep link restores it. | E |
-| S4-04 | Undated tasks sort last; ties keep board order. | U |
-| S4-05 | Inline status change moves the task to its new group at once; completion date follows the rule. | E |
-| S4-06 | Inline priority and due date changes save at once and survive a reload. | E |
-| S4-07 | A failed inline change rolls back and shows an error notification. | C |
-| S4-08 | The task title is a real link (`?task=KEY-n`); Ctrl/Cmd+click opens the task in a new tab. | E |
-| S4-09 | Opening a task by link on first load shows the drawer; back closes it; the URL updates. | E |
-| S4-10 | An unknown or deleted task key in the URL shows a "not found" message in the drawer. | E |
-| S4-11 | The title edits in place and saves on Enter or blur; empty titles are refused. | E |
-| S4-12 | The description saves 800 ms after typing stops and on blur or close; "Saving…" then "Saved" is announced. | C |
-| S4-13 | A title save and a description save made back to back never conflict with each other (save queue). | C |
-| S4-14 | A text edit that conflicts with a change from another tab shows "Updated elsewhere" with Reload and Keep my change; both work. | C, E |
-| S4-15 | Leaving or closing the tab with an unsaved or failed text save asks first. | C |
-| S4-16 | Labels: pick existing ones, create one inline, remove one; duplicates by case are refused. | E |
-| S4-17 | Subtasks: add inline, check off (moves to Done), progress updates on the parent row and card. | E |
-| S4-18 | History lists created, moved and changed entries, newest first, and loads when expanded. | E |
-| S4-19 | Deleting a task asks for confirmation, closes the drawer, removes it from the list and shows a notification. | E |
-| S4-20 | In an archived project every edit control is disabled and the archived notice shows. | E |
-| S4-21 | Lists with many tasks load more as you scroll (pages of 50) without duplicates or gaps. | U, E |
-| S4-22 | Keyboard only: reach a row, open it with Enter, edit fields, close with Escape, focus returns to the row. | E |
-| S4-23 | On a phone the drawer fills the screen with safe-area padding; the list has no sideways scroll. | E |
-| S4-24 | The list and the open drawer pass axe in both themes. | A |
-| S4-25 | Empty project: the list shows the "No tasks yet" state. | E |
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S4-01 | The list shows tasks grouped by status in board order, with key, title, labels, subtask progress, status, priority, due date and updated time. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-02 | Group headers show the count; groups collapse and the collapsed state is in the URL. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-03 | Clicking the Priority, Due date or Updated header sorts and writes `sort`/`dir` to the URL; a deep link restores it (also `sort=created`, which has no column: corrected 2026-10-19, LLD 4.3 lists no Created column). | E | covered (`list-state.test.ts`, `step4-list-drawer.spec.ts`) |
+| S4-04 | Undated tasks sort last; ties keep board order. | U | covered (`local-task-query.test.ts`) |
+| S4-05 | Inline status change moves the task to its new group at once; completion date follows the rule. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-06 | Inline priority and due date changes save at once and survive a reload. | E | covered (`task-row.test.tsx`, `step4-list-drawer.spec.ts`) |
+| S4-07 | A failed inline change rolls back and shows an error notification. | C | covered (`task-row.test.tsx`) |
+| S4-08 | The task title is a real link (`?task=KEY-n`); Ctrl/Cmd+click opens the task in a new tab. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-09 | Opening a task by link on first load shows the drawer; back closes it; the URL updates. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-10 | An unknown or deleted task key in the URL shows a "not found" message in the drawer. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-11 | The title edits in place and saves on Enter or blur; empty titles are refused. | E | covered (`task-details.test.tsx`, `step4-list-drawer.spec.ts`) |
+| S4-12 | The description saves 800 ms after typing stops and on blur or close; "Saving…" then "Saved" is announced. | C | covered (`task-details.test.tsx`, `step4-list-drawer.spec.ts`) |
+| S4-13 | A title save and a description save made back to back never conflict with each other (save queue). | C | covered (`text-save-queue.test.ts`) |
+| S4-14 | A text edit that conflicts with a change from another tab shows "Updated elsewhere" with Reload and Keep my change; both work. | C, E | covered (`task-details.test.tsx`, `step4-list-drawer.spec.ts`) |
+| S4-15 | Leaving or closing the tab with an unsaved or failed text save asks first. | C | covered (`task-details.test.tsx`) |
+| S4-16 | Labels: pick existing ones, create one inline, remove one; duplicates by case are refused. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-17 | Subtasks: add inline, check off (moves to Done), progress updates on the parent row and card. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-18 | History lists created, moved and changed entries, newest first, and loads when expanded. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-19 | Deleting a task asks for confirmation, closes the drawer, removes it from the list and shows a notification. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-20 | In an archived project every edit control is disabled and the archived notice shows. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-21 | Lists with many tasks load more as you scroll (pages of 50) without duplicates or gaps. | U, E | covered (`step4-list-drawer.spec.ts`) |
+| S4-22 | Keyboard only: reach a row, open it with Enter, edit fields, close with Escape, focus returns to the row. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-23 | On a phone the drawer fills the screen with safe-area padding; the list has no sideways scroll. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-24 | The list and the open drawer pass axe in both themes. | A | covered (`accessibility.spec.ts`) |
+| S4-25 | Empty project: the list shows the "No tasks yet" state. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-26 | Assignee: assign a task to yourself or unassign it from the list and the drawer (the demo has one user). | E | covered (`task-details.test.tsx`, `step4-list-drawer.spec.ts`) |
+| S4-27 | Opening a row from the list keeps the list's sort and collapsed groups in the URL; closing the drawer returns to the same list. | E | covered (`list-state.test.ts`, `step4-list-drawer.spec.ts`) |
+| S4-28 | From 1280 px the drawer sits beside the list and the list stays usable; below that it overlays the list. | E | covered (`step4-list-drawer.spec.ts`) |
+| L-11 | The list view shows a shimmer shaped like its groups and rows while tasks load. | E | covered (`step4-list-drawer.spec.ts`) |
+| L-12 | The drawer shows a shimmer shaped like its title, properties and description while the task loads. | E | covered (`step4-list-drawer.spec.ts`) |
 
 ### M1 step 5: Quick-add, filters, search and shortcuts
 
