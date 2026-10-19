@@ -79,3 +79,27 @@ export function DropdownMenuLabel({ children }: { children: ReactNode }) {
 export function DropdownMenuSeparator() {
   return <MenuPrimitive.Separator className="my-1 h-px bg-border" />;
 }
+
+/** A menu item that toggles; the menu stays open, so several can be chosen in a row. */
+export function DropdownMenuCheckboxItem({
+  children,
+  className,
+  onSelect,
+  ...props
+}: ComponentProps<typeof MenuPrimitive.CheckboxItem>) {
+  return (
+    <MenuPrimitive.CheckboxItem
+      className={cn(itemClass, "ps-7", className)}
+      onSelect={(event) => {
+        event.preventDefault();
+        onSelect?.(event);
+      }}
+      {...props}
+    >
+      <MenuPrimitive.ItemIndicator className="absolute start-2 inline-flex">
+        <CheckIcon aria-hidden className="size-4" />
+      </MenuPrimitive.ItemIndicator>
+      {children}
+    </MenuPrimitive.CheckboxItem>
+  );
+}

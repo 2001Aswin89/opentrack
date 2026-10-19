@@ -213,26 +213,30 @@ Delivers LLD-frontend 4.3 and 4.5: a table grouped by status, sorting, inline ed
 | L-11 | The list view shows a shimmer shaped like its groups and rows while tasks load. | E | covered (`step4-list-drawer.spec.ts`) |
 | L-12 | The drawer shows a shimmer shaped like its title, properties and description while the task loads. | E | covered (`step4-list-drawer.spec.ts`) |
 
-### M1 step 5: Quick-add, filters, search and shortcuts
+### M1 step 5: Quick-add, filters, search and shortcuts (done)
 
-Delivers LLD-frontend 4.6 (title-only quick-add), the basic filters and search, and the core shortcuts.
+Delivers LLD-frontend 4.6 (title-only quick-add), the basic filters and search (status, priority, label, due date, text; LLD 15 step 5), and the core shortcuts `c`, `/`, Enter and Escape (LLD 4.1; `j`/`k` and the `?` sheet are M1.5). Scenarios S5-15 to S5-17 and L-13 were added before building, from LLD 4.1 and DESIGN 6.2.
 
-| ID | Scenario | Level |
-|---|---|---|
-| S5-01 | Quick-add at the top of a group creates a task in that status; Enter creates and keeps focus for the next one. | E |
-| S5-02 | Escape cancels quick-add; an empty title creates nothing. | E |
-| S5-03 | A second Enter while the first create is pending does not create a duplicate. | C |
-| S5-04 | `c` opens quick-add from anywhere in a project. | E |
-| S5-05 | Quick-add is not focused automatically on touch screens (no keyboard pop-up). | E |
-| S5-06 | Filter by status, priority, label and due date; filters combine; the URL holds them. | E |
-| S5-07 | A filtered deep link restores the same filters; invalid values in the URL are ignored. | U, E |
-| S5-08 | Text search matches title and description, ignoring case. | E |
-| S5-09 | `/` focuses search; Escape clears and leaves it. | E |
-| S5-10 | Single-key shortcuts never fire while typing in an input, textarea or editable area. | E |
-| S5-11 | Shortcuts can be turned off in settings and then do nothing (WCAG 2.1.4). | E |
-| S5-12 | Filter changes replace the history entry; back does not step through every filter change. | E |
-| S5-13 | "No tasks match" state with a way to clear filters. | E |
-| S5-14 | Filter bar and quick-add pass axe in both themes. | A |
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S5-01 | Quick-add at the top of a group creates a task in that status; Enter creates and keeps focus for the next one. | E | covered (`step5-quick-add-filters.spec.ts`) |
+| S5-02 | Escape cancels quick-add; an empty title creates nothing. | E | covered (`step5-quick-add-filters.spec.ts`) |
+| S5-03 | A second Enter while the first create is pending does not create a duplicate. | C | covered (`quick-add.test.tsx`) |
+| S5-04 | `c` opens quick-add from anywhere in a project. | E | covered (`commands.test.tsx`, `step5-quick-add-filters.spec.ts`) |
+| S5-05 | Quick-add takes focus only when asked for (its button, `c` or New task); nothing takes focus by itself when a page opens, so phones never pop up the keyboard unasked. | E | covered (`quick-add.test.tsx`, `step5-quick-add-filters.spec.ts`) |
+| S5-06 | Filter by status, priority, label and due date; filters combine; the URL holds them. | E | covered (`step5-quick-add-filters.spec.ts`) |
+| S5-07 | A filtered deep link restores the same filters; invalid values in the URL are ignored. | U, E | covered (`list-state.test.ts`, `step5-quick-add-filters.spec.ts`) |
+| S5-08 | Text search matches title and description, ignoring case. | E | covered (`step5-quick-add-filters.spec.ts`) |
+| S5-09 | `/` focuses search; Escape clears and leaves it. | E | covered (`step5-quick-add-filters.spec.ts`) |
+| S5-10 | Single-key shortcuts never fire while typing in an input, textarea or editable area. | E | covered (`commands.test.tsx`, `step5-quick-add-filters.spec.ts`) |
+| S5-11 | Shortcuts can be turned off in settings and then do nothing (WCAG 2.1.4). | E | covered (`commands.test.tsx`, `step5-quick-add-filters.spec.ts`) |
+| S5-12 | Filter changes replace the history entry; back does not step through every filter change. | E | covered (`step5-quick-add-filters.spec.ts`) |
+| S5-13 | "No tasks match" state with a way to clear filters. | E | covered (`step5-quick-add-filters.spec.ts`) |
+| S5-14 | Filter bar and quick-add pass axe in both themes. | A | covered (`accessibility.spec.ts`) |
+| S5-15 | Inside a project the top bar has New task, which opens quick-add in the first group; outside a project it is not shown. | E | covered (`commands.test.tsx`, `step5-quick-add-filters.spec.ts`) |
+| S5-16 | Group counts follow the filters, and a status filter shows only the chosen groups. | E | covered (`step5-quick-add-filters.spec.ts`) |
+| S5-17 | On phones quick-add is a bar at the bottom of the screen, above the safe area. | E | covered (`step5-quick-add-filters.spec.ts`) |
+| L-13 | Changing a filter keeps the current rows on screen until the new ones arrive (no flash of shimmer). | E | covered (`step5-quick-add-filters.spec.ts`) |
 
 ### M1 step 6: Board view and drag-and-drop
 

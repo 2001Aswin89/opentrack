@@ -1,12 +1,14 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { useId } from "react";
 
 import { useDemoControls } from "@/client/demo-controls";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ThemeSelect } from "@/components/ui/theme-select";
 import { useToast } from "@/components/ui/toast";
+import { useShortcutsEnabled } from "@/lib/commands/shortcuts-preference";
 import { t } from "@/lib/i18n";
 
 /** Workspace settings (LLD-frontend 4.8): theme, and in the demo, resetting its data. */
@@ -29,6 +31,8 @@ export function SettingsScreen() {
         <p className="text-sm text-fg-secondary">{t("settings.themeHelp")}</p>
         <ThemeSelect />
       </section>
+
+      <ShortcutsSection />
 
       {demo ? (
         <section
@@ -55,5 +59,38 @@ export function SettingsScreen() {
         </section>
       ) : null}
     </div>
+  );
+}
+
+function ShortcutsSection() {
+  const [enabled, setEnabled] = useShortcutsEnabled();
+  const id = useId();
+  return (
+    <section
+      aria-labelledby="settings-shortcuts"
+      className="flex flex-col items-start gap-3 rounded-card border border-border bg-surface p-4 sm:p-6"
+    >
+      <h2 id="settings-shortcuts" className="text-lg font-semibold text-fg">
+        {t("settings.shortcuts")}
+      </h2>
+      <div className="flex items-start gap-2">
+        <input
+          id={id}
+          type="checkbox"
+          checked={enabled}
+          onChange={(event) => setEnabled(event.target.checked)}
+          aria-describedby={`${id}-help`}
+          className="mt-0.5 size-4 accent-(--accent)"
+        />
+        <div className="flex flex-col gap-1">
+          <label htmlFor={id} className="text-sm font-medium text-fg">
+            {t("settings.shortcutsToggle")}
+          </label>
+          <p id={`${id}-help`} className="text-sm text-fg-secondary">
+            {t("settings.shortcutsHelp")}
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }

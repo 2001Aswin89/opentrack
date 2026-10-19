@@ -7,6 +7,7 @@ import { LabelSchema } from "./label";
 export const TASK_TITLE_MAX_LENGTH = 500;
 export const TASK_DESCRIPTION_MAX_LENGTH = 50_000;
 export const MAX_LABELS_PER_TASK = 20;
+export const TASK_SEARCH_MAX_LENGTH = 200;
 
 /** 0 none, 1 low, 2 medium, 3 high, 4 urgent (DESIGN.md 3.6). */
 export const PRIORITIES = [0, 1, 2, 3, 4] as const;
@@ -104,7 +105,7 @@ export const TaskFilterSchema = z.object({
   labelId: z.array(z.uuid()).optional(),
   /** A user id, "me" or "none". */
   assigneeId: z.string().optional(),
-  q: z.string().trim().max(200).optional(),
+  q: z.string().trim().max(TASK_SEARCH_MAX_LENGTH).optional(),
   due: z.enum(DUE_FILTERS).optional(),
   /** The viewer's local date, so "overdue" never depends on the server's time zone. */
   today: IsoDateSchema.optional(),

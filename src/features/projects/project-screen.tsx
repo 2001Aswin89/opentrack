@@ -6,6 +6,7 @@ import type { ProjectWithStatuses } from "@/client/repositories";
 import { buttonVariants } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { DRAWER_BESIDE_QUERY, TaskDrawer } from "@/features/tasks/drawer/task-drawer";
+import { FilterBar } from "@/features/tasks/filters/filter-bar";
 import { TaskList } from "@/features/tasks/list/task-list";
 import { TaskPreview } from "@/features/tasks/task-preview";
 import { cn } from "@/lib/cn";
@@ -92,7 +93,10 @@ function ProjectPage({ project, view }: { project: ProjectWithStatuses; view: Pr
         </nav>
 
         {view === "list" ? (
-          <TaskList project={project} state={state} onStateChange={setState} />
+          <>
+            <FilterBar project={project} state={state} onStateChange={setState} />
+            <TaskList project={project} state={state} onStateChange={setState} />
+          </>
         ) : (
           <>
             <p className="text-sm text-fg-muted">{t("project.boardComing")}</p>

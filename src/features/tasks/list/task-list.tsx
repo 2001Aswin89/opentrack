@@ -5,7 +5,9 @@ import {
   ArrowUpIcon,
   CaretDownIcon,
   CaretRightIcon,
+  FunnelSimpleIcon,
   ListBulletsIcon,
+  PlusIcon,
 } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 
@@ -14,17 +16,27 @@ import type { ProjectWithStatuses } from "@/client/repositories";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingRegion } from "@/components/ui/skeleton";
+import { IconButton } from "@/components/ui/tooltip";
+import { useCommand } from "@/lib/commands/commands";
 import { cn } from "@/lib/cn";
-import { DEFAULT_SORT, type ListState, type SortDirection } from "@/lib/nav/list-state";
+import {
+  DEFAULT_SORT,
+  hasFilters,
+  NO_FILTERS,
+  toTaskFilter,
+  type ListState,
+  type SortDirection,
+} from "@/lib/nav/list-state";
 import { t, type MessageKey } from "@/lib/i18n";
 import { useToday } from "@/lib/use-today";
 import type { Status } from "@/shared/schemas/status";
-import type { TaskSort } from "@/shared/schemas/task";
+import type { TaskFilter, TaskSort } from "@/shared/schemas/task";
 
 import { useBoard, useStatusTasks } from "../queries";
 import { StatusIcon } from "../status-icon";
 import { ListSkeleton } from "../task-skeletons";
 
+import { QuickAdd } from "./quick-add";
 import { TaskRow } from "./task-row";
 
 /** Columns that sort, with the direction a first click uses (newest or highest first). */
@@ -56,12 +68,42 @@ type ListProps = {
   onStateChange: (next: ListState) => void;
 };
 
-/** The list view (LLD-frontend 4.3): tasks grouped by status, sortable, edited in place. */
+/**
+ * The list view (LLD-frontend 4.3): tasks grouped by status, sortable, filtered, edited in place,
+ * with quick add at the top of each group (4.6).
+ */
 export function TaskList({ project, state, onStateChange }: ListProps) {
-  const board = useBoard(project.id);
   const today = useToday();
   const [now] = useState(() => new Date());
   const readOnly = project.archivedAt !== null;
+  const filter = toTaskFilter(state, project.id, today);
+  const board = useBoard(project.id, {
+    q: filter.q,
+    priority: filter.priority,
+    labelId: filter.labelId,
+    due: filter.due,
+    today: filter.today,
+  });
+  const visible =
+    state.status.length > 0
+      ? project.statuses.filter((status) => state.status.includes(status.id))
+      : project.statuses;
+  // Which group shows quick add, and a counter that asks it to take focus.
+  const [adding, setAdding] = useState<{ statusId: string; request: number } | null>(null);
+  const startAdding = (statusId: string) => {
+    if (state.collapsed.includes(statusId)) {
+      onStateChange({ ...state, collapsed: state.collapsed.filter((id) => id !== statusId) });
+    }
+    setAdding((current) => ({ statusId, request: (current?.request ?? 0) + 1 }));
+  };
+  const firstStatus = visible[0] ?? project.statuses[0];
+  useCommand(
+    "new-task",
+    () => {
+      if (firstStatus) startAdding(firstStatus.id);
+    },
+    !readOnly && firstStatus !== undefined,
+  );
 
   if (board.isPending) {
     return (
@@ -82,14 +124,58 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
   }
 
   const counts = new Map(board.data.columns.map((column) => [column.statusId, column.count]));
-  const total = board.data.columns.reduce((sum, column) => sum + column.count, 0);
-  if (total === 0) {
+  const total = visible.reduce((sum, status) => sum + (counts.get(status.id) ?? 0), 0);
+  const bottomBar =
+    readOnly || !firstStatus ? null : (
+      <QuickAdd
+        variant="bar"
+        projectId={project.id}
+        statusId={firstStatus.id}
+        label={t("quickAdd.addTo", { status: firstStatus.name })}
+      />
+    );
+
+  if (total === 0 && hasFilters(state)) {
     return (
       <EmptyState
-        icon={<ListBulletsIcon />}
-        heading={t("list.emptyHeading")}
-        body={t("list.emptyBody")}
+        icon={<FunnelSimpleIcon />}
+        heading={t("filters.noMatchHeading")}
+        body={t("filters.noMatchBody")}
+        actions={
+          <Button variant="secondary" onClick={() => onStateChange({ ...state, ...NO_FILTERS })}>
+            {t("filters.clear")}
+          </Button>
+        }
       />
+    );
+  }
+  if (total === 0) {
+    return (
+      <div className="flex flex-col gap-3 pb-20 md:pb-0">
+        <EmptyState
+          icon={<ListBulletsIcon />}
+          heading={t("list.emptyHeading")}
+          body={t(readOnly ? "list.emptyBodyReadOnly" : "list.emptyBody")}
+          actions={
+            readOnly || !firstStatus ? undefined : (
+              <Button onClick={() => startAdding(firstStatus.id)}>
+                <PlusIcon aria-hidden className="size-4" />
+                {t("quickAdd.newTask")}
+              </Button>
+            )
+          }
+        />
+        {adding && firstStatus ? (
+          <QuickAdd
+            projectId={project.id}
+            statusId={firstStatus.id}
+            label={t("quickAdd.addTo", { status: firstStatus.name })}
+            focusRequest={adding.request}
+            onCancel={() => setAdding(null)}
+          />
+        ) : null}
+        {bottomBar}
+      </div>
     );
   }
 
@@ -106,7 +192,7 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
   };
 
   return (
-    <div className="@container flex flex-col gap-6">
+    <div className="@container flex flex-col gap-6 pb-20 md:pb-0">
       {state.sort !== DEFAULT_SORT ? (
         <div className="flex flex-wrap items-center gap-2 text-sm text-fg-secondary">
           <span>
@@ -124,12 +210,13 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
           </Button>
         </div>
       ) : null}
-      {project.statuses.map((status) => (
+      {visible.map((status) => (
         <StatusGroup
           key={status.id}
           project={project}
           status={status}
           count={counts.get(status.id) ?? 0}
+          filter={{ ...filter, statusId: status.id }}
           state={state}
           onStateChange={onStateChange}
           direction={direction}
@@ -137,8 +224,12 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
           today={today}
           now={now}
           readOnly={readOnly}
+          addRequest={adding?.statusId === status.id ? adding.request : 0}
+          onAdd={() => startAdding(status.id)}
+          onCancelAdd={() => setAdding(null)}
         />
       ))}
+      {bottomBar}
     </div>
   );
 }
@@ -189,23 +280,26 @@ function StatusGroup({
   today,
   now,
   readOnly,
+  filter,
+  addRequest,
+  onAdd,
+  onCancelAdd,
 }: ListProps & {
   status: Status;
   count: number;
+  filter: TaskFilter;
   direction: SortDirection;
   sortBy: (column: string) => void;
   today: string;
   now: Date;
   readOnly: boolean;
+  /** Non-zero while this group shows quick add; changes when focus is asked for. */
+  addRequest: number;
+  onAdd: () => void;
+  onCancelAdd: () => void;
 }) {
   const collapsed = state.collapsed.includes(status.id);
-  const tasks = useStatusTasks({
-    projectId: project.id,
-    statusId: status.id,
-    sort: state.sort,
-    dir: state.dir,
-    enabled: !collapsed && count > 0,
-  });
+  const tasks = useStatusTasks(filter, !collapsed && count > 0);
   const rows = tasks.data?.pages.flatMap((page) => page.data) ?? [];
   const tableId = `group-${status.id}`;
   const headingId = `group-heading-${status.id}`;
@@ -221,23 +315,41 @@ function StatusGroup({
   const Caret = collapsed ? CaretRightIcon : CaretDownIcon;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h2 id={headingId} className="text-sm font-medium text-fg">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-expanded={!collapsed}
-          aria-controls={tableId}
-          className="-ms-1.5 inline-flex h-(--size-control-compact) items-center gap-2 rounded-control px-1.5 hover:bg-surface-muted"
-        >
-          <Caret aria-hidden className="size-3.5 text-fg-muted" />
-          <StatusIcon category={status.category} />
-          <span>{status.name}</span>
-          <span className="text-xs font-normal text-fg-muted">
-            <span className="sr-only">, </span>
-            {count}
-          </span>
-        </button>
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id={headingId} className="text-sm font-medium text-fg">
+          <button
+            type="button"
+            onClick={toggle}
+            aria-expanded={!collapsed}
+            aria-controls={tableId}
+            className="-ms-1.5 inline-flex h-(--size-control-compact) items-center gap-2 rounded-control px-1.5 hover:bg-surface-muted"
+          >
+            <Caret aria-hidden className="size-3.5 text-fg-muted" />
+            <StatusIcon category={status.category} />
+            <span>{status.name}</span>
+            <span className="text-xs font-normal text-fg-muted">
+              <span className="sr-only">, </span>
+              {count}
+            </span>
+          </button>
+        </h2>
+        {readOnly ? null : (
+          <IconButton
+            label={t("quickAdd.addTo", { status: status.name })}
+            icon={<PlusIcon />}
+            onClick={onAdd}
+          />
+        )}
+      </div>
+      {addRequest && !collapsed ? (
+        <QuickAdd
+          projectId={project.id}
+          statusId={status.id}
+          label={t("quickAdd.addTo", { status: status.name })}
+          focusRequest={addRequest}
+          onCancel={onCancelAdd}
+        />
+      ) : null}
       {collapsed ? null : count === 0 ? (
         <p id={tableId} className="text-xs text-fg-muted">
           {t("tasks.emptyStatus")}

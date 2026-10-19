@@ -108,6 +108,30 @@ const OPEN_STATES: {
     open: (page) => page.getByRole("button", { name: /^Status of MBW-1:/ }).click(),
   },
   {
+    id: "S5-14",
+    name: "priority filter menu",
+    path: "/#/projects/MBW/list",
+    open: (page) =>
+      page
+        .getByRole("search", { name: "Filter tasks" })
+        .getByRole("button", { name: "Priority" })
+        .click(),
+  },
+  {
+    id: "S5-14",
+    name: "quick add in a group",
+    path: "/#/projects/MBW/list?priority=4",
+    open: async (page) => {
+      await page.getByRole("button", { name: "Add a task to To do" }).click();
+      await page.getByRole("textbox", { name: "Add a task to To do" }).first().fill("Draft");
+      // A menu stands in for the dialog the generic check waits for.
+      await page
+        .getByRole("search", { name: "Filter tasks" })
+        .getByRole("button", { name: /^Due date/ })
+        .click();
+    },
+  },
+  {
     id: "S4-24",
     name: "label picker in the drawer",
     path: "/#/projects/MBW/list?task=MBW-1",

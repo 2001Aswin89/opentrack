@@ -1,10 +1,12 @@
 "use client";
 
-import { ListIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
+import { ListIcon, PlusIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import { Dialog as DialogPrimitive, VisuallyHidden } from "radix-ui";
 import { useState, type ReactNode } from "react";
 
+import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/tooltip";
+import { useCommandState } from "@/lib/commands/commands";
 import { t } from "@/lib/i18n";
 
 import { Breadcrumbs } from "./breadcrumbs";
@@ -13,6 +15,18 @@ import { useSidebarOpen } from "./sidebar-preference";
 import { UserMenu } from "./user-menu";
 
 const MAIN_ID = "main-content";
+
+/** Shown only inside a project (a screen offers the command); phones use the bottom bar. */
+function NewTaskButton() {
+  const newTask = useCommandState("new-task");
+  if (!newTask.available) return null;
+  return (
+    <Button size="compact" className="hidden md:inline-flex" onClick={newTask.run}>
+      <PlusIcon aria-hidden className="size-4" />
+      {t("quickAdd.newTask")}
+    </Button>
+  );
+}
 
 /**
  * Sidebar + top bar + content (DESIGN.md 6.1, 6.2). From 1024 px the sidebar sits beside the
@@ -65,7 +79,8 @@ export function AppShell({ children, notice }: { children: ReactNode; notice?: R
               onClick={() => setSidebarOpen(!sidebarOpen)}
             />
             <Breadcrumbs />
-            <div className="ms-auto">
+            <div className="ms-auto flex items-center gap-2">
+              <NewTaskButton />
               <UserMenu />
             </div>
           </header>
