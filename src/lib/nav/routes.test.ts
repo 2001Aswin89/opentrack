@@ -18,8 +18,9 @@ describe("S1-05 routes", () => {
     expect(routeToPath(route)).toBe(path);
   });
 
-  it("defaults a project without a view to the list", () => {
-    expect(pathToRoute("/projects/WEB")).toEqual({ name: "project", key: "WEB", view: "list" });
+  it("S6-25 leaves the view out when the path has none", () => {
+    expect(pathToRoute("/projects/WEB")).toEqual({ name: "project", key: "WEB" });
+    expect(routeToPath({ name: "project", key: "WEB" })).toBe("/projects/WEB");
   });
 
   it("reports unknown paths as not found", () => {

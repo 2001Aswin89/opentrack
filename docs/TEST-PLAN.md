@@ -128,9 +128,9 @@ Status for finished steps: **covered** (test exists and passes), **gap** (to be 
 | S2-17 | A first visit gets the sample projects; every entity matches the contract; due dates are relative to today. | U | covered (`seed.test.ts`) |
 | S2-18 | Sample data is added once, never on top of existing data, and a second instance finds the same data. | U | covered |
 | S2-19 | The first visit shows the sample projects in the browser, once. | E | covered (`sample-data.spec.ts`) |
-| S2-20 | The board preview shows tasks by status with key, labels, overdue date, priority and subtask progress. | E | covered |
+| S2-20 | The board shows tasks by status with key, labels, overdue date, priority and subtask progress (the preview became the real board in step 6). | E | covered |
 | S2-21 | The list groups tasks by status (the preview since step 4 is the real list). | E | covered |
-| S2-22 | Neither preview scrolls the page sideways on a phone. | E | covered |
+| S2-22 | Neither the list nor the board scrolls the page sideways on a phone. | E | covered |
 | S2-23 | Board and list previews pass axe in both themes. | A | covered |
 
 ### M1 step 3: Shell, projects, templates and settings (done)
@@ -238,28 +238,37 @@ Delivers LLD-frontend 4.6 (title-only quick-add), the basic filters and search (
 | S5-17 | On phones quick-add is a bar at the bottom of the screen, above the safe area. | E | covered (`step5-quick-add-filters.spec.ts`) |
 | L-13 | Changing a filter keeps the current rows on screen until the new ones arrive (no flash of shimmer). | E | covered (`step5-quick-add-filters.spec.ts`) |
 
-### M1 step 6: Board view and drag-and-drop
+### M1 step 6: Board view and drag-and-drop (done)
 
-Delivers LLD-frontend 4.4 and section 6.
+Delivers LLD-frontend 4.4 and section 6. S6-17 to S6-25 were added before building, from LLD 4.4, 6.2, 6.3 and DESIGN 6.2 and 8; the board's first-load shimmer is L-03.
 
-| ID | Scenario | Level |
-|---|---|---|
-| S6-01 | One column per status with name, count from the board query and first 30 cards. | E |
-| S6-02 | "Load more" in a column loads the next page without duplicates. | E |
-| S6-03 | Drag a card within a column and to another column with the mouse; the order survives a reload. | E |
-| S6-04 | Drag with touch (long press) on a phone-sized screen. | E |
-| S6-05 | Move a card with the keyboard only (pick up, arrow keys, drop, cancel with Escape); moves are announced. | E |
-| S6-06 | "Move to…" menu moves a card without dragging. | E |
-| S6-07 | Placement maths: a drop between two cards produces the right status, after and before ids. | U |
-| S6-08 | A failed move rolls the card back and shows an error. | U, C |
-| S6-09 | Quick moves of the same card are applied in order (per-task queue). | U |
-| S6-10 | With filters on, reordering within a column is off (with a hint), moving between columns still works. | E |
-| S6-11 | A card is a single link with an accessible name such as "WEB-12, title, status In progress, priority High, due 3 Nov". | E |
-| S6-12 | Due chips: red when overdue, amber within 2 days, based on the viewer's local date. | U |
-| S6-13 | Phones show one column at a time with a column switcher. | E |
-| S6-14 | The board scrolls sideways inside itself only; the page never does. | E |
-| S6-15 | Moving into Done sets completion; moving out clears it. | E |
-| S6-16 | Board passes axe in both themes, including while a card is picked up. | A |
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S6-01 | One column per status with name, count from the board query and first 30 cards. | E | covered (`step6-board.spec.ts`) |
+| S6-02 | "Load more" in a column loads the next page without duplicates. | E | covered (`step6-board.spec.ts`) |
+| S6-03 | Drag a card within a column and to another column with the mouse; the order survives a reload. | E | covered (`step6-board.spec.ts`) |
+| S6-04 | Drag with touch (long press) on a phone-sized screen. | E | covered (`step6-board.spec.ts`) |
+| S6-05 | Move a card with the keyboard only (pick up, arrow keys, drop, cancel with Escape); moves are announced. | E | covered (`step6-board.spec.ts`) |
+| S6-06 | "Move to…" menu moves a card to another status without dragging. | E | covered (`step6-board.spec.ts`) |
+| S6-07 | Placement maths: a drop between two cards produces the right status, after and before ids. | U | covered (`dnd.test.ts`) |
+| S6-08 | A failed move rolls the card back and shows an error with Retry. | U, C | covered (`dnd.test.ts`, `task-board.test.tsx`) |
+| S6-09 | Quick moves of the same card are applied in order (per-task queue). | U | covered (`dnd.test.ts`) |
+| S6-10 | With filters on, reordering within a column is off (with a hint), moving between columns still works. | E | covered (`step6-board.spec.ts`) |
+| S6-11 | A card is a single link with an accessible name such as "WEB-12, title, status In progress, priority High, due 3 Nov". | E | covered (`step6-board.spec.ts`) |
+| S6-12 | Due chips: red when overdue, amber within 2 days, based on the viewer's local date. | U | covered (`dnd.test.ts`) |
+| S6-13 | Phones show one column at a time with a column switcher. | E | covered (`step6-board.spec.ts`) |
+| S6-14 | The board scrolls sideways inside itself only; the page never does. | E | covered (`step6-board.spec.ts`) |
+| S6-15 | Moving into Done sets completion; moving out clears it. | E | covered (`step6-board.spec.ts`) |
+| S6-16 | Board passes axe in both themes, including while a card is picked up. | A | covered (`step6-board.spec.ts`; the board itself also in `accessibility.spec.ts`) |
+| S6-17 | "Move up" and "Move down" in the card menu reorder a card within its column. | E | covered (`step6-board.spec.ts`) |
+| S6-18 | In the drawer, `s` opens the status menu (and does nothing with shortcuts turned off). | E | covered (`step6-board.spec.ts`) |
+| S6-19 | Dropping a card where it already was sends no request; dropping into an empty column works. | U, E | covered (`dnd.test.ts`, `step6-board.spec.ts`) |
+| S6-20 | Clicking a card or pressing Enter on it opens the task; Ctrl/Cmd+click opens it in a new tab. | E | covered (`drag-session.test.ts`, `step6-board.spec.ts`) |
+| S6-21 | Each column has quick add; `c` and New task add to the first column on the board too. | E | covered (`step6-board.spec.ts`) |
+| S6-22 | The filter bar applies to every column, and a status filter shows only the chosen columns. | E | covered (`step6-board.spec.ts`) |
+| S6-23 | With reduced motion, cards move without animation. | E | covered (`step6-board.spec.ts`) |
+| S6-24 | Moves are announced to screen readers ("Picked up WEB-12…", "Moved to In progress, position 1 of 2"). | C | covered (`dnd.test.ts`, `drag-session.test.ts`, `step6-board.spec.ts`) |
+| S6-25 | Opening a project without a view shows the board on wider screens and the list on phones; the tabs mark which one. | E | covered (`routes.test.ts`, `step6-board.spec.ts`) |
 
 ### M1 step 7: Essentials pass
 

@@ -50,7 +50,7 @@ test("S3-04 breadcrumbs show where you are and lead back", async ({ page }) => {
     "Project settings",
   ]);
   await crumbs.getByRole("link", { name: "Malabar Bakes website" }).click();
-  await expect(page).toHaveURL(/#\/projects\/MBW\/board$/);
+  await expect(page).toHaveURL(/#\/projects\/MBW$/);
 });
 
 test("S3-09 a project can start from the client template", async ({ page }) => {

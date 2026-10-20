@@ -22,7 +22,7 @@ test("S1-01 S1-02 a project created in the browser survives refresh and deep lin
   await page.goto("/");
   await createProject(page, "Website refresh for Malabar Bakes");
 
-  await expect(page).toHaveURL(/#\/projects\/WRFM\/board$/);
+  await expect(page).toHaveURL(/#\/projects\/WRFM$/);
   const heading = page.getByRole("heading", {
     level: 1,
     name: "Website refresh for Malabar Bakes",
@@ -50,7 +50,7 @@ test("S1-03 project links are real links that work in a new tab", async ({ page,
   await mainNav(page).getByRole("link", { name: "All projects" }).click();
 
   const link = page.getByRole("main").getByRole("link", { name: /Invoices/ });
-  await expect(link).toHaveAttribute("href", "#/projects/INV/board");
+  await expect(link).toHaveAttribute("href", "#/projects/INV");
 
   const [newTab] = await Promise.all([
     context.waitForEvent("page"),

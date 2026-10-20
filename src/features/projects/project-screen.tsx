@@ -8,7 +8,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { DRAWER_BESIDE_QUERY, TaskDrawer } from "@/features/tasks/drawer/task-drawer";
 import { FilterBar } from "@/features/tasks/filters/filter-bar";
 import { TaskList } from "@/features/tasks/list/task-list";
-import { TaskPreview } from "@/features/tasks/task-preview";
+import { TaskBoard } from "@/features/tasks/board/task-board";
 import { cn } from "@/lib/cn";
 import { NavLink, useNavigation } from "@/lib/nav/context";
 import { listStateToSearch, parseListState, type ListState } from "@/lib/nav/list-state";
@@ -25,7 +25,18 @@ const VIEW_LABELS: Record<ProjectView, MessageKey> = {
   board: "project.viewBoard",
 };
 
-export function ProjectScreen({ projectKey, view }: { projectKey: string; view: ProjectView }) {
+const PHONE_QUERY = "(max-width: 767px)";
+
+export function ProjectScreen({
+  projectKey,
+  view: requested,
+}: {
+  projectKey: string;
+  /** Missing: the board on wider screens, the list on phones (DESIGN.md 6.2). */
+  view?: ProjectView;
+}) {
+  const phone = useMediaQuery(PHONE_QUERY);
+  const view = requested ?? (phone ? "list" : "board");
   return (
     <ProjectGate
       projectKey={projectKey}
@@ -35,17 +46,27 @@ export function ProjectScreen({ projectKey, view }: { projectKey: string; view: 
         </div>
       }
     >
-      {(project) => <ProjectPage project={project} view={view} />}
+      {(project) => <ProjectPage project={project} view={view} requested={requested} />}
     </ProjectGate>
   );
 }
 
 /** Header, view tabs and the current view; the task drawer opens over or beside it. */
-function ProjectPage({ project, view }: { project: ProjectWithStatuses; view: ProjectView }) {
+function ProjectPage({
+  project,
+  view,
+  requested,
+}: {
+  project: ProjectWithStatuses;
+  /** The view shown. */
+  view: ProjectView;
+  /** The view in the URL, if any; kept as it is when the URL changes. */
+  requested: ProjectView | undefined;
+}) {
   const navigation = useNavigation();
   const state = parseListState(navigation.search);
   const beside = useMediaQuery(DRAWER_BESIDE_QUERY);
-  const route = { name: "project", key: project.key, view } as const;
+  const route = { name: "project", key: project.key, view: requested } as const;
   // List settings replace the history entry; opening a task (a link) adds one, so Back closes it.
   const setState = (next: ListState) =>
     navigation.navigate(route, { search: listStateToSearch(next), replace: true });
@@ -81,6 +102,7 @@ function ProjectPage({ project, view }: { project: ProjectWithStatuses; view: Pr
             <NavLink
               key={option}
               to={{ name: "project", key: project.key, view: option }}
+              search={listStateToSearch({ ...state, task: undefined })}
               aria-current={option === view ? "page" : undefined}
               className={cn(
                 "-mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-fg-secondary hover:text-fg",
@@ -92,16 +114,11 @@ function ProjectPage({ project, view }: { project: ProjectWithStatuses; view: Pr
           ))}
         </nav>
 
+        <FilterBar project={project} state={state} onStateChange={setState} />
         {view === "list" ? (
-          <>
-            <FilterBar project={project} state={state} onStateChange={setState} />
-            <TaskList project={project} state={state} onStateChange={setState} />
-          </>
+          <TaskList project={project} state={state} onStateChange={setState} />
         ) : (
-          <>
-            <p className="text-sm text-fg-muted">{t("project.boardComing")}</p>
-            <TaskPreview project={project} view={view} />
-          </>
+          <TaskBoard project={project} view={requested} state={state} />
         )}
       </div>
 
@@ -109,7 +126,7 @@ function ProjectPage({ project, view }: { project: ProjectWithStatuses; view: Pr
         <TaskDrawer
           project={project}
           taskKey={state.task}
-          view={view}
+          view={requested}
           state={state}
           beside={beside}
           onClose={() => setState({ ...state, task: undefined })}

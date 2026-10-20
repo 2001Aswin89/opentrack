@@ -9,7 +9,8 @@ export type ProjectView = (typeof PROJECT_VIEWS)[number];
 
 export type Route =
   | { name: "home" }
-  | { name: "project"; key: string; view: ProjectView }
+  /** Without a view, the screen chooses: the board on wider screens, the list on phones. */
+  | { name: "project"; key: string; view?: ProjectView }
   | { name: "project-settings"; key: string }
   | { name: "settings" }
   | { name: "kitchen-sink" }
@@ -22,7 +23,9 @@ export function routeToPath(route: Route): string {
     case "home":
       return "/";
     case "project":
-      return `/projects/${encodeURIComponent(route.key)}/${route.view}`;
+      return route.view
+        ? `/projects/${encodeURIComponent(route.key)}/${route.view}`
+        : `/projects/${encodeURIComponent(route.key)}`;
     case "project-settings":
       return `/projects/${encodeURIComponent(route.key)}/settings`;
     case "settings":
@@ -46,7 +49,7 @@ export function pathToRoute(path: string): Route {
 
   const [first, second, third] = segments;
   if (first === "projects" && second && segments.length <= 3) {
-    if (third === undefined) return { name: "project", key: second, view: "list" };
+    if (third === undefined) return { name: "project", key: second };
     if (isProjectView(third)) return { name: "project", key: second, view: third };
     if (third === "settings") return { name: "project-settings", key: second };
   }

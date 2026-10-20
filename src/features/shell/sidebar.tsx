@@ -107,7 +107,7 @@ export function Sidebar({ footer, onNavigate }: { footer?: ReactNode; onNavigate
               {projects.data.data.map((project) => (
                 <li key={project.id}>
                   <SidebarLink
-                    to={{ name: "project", key: project.key, view: "board" }}
+                    to={{ name: "project", key: project.key }}
                     current={activeKey === project.key}
                     onNavigate={onNavigate}
                   >

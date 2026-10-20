@@ -16,6 +16,9 @@ function Screen() {
       <input aria-label="Search" />
       <textarea aria-label="Notes" />
       <div role="menu" tabIndex={-1} aria-label="Menu" />
+      <div role="dialog" aria-label="Plain dialog">
+        <button type="button">Dialog button</button>
+      </div>
       <button type="button">Plain button</button>
     </>
   );
@@ -59,6 +62,8 @@ describe("shortcuts and commands", () => {
     await user.type(screen.getByLabelText("Search"), "c");
     await user.type(screen.getByLabelText("Notes"), "c");
     screen.getByRole("menu").focus();
+    await user.keyboard("c");
+    await user.click(screen.getByRole("button", { name: "Dialog button" }));
     await user.keyboard("c");
     await user.click(screen.getByRole("button", { name: "Plain button" }));
     await user.keyboard("{Control>}c{/Control}");

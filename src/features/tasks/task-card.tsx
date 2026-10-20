@@ -53,11 +53,12 @@ export function TaskMeta({ task, today, done }: { task: Task; today: string; don
   );
 }
 
-/** Read-only board card (DESIGN.md 9); dragging and opening the task arrive in later steps. */
+/** A card's content (DESIGN.md 9), shared by the board card and the lifted card while dragging. */
 export function TaskCard({ task, today, done }: { task: Task; today: string; done: boolean }) {
   return (
-    <div className="flex flex-col gap-2 rounded-card border border-border bg-surface-raised p-3 shadow-1">
-      <p className="line-clamp-2 text-sm text-fg">{task.title}</p>
+    <div className="flex flex-col gap-2 rounded-card border border-border bg-surface-raised p-3 shadow-1 hover:border-border-strong">
+      {/* pe-8 leaves room for the card's Move menu button. */}
+      <p className="line-clamp-2 pe-8 text-sm text-fg">{task.title}</p>
       <TaskMeta task={task} today={today} done={done} />
     </div>
   );

@@ -7,6 +7,7 @@ import type { Repositories } from "@/client/repositories";
 import { SessionProvider } from "@/client/session";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { CommandsProvider } from "@/lib/commands/commands";
 import { NavigationProvider } from "@/lib/nav/context";
 import type { Navigation } from "@/lib/nav/navigation";
 import { routeToLocation, toSearchParams, type Route } from "@/lib/nav/routes";
@@ -57,7 +58,9 @@ export function renderWithApp(
         <QueryClientProvider client={queryClient}>
           <NavigationProvider value={navigation}>
             <ToastProvider>
-              <TooltipProvider>{ui}</TooltipProvider>
+              <TooltipProvider>
+                <CommandsProvider>{ui}</CommandsProvider>
+              </TooltipProvider>
             </ToastProvider>
           </NavigationProvider>
         </QueryClientProvider>
