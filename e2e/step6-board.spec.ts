@@ -30,7 +30,7 @@ const storedTask = (page: Page, number: number) =>
   }, number);
 
 async function openBoard(page: Page, query = "") {
-  await page.goto(`/#/projects/MBW/board${query}`);
+  await page.goto(`./#/projects/MBW/board${query}`);
   await expect(page.locator("[data-task-link]").first()).toBeVisible();
 }
 
@@ -80,7 +80,7 @@ test.describe("a column with many cards", () => {
   test.beforeEach(async ({ page }) => useDemoData(page, bigProjectData(40)));
 
   test("S6-02 shows the first 30 cards and loads the rest without duplicates", async ({ page }) => {
-    await page.goto("/#/projects/BIG/board");
+    await page.goto("./#/projects/BIG/board");
     const backlog = column(page, "Backlog");
     await expect(backlog.locator("[data-task-link]")).toHaveCount(30);
     await expect(backlog.getByRole("heading")).toContainText("40");
@@ -216,7 +216,7 @@ test("S6-18 in the drawer, s opens the status menu; off when shortcuts are off",
   await expect(page.getByRole("menuitemradio", { name: "Done" })).toBeVisible();
   await page.keyboard.press("Escape");
 
-  await page.goto("/#/settings");
+  await page.goto("./#/settings");
   await page.getByLabel("Use single-key shortcuts").uncheck();
   await openBoard(page, "?task=MBW-1");
   await page
@@ -330,7 +330,7 @@ test.describe("on a phone", () => {
   });
 
   test("S6-04 a long press drags a card", async ({ page }) => {
-    await page.goto("/#/projects/MBW/board");
+    await page.goto("./#/projects/MBW/board");
     await page
       .getByRole("tablist", { name: "Statuses" })
       .getByRole("tab", { name: /To do/ })
@@ -356,14 +356,14 @@ test.describe("on a phone", () => {
   });
 
   test("S6-25 a project opens on the list on phones", async ({ page }) => {
-    await page.goto("/#/projects/MBW");
+    await page.goto("./#/projects/MBW");
     await expect(page.getByRole("link", { name: "List" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("table").first()).toBeVisible();
   });
 });
 
 test("S6-25 a project opens on the board on wider screens", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page
     .getByRole("main")
     .getByRole("link", { name: /Malabar Bakes website/ })

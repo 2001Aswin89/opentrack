@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 /** A first visit to the demo shows realistic sample projects (M1 step 2). */
 
 test("S2-19 a first visit shows the sample projects, once", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   const projects = page.getByRole("main").getByRole("list");
   await expect(projects.getByRole("link")).toHaveText([
     /Asha Textiles logo/,
@@ -16,7 +16,7 @@ test("S2-19 a first visit shows the sample projects, once", async ({ page }) => 
 });
 
 test("S2-20 the board preview shows tasks by status with their details", async ({ page }) => {
-  await page.goto("/#/projects/MBW/board");
+  await page.goto("./#/projects/MBW/board");
 
   const board = page.getByRole("region", { name: "Board" });
   const inProgress = board.getByRole("region", { name: /^In progress, 1$/ });
@@ -31,7 +31,7 @@ test("S2-20 the board preview shows tasks by status with their details", async (
 
 test("S2-21 the list groups tasks by status", async ({ page }) => {
   // Since step 4 the list view is the real list (S4-01); the grouping still holds.
-  await page.goto("/#/projects/GST/list");
+  await page.goto("./#/projects/GST/list");
   const done = page.getByRole("main").getByRole("region", { name: /^Done\b/ });
   await expect(done.getByRole("link")).toHaveText(["Download sales invoices from the billing app"]);
 });
@@ -39,7 +39,7 @@ test("S2-21 the list groups tasks by status", async ({ page }) => {
 for (const view of ["board", "list"]) {
   test(`S2-22 the ${view} preview never scrolls the page sideways on a phone`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto(`/#/projects/MBW/${view}`);
+    await page.goto(`./#/projects/MBW/${view}`);
     // On a phone the board shows one column at a time; wait for any task.
     await expect(page.locator("[data-task-link]").first()).toBeVisible();
     const overflow = await page.evaluate(

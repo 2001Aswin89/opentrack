@@ -293,14 +293,24 @@ Delivers LLD-frontend 15 step 7 with the M1 parts of sections 9 to 13. S7-11 to 
 | S7-15 | `?seed=large` loads 5,000 tasks in memory only (never saved), and the list and board stay usable. | E | covered (`large-sample.test.ts`, `step7-essentials.spec.ts`) |
 | S7-16 | Search text typed just before switching view (or opening a task) is applied, not lost. Added during the step after the golden-path test found it. | E | covered (`step7-essentials.spec.ts`) |
 
-### M1 step 8: Demo gate
+### M1 step 8: Demo gate (built; two owner checks open)
 
-| ID | Scenario | Level |
-|---|---|---|
-| S8-01 | The landing page links to the demo; the demo works when hosted on a plain static host (GitHub Pages). | E, M |
-| S8-02 | Logo and favicon appear in both themes. | M |
-| S8-03 | Landing page passes axe and has no sideways scroll on a phone. | A, E |
-| S8-04 | Feedback from 5 to 10 target users recorded; go, adjust or stop decided. | M |
+Delivers LLD-frontend 15 step 8 with DESIGN.md sections 12 and 13. The static site has the landing page at its root and the demo under `demo/`. S8-05 to S8-12 were added before building, from DESIGN.md 12 and 13 and HLD 528 (GitHub Pages serves a project site under `/<repository>/`).
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S8-01 | The landing page links to the demo; the demo works when hosted on a plain static host (GitHub Pages). | E, M | covered (`landing.spec.ts`; publishing on GitHub Pages itself: owner, docs/PUBLISHING.md) |
+| S8-02 | Logo and favicon appear in both themes. | M | covered (manual: the mark reviewed at 16, 32, 64, 180 and 512 px on light and dark; `landing.spec.ts` checks it renders in both themes) |
+| S8-03 | Landing page passes axe and has no sideways scroll on a phone. | A, E | covered (`landing.spec.ts`) |
+| S8-04 | Feedback from 5 to 10 target users recorded; go, adjust or stop decided. | M | gap: the owner runs the sessions and records them in docs/demo-feedback.md |
+| S8-05 | Built with a base path (a GitHub Pages project site such as `/opentrack/`), every page, script, style, icon and screenshot loads, the demo's refresh and deep links work, and unknown addresses show the site's 404 page. | E | covered (`landing.spec.ts`; every other end-to-end test also runs under `/opentrack/`, including refresh and deep links in `demo-routing.spec.ts`) |
+| S8-06 | The hero (headline, one supporting sentence, "Try the demo") fits the first screen on a laptop (1280 x 720) and a phone (375 x 667). | E | covered (`landing.spec.ts`) |
+| S8-07 | The landing page reads in full with JavaScript turned off, and its links work. | E | covered (`landing.spec.ts`) |
+| S8-08 | The product screenshot is a real capture of the demo and follows the theme (light screenshot in light, dark in dark). | E | covered (`landing.spec.ts`; captured by `scripts/capture-screenshots.mts`) |
+| S8-09 | Sharing a link shows a title, description and 1200 x 630 image; the image URL is absolute when the site address is set. | U, E | covered (`brand-assets.test.ts`, `landing.spec.ts`) |
+| S8-10 | The demo links back to the landing page. | E | covered (`landing.spec.ts`) |
+| S8-11 | The SVG favicon follows the browser's light or dark setting; the PNG icons and the share image are generated from the design tokens, and a test fails if they drift. | U, E | covered (`brand-assets.test.ts`, `landing.spec.ts`) |
+| S8-12 | The base path and site address are build settings, validated in one place; an invalid value stops the build with a clear message. | U | covered (`site.test.ts`) |
 
 ### Later milestones
 
@@ -316,6 +326,7 @@ Scenario lists for these are written in full before each milestone starts, from 
 ## 6. Gaps in finished steps
 
 - S7-10: the visual review on a real phone, in light and dark, needs the owner. The emulated review (390 px, every screen and the menu, both themes) found nothing to fix.
+- S8-04: feedback from 5 to 10 target users and the go, adjust or stop decision; the owner records them in docs/demo-feedback.md.
 
 Steps 1 to 6 have none. The catch-up on 2026-10-19 closed all 16 gaps from steps 1 to 3 and corrected S0-05, which had been marked covered without a test. Writing the missing tests found three real bugs, each fixed in the same change:
 

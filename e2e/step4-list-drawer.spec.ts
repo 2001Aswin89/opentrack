@@ -28,7 +28,7 @@ async function chooseFromMenu(page: Page, button: RegExp, option: string) {
 }
 
 test("S4-01 the list shows tasks grouped by status with their details", async ({ page }) => {
-  await page.goto("/#/projects/MBW/list");
+  await page.goto("./#/projects/MBW/list");
   for (const [status, count] of [
     ["Backlog", 2],
     ["To do", 3],
@@ -58,7 +58,7 @@ test("S4-01 the list shows tasks grouped by status with their details", async ({
 });
 
 test("S4-02 groups collapse, and the collapsed state is in the URL", async ({ page }) => {
-  await page.goto("/#/projects/MBW/list");
+  await page.goto("./#/projects/MBW/list");
   const toggle = page.getByRole("button", { name: /^Backlog/ });
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await toggle.click();
@@ -75,7 +75,7 @@ test("S4-02 groups collapse, and the collapsed state is in the URL", async ({ pa
 });
 
 test("S4-03 headers sort the list, the URL keeps it, and it can be reset", async ({ page }) => {
-  await page.goto("/#/projects/MBW/list");
+  await page.goto("./#/projects/MBW/list");
   const todo = group(page, "To do");
   await todo.getByRole("button", { name: "Due date", exact: true }).click();
   await expect(page).toHaveURL(/sort=due&dir=asc/);
@@ -104,7 +104,7 @@ test("S4-03 headers sort the list, the URL keeps it, and it can be reset", async
 });
 
 test("S4-05 changing the status in a row moves the task to its new group", async ({ page }) => {
-  await page.goto("/#/projects/MBW/list");
+  await page.goto("./#/projects/MBW/list");
   await chooseFromMenu(page, /^Status of MBW-6:/, "Done");
   await expect(
     group(page, "Done").getByRole("link", { name: "Add a WhatsApp order button" }),
@@ -114,7 +114,7 @@ test("S4-05 changing the status in a row moves the task to its new group", async
 });
 
 test("S4-06 priority and due date edits save at once and survive a reload", async ({ page }) => {
-  await page.goto("/#/projects/MBW/list");
+  await page.goto("./#/projects/MBW/list");
   await chooseFromMenu(page, /^Priority of MBW-9: No priority/, "Urgent");
   await page.getByLabel("Due date of MBW-9").fill("2027-01-15");
   await page.reload();
@@ -129,7 +129,7 @@ test("S4-08 a task title is a real link that opens the task in a new tab", async
   page,
   context,
 }) => {
-  await page.goto("/#/projects/MBW/list");
+  await page.goto("./#/projects/MBW/list");
   const link = page.getByRole("link", { name: "Design the home page" });
   await expect(link).toHaveAttribute("href", "#/projects/MBW/list?task=MBW-1");
   const [tab] = await Promise.all([
@@ -140,14 +140,14 @@ test("S4-08 a task title is a real link that opens the task in a new tab", async
 });
 
 test("S4-09 a task link opens the drawer on first load, and Back closes it", async ({ page }) => {
-  await page.goto("/#/projects/MBW/list");
+  await page.goto("./#/projects/MBW/list");
   await page.getByRole("link", { name: "Design the home page" }).click();
   await expect(page).toHaveURL(/task=MBW-1/);
   await expect(drawer(page, "MBW-1").getByLabel("Task title")).toHaveValue("Design the home page");
   await page.goBack();
   await expect(drawer(page, "MBW-1")).toHaveCount(0);
 
-  await page.goto("/#/projects/MBW/board?task=MBW-5");
+  await page.goto("./#/projects/MBW/board?task=MBW-5");
   await expect(drawer(page, "MBW-5").getByLabel("Task title")).toHaveValue(
     "Set up the domain and hosting",
   );
@@ -156,12 +156,12 @@ test("S4-09 a task link opens the drawer on first load, and Back closes it", asy
 test("S4-10 an unknown task in the URL shows a not-found message in the drawer", async ({
   page,
 }) => {
-  await page.goto("/#/projects/MBW/list?task=MBW-999");
+  await page.goto("./#/projects/MBW/list?task=MBW-999");
   await expect(drawer(page, "MBW-999").getByText("Task not found")).toBeVisible();
 });
 
 test("S4-11 the title edits in place; an empty title is refused", async ({ page }) => {
-  await page.goto("/#/projects/MBW/list?task=MBW-9");
+  await page.goto("./#/projects/MBW/list?task=MBW-9");
   const title = drawer(page, "MBW-9").getByLabel("Task title");
   await title.fill("Update the Google Business profile and photos");
   await title.press("Enter");
@@ -174,7 +174,7 @@ test("S4-11 the title edits in place; an empty title is refused", async ({ page 
 });
 
 test("S4-12 the description saves while you type and is announced", async ({ page }) => {
-  await page.goto("/#/projects/MBW/list?task=MBW-9");
+  await page.goto("./#/projects/MBW/list?task=MBW-9");
   const panel = drawer(page, "MBW-9");
   await panel.getByLabel("Description").fill("New photos from the shop, and opening hours.");
   await expect(panel.getByText("Saved")).toBeVisible();
@@ -188,14 +188,14 @@ test("S4-14 an edit started before another tab's save offers Reload and Keep my 
   page,
   context,
 }) => {
-  await page.goto("/#/projects/MBW/list?task=MBW-9");
+  await page.goto("./#/projects/MBW/list?task=MBW-9");
   const panel = drawer(page, "MBW-9");
   // This tab starts editing the title...
   await panel.getByLabel("Task title").fill("My new title");
 
   // ...and meanwhile another tab saves a description.
   const other = await context.newPage();
-  await other.goto("/#/projects/MBW/list?task=MBW-9");
+  await other.goto("./#/projects/MBW/list?task=MBW-9");
   await drawer(other, "MBW-9").getByLabel("Description").fill("From the other tab");
   await expect(drawer(other, "MBW-9").getByText("Saved")).toBeVisible();
 
@@ -213,7 +213,7 @@ test("S4-14 an edit started before another tab's save offers Reload and Keep my 
 test("S4-16 labels: pick, create inline and remove; an existing name is offered, not duplicated", async ({
   page,
 }) => {
-  await page.goto("/#/projects/MBW/list?task=MBW-9");
+  await page.goto("./#/projects/MBW/list?task=MBW-9");
   const panel = drawer(page, "MBW-9");
   await panel.getByRole("button", { name: /^Labels:/ }).click();
   const picker = page.getByRole("dialog", { name: "Labels" });
@@ -230,7 +230,7 @@ test("S4-16 labels: pick, create inline and remove; an existing name is offered,
 });
 
 test("S4-17 subtasks can be added and checked off, and progress updates", async ({ page }) => {
-  await page.goto("/#/projects/MBW/list?task=MBW-1");
+  await page.goto("./#/projects/MBW/list?task=MBW-1");
   const panel = drawer(page, "MBW-1");
   const add = panel.getByLabel("Add a subtask");
   await add.fill("Contact form");
@@ -249,7 +249,7 @@ test("S4-17 subtasks can be added and checked off, and progress updates", async 
 });
 
 test("S4-18 history lists changes, newest first, when opened", async ({ page }) => {
-  await page.goto("/#/projects/MBW/list?task=MBW-6");
+  await page.goto("./#/projects/MBW/list?task=MBW-6");
   const panel = drawer(page, "MBW-6");
   await chooseFromMenu(page, /^Priority: Medium/, "High");
   await expect(panel.getByRole("button", { name: /^Priority: High/ })).toBeVisible();
@@ -263,7 +263,7 @@ test("S4-18 history lists changes, newest first, when opened", async ({ page }) 
 test("S4-19 deleting a task asks first, then closes the drawer and removes the row", async ({
   page,
 }) => {
-  await page.goto("/#/projects/MBW/list?task=MBW-9");
+  await page.goto("./#/projects/MBW/list?task=MBW-9");
   await drawer(page, "MBW-9").getByRole("button", { name: "Delete task…" }).click();
   const confirm = page.getByRole("alertdialog", { name: "Delete task MBW-9?" });
   await confirm.getByRole("button", { name: "Delete task" }).click();
@@ -274,10 +274,10 @@ test("S4-19 deleting a task asks first, then closes the drawer and removes the r
 });
 
 test("S4-20 in an archived project every edit control is disabled", async ({ page }) => {
-  await page.goto("/#/projects/GST/settings");
+  await page.goto("./#/projects/GST/settings");
   await page.getByRole("button", { name: "Archive project…" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Archive project" }).click();
-  await page.goto("/#/projects/GST/list?task=GST-1");
+  await page.goto("./#/projects/GST/list?task=GST-1");
   const panel = drawer(page, "GST-1");
   await expect(panel.getByText("This project is archived")).toBeVisible();
   await expect(panel.getByLabel("Task title")).toHaveAttribute("readonly", "");
@@ -290,7 +290,7 @@ test.describe("a project with many tasks", () => {
   test.beforeEach(async ({ page }) => useDemoData(page, bigProjectData(120)));
 
   test("S4-21 the list loads more as you scroll, without duplicates or gaps", async ({ page }) => {
-    await page.goto("/#/projects/BIG/list");
+    await page.goto("./#/projects/BIG/list");
     const backlog = group(page, "Backlog");
     const more = backlog.getByRole("button", { name: "Show more tasks" });
     await expect(backlog.getByRole("link")).toHaveCount(50);
@@ -311,7 +311,7 @@ test.describe("a project with many tasks", () => {
 test("S4-22 keyboard only: open a task, edit, close with Escape, focus returns", async ({
   page,
 }) => {
-  await page.goto("/#/projects/MBW/list");
+  await page.goto("./#/projects/MBW/list");
   const link = page.getByRole("link", { name: "Add a WhatsApp order button" });
   await link.focus();
   await page.keyboard.press("Enter");
@@ -331,7 +331,7 @@ test.describe("on a phone", () => {
   test("S4-23 the drawer fills the screen and the list never scrolls sideways", async ({
     page,
   }) => {
-    await page.goto("/#/projects/MBW/list");
+    await page.goto("./#/projects/MBW/list");
     const overflow = () =>
       page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -347,7 +347,7 @@ test.describe("on a phone", () => {
 });
 
 test("S4-25 an empty project shows the No tasks yet state", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page.getByRole("button", { name: "New project" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByLabel("Project name").fill("Empty one");
@@ -357,7 +357,7 @@ test("S4-25 an empty project shows the No tasks yet state", async ({ page }) => 
 });
 
 test("S4-26 assign a task to yourself, and unassign it, from the list", async ({ page }) => {
-  await page.goto("/#/projects/MBW/list");
+  await page.goto("./#/projects/MBW/list");
   await chooseFromMenu(page, /^Assignee of MBW-9: Unassigned/, "Me");
   await expect(page.getByRole("button", { name: /^Assignee of MBW-9: Me/ })).toBeVisible();
   await chooseFromMenu(page, /^Assignee of MBW-9: Me/, "Unassigned");
@@ -365,7 +365,7 @@ test("S4-26 assign a task to yourself, and unassign it, from the list", async ({
 });
 
 test("S4-27 opening a task keeps the list's sort and collapsed groups", async ({ page }) => {
-  await page.goto("/#/projects/MBW/list?sort=priority&dir=desc");
+  await page.goto("./#/projects/MBW/list?sort=priority&dir=desc");
   await page.getByRole("button", { name: /^Done/ }).click();
   await page.getByRole("link", { name: "Set up the domain and hosting" }).click();
   await expect(page).toHaveURL(/sort=priority&dir=desc&collapsed=[^&]+&task=MBW-5/);
@@ -380,7 +380,7 @@ test("S4-27 opening a task keeps the list's sort and collapsed groups", async ({
 test("S4-28 from 1280 px the drawer sits beside the list; narrower, it overlays", async ({
   page,
 }) => {
-  await page.goto("/#/projects/MBW/list?task=MBW-1");
+  await page.goto("./#/projects/MBW/list?task=MBW-1");
   await expect(page.getByRole("complementary", { name: "Task MBW-1" })).toBeVisible();
   // The list stays usable: open another task straight from it.
   await page.getByRole("link", { name: "Add a WhatsApp order button" }).click();
@@ -393,7 +393,7 @@ test("S4-28 from 1280 px the drawer sits beside the list; narrower, it overlays"
 });
 
 test("L-11 the list shows a shimmer shaped like its groups while tasks load", async ({ page }) => {
-  await page.goto("/?latency=1500#/projects/MBW/list");
+  await page.goto("./?latency=1500#/projects/MBW/list");
   await expect(
     page.getByRole("heading", { level: 1, name: "Malabar Bakes website" }),
   ).toBeVisible();
@@ -407,7 +407,7 @@ test("L-11 the list shows a shimmer shaped like its groups while tasks load", as
 });
 
 test("L-12 the drawer shows a shimmer while its task loads", async ({ page }) => {
-  await page.goto("/?latency=1500#/projects/MBW/list?task=MBW-1");
+  await page.goto("./?latency=1500#/projects/MBW/list?task=MBW-1");
   const loading = page.getByRole("status").filter({ hasText: /^Loading task$/ });
   await expect(loading).toBeVisible();
   expect(await loading.locator(".skeleton-shimmer").count()).toBeGreaterThan(5);

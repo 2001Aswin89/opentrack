@@ -34,7 +34,7 @@ export const TOKEN_SCALES = {
     "success",
     "overlay",
   ],
-  text: ["xs", "sm", "base", "md", "lg", "xl", "2xl"],
+  text: ["xs", "sm", "base", "md", "lg", "xl", "2xl", "3xl", "display"],
   radius: ["control", "chip", "card", "dialog"],
   shadow: ["1", "2", "3"],
   ease: ["standard"],

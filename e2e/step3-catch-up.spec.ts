@@ -8,7 +8,7 @@ test("S3-03 Escape closes the phone menu and returns focus to the menu button", 
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/");
+  await page.goto("./");
   const button = page.getByRole("button", { name: "Open menu" });
   await button.click();
   const menu = page.getByRole("dialog", { name: "Main" });
@@ -19,7 +19,7 @@ test("S3-03 Escape closes the phone menu and returns focus to the menu button", 
 });
 
 test("S3-05 the skip link moves keyboard focus to the main content", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await expect(main(page).getByRole("heading", { level: 1 })).toBeVisible();
   await page.keyboard.press("Tab");
   const skip = page.getByRole("button", { name: "Skip to main content" });
@@ -33,7 +33,7 @@ test("S3-06 icon-only buttons have a name and show it as a tooltip on keyboard f
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/");
+  await page.goto("./");
   await expect(main(page).getByRole("heading", { level: 1 })).toBeVisible();
   for (const name of ["Hide sidebar", "Account and theme"]) {
     await page.getByRole("button", { name }).focus();
@@ -42,7 +42,7 @@ test("S3-06 icon-only buttons have a name and show it as a tooltip on keyboard f
 });
 
 test("S3-07 a new project keeps its colour and description", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page.getByRole("button", { name: "New project" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByLabel("Project name").fill("Invoices");
@@ -59,7 +59,7 @@ test("S3-07 a new project keeps its colour and description", async ({ page }) =>
 });
 
 test("S3-08 cancelling New project closes it and the next one starts empty", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   const open = page.getByRole("button", { name: "New project" }).first();
   await open.click();
   const dialog = page.getByRole("dialog", { name: "New project" });
@@ -74,7 +74,7 @@ test("S3-08 cancelling New project closes it and the next one starts empty", asy
 });
 
 test("S3-10 the personal template creates its tasks in the default statuses", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page.getByRole("button", { name: "Start from a template" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Start from a template" });
   await dialog.locator("label").filter({ hasText: "Personal to-dos" }).click();
@@ -91,7 +91,7 @@ test("S3-10 the personal template creates its tasks in the default statuses", as
 });
 
 test("S3-11 the projects page shows open and total task counts", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await expect(main(page).getByRole("link", { name: /Malabar Bakes website/ })).toContainText(
     "6 open, 8 total",
   );
@@ -104,9 +104,9 @@ test("S3-13 an edit started before another tab's save is reported, and kept", as
   page,
   context,
 }) => {
-  await page.goto("/#/projects/ATL/settings");
+  await page.goto("./#/projects/ATL/settings");
   const other = await context.newPage();
-  await other.goto("/#/projects/ATL/settings");
+  await other.goto("./#/projects/ATL/settings");
 
   // This tab starts editing; the other tab saves a new name first.
   await page.getByLabel("Description (optional)").fill("My unsaved notes");
@@ -149,7 +149,7 @@ test.describe("with no projects", () => {
   });
 
   test("S3-16 the empty states explain the space and offer the way forward", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("./");
     await expect(main(page).getByText("No projects yet")).toBeVisible();
     // Both ways to start: in the header and again in the empty state.
     await expect(main(page).getByRole("button", { name: "New project" })).toHaveCount(2);

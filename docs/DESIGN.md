@@ -163,6 +163,8 @@ A unit test recomputes these ratios from the token file, so a colour change that
 | `text-lg` | 18 / 26 | 600 | Section titles in the drawer and settings |
 | `text-xl` | 20 / 28 | 600 | Page titles |
 | `text-2xl` | 24 / 32 | 600 | Empty-state and setup headings only |
+| `text-3xl` | 30 / 36 | 600 | Marketing site section headings only |
+| `text-display` | 36 to 56 (fluid) / 1.08 | 600 | Marketing site hero headline only |
 
 Weights used: 400, 500, 600. No 700+ in the app.
 
@@ -328,12 +330,14 @@ A one-page site published next to the demo on free static hosting (Demo gate), e
 - **Sections**: hero (positioning statement as the headline, one sentence of support, buttons "Try the demo" and "Self-host it"), a real product screenshot or short muted video of the board, "Who it's for", "Run it in 3 steps", shipped features only (no roadmap promises), cost and data ownership FAQ, footer with GitHub, docs and licence.
 - **Rules** (from the `design-taste-frontend` skill): hero fits the first screen, supporting text under 20 words, at most one small label above headings per three sections, no fake product UI built from `<div>`s (use real screenshots from the demo), no logo wall until real users exist, same palette and fonts as the app, light and dark.
 - **Assets**: real screenshots and a 10-15 second muted video (with a still fallback and `prefers-reduced-motion` handling) recorded from the demo. Image-generation skills (`imagegen-frontend-web`, `image-to-code`) can produce section mockups first when an image-generation tool is available.
+- **Built at the Demo gate (2026-10-21)**: hero, a real board screenshot, "Made for people who run their own work" with a phone screenshot and the three sample projects, "What works today" (shipped features only), "Cost and your data" (questions that open without JavaScript), a closing "Try the demo", and a footer. Screenshots are captured from the demo in light and dark by `npm run screenshots` and shown in the page's theme. Differences from the plan above, until the self-hosted release (M3): the second button is "Source code" instead of "Self-host it", there is no "Run it in 3 steps" section, and there is no video yet. Type sizes `text-3xl` and `text-display` exist for this site only (section 4.2).
 
 ## 13. Brand (pending the final name)
 
 - **Logo**: a simple mark that works at 16 px (favicon) and in one colour, built around the idea of a path or progress line; wordmark in Geist Sans 600. No mascots, no generic lightning bolts or sparkles.
 - **Deliverables before the demo is public**: logo mark + wordmark (light and dark), favicon set (`favicon.svg`, 32 px PNG, `apple-touch-icon`), social share image (1200 x 630).
 - The `brandkit` skill can generate identity boards once the name is settled and an image-generation tool is available; otherwise the mark is drawn as a simple geometric SVG by hand and reviewed at 16, 32 and 512 px.
+- **Built at the Demo gate (2026-10-21)**: the mark is an open ring (the track) with a dot in its opening, one geometry in `src/components/brand/mark.json`. In the interface the ring takes the text colour and the dot the accent; in one colour both take the text colour. `npm run brand` makes the favicon (`icon.svg`, which follows the browser's light or dark setting), a 32 px PNG and the 180 px Apple icon (the mark on an `--ink` tile), and the 1200 x 630 share image, all from the tokens; a unit test fails if they fall behind. The wordmark is the product name from the catalog in Geist Sans 600, so a new name changes one line.
 
 ---
 

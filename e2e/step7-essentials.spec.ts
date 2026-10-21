@@ -11,20 +11,20 @@ const TABLET = { width: 768, height: 1024 };
 
 /** Every screen, with text that appears once its data has loaded. */
 const SCREENS = [
-  { name: "projects", path: "/", ready: "Malabar Bakes website" },
+  { name: "projects", path: "./", ready: "Malabar Bakes website" },
   // A Backlog card: phones show the first column only.
   {
     name: "project board",
-    path: "/#/projects/MBW/board",
+    path: "./#/projects/MBW/board",
     ready: "Update the Google Business profile",
   },
-  { name: "project list", path: "/#/projects/MBW/list", ready: "Design the home page" },
-  { name: "task drawer", path: "/#/projects/MBW/list?task=MBW-1", ready: "Subtasks" },
-  { name: "project settings", path: "/#/projects/MBW/settings", ready: "Archive project…" },
-  { name: "settings", path: "/#/settings", ready: "Reset demo data…" },
-  { name: "page not found", path: "/#/nowhere", ready: "Go to projects" },
-  { name: "project not found", path: "/#/projects/NOPE/list", ready: "Project not found" },
-  { name: "component gallery", path: "/#/dev/ui", ready: "Component gallery" },
+  { name: "project list", path: "./#/projects/MBW/list", ready: "Design the home page" },
+  { name: "task drawer", path: "./#/projects/MBW/list?task=MBW-1", ready: "Subtasks" },
+  { name: "project settings", path: "./#/projects/MBW/settings", ready: "Archive project…" },
+  { name: "settings", path: "./#/settings", ready: "Reset demo data…" },
+  { name: "page not found", path: "./#/nowhere", ready: "Go to projects" },
+  { name: "project not found", path: "./#/projects/NOPE/list", ready: "Project not found" },
+  { name: "component gallery", path: "./#/dev/ui", ready: "Component gallery" },
 ];
 
 async function open(page: Page, screen: (typeof SCREENS)[number]) {
@@ -136,7 +136,7 @@ test("S7-03 every screen works with text at 200%", async ({ page }) => {
 });
 
 test("S7-03 the page never stops people from zooming", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   const viewport = await page.locator('meta[name="viewport"]').getAttribute("content");
   expect(viewport).toContain("width=device-width");
   expect(viewport).not.toMatch(/user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b/);
@@ -146,7 +146,7 @@ test("S7-04 tablet: the menu overlays, board columns scroll inside the board, th
   page,
 }) => {
   await page.setViewportSize(TABLET);
-  await page.goto("/#/projects/MBW/board");
+  await page.goto("./#/projects/MBW/board");
   await expect(page.getByText("Design the home page")).toBeVisible();
 
   await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
@@ -169,11 +169,11 @@ test("S7-04 tablet: the menu overlays, board columns scroll inside the board, th
 });
 
 const FAILING = [
-  { name: "projects", path: "/?failRate=1#/" },
-  { name: "project board", path: "/?failRate=1#/projects/MBW/board" },
-  { name: "project list", path: "/?failRate=1#/projects/MBW/list" },
-  { name: "task drawer", path: "/?failRate=1#/projects/MBW/list?task=MBW-1" },
-  { name: "project settings", path: "/?failRate=1#/projects/MBW/settings" },
+  { name: "projects", path: "./?failRate=1#/" },
+  { name: "project board", path: "./?failRate=1#/projects/MBW/board" },
+  { name: "project list", path: "./?failRate=1#/projects/MBW/list" },
+  { name: "task drawer", path: "./?failRate=1#/projects/MBW/list?task=MBW-1" },
+  { name: "project settings", path: "./?failRate=1#/projects/MBW/settings" },
 ];
 
 for (const screen of FAILING) {
@@ -195,7 +195,7 @@ for (const screen of FAILING) {
 }
 
 test("S7-05 the sidebar shows an error with Try again when loading fails", async ({ page }) => {
-  await page.goto("/?failRate=1#/settings");
+  await page.goto("./?failRate=1#/settings");
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("alert")).toBeVisible({ timeout: 15_000 });
   await expect(nav.getByRole("button", { name: "Try again" })).toBeVisible();
@@ -212,7 +212,7 @@ test("S7-06 the demo has a content security policy that blocks injected scripts"
       violations.push(`${event.violatedDirective} ${event.blockedURI}`),
     );
   });
-  await page.goto("/#/projects/MBW/board?task=MBW-1");
+  await page.goto("./#/projects/MBW/board?task=MBW-1");
   await expect(page.getByLabel("Task title")).toHaveValue("Design the home page");
 
   const policy = await page
@@ -245,7 +245,7 @@ test("S7-06 the demo has a content security policy that blocks injected scripts"
 
 test("S7-07 keyboard only: the golden path with shortcuts turned off", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/#/settings");
+  await page.goto("./#/settings");
   const shortcuts = page.getByLabel("Use single-key shortcuts");
   await tabTo(page, shortcuts);
   await page.keyboard.press("Space");
@@ -350,7 +350,7 @@ test("S7-11 focus moving up the list is never hidden under the top bar", async (
   test.slow();
   await useDemoData(page, bigProjectData(40));
   await page.setViewportSize({ width: 1280, height: 600 });
-  await page.goto("/#/projects/BIG/list");
+  await page.goto("./#/projects/BIG/list");
   await page.getByRole("link", { name: "Bulk task 040" }).focus();
   const scrolledFrom = await page.evaluate(() => window.scrollY);
   const header = (await page.getByRole("banner").boundingBox())!;
@@ -367,7 +367,7 @@ test("S7-11 on phones, focus moving down is never hidden under the quick-add bar
   test.slow();
   await useDemoData(page, bigProjectData(40));
   await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto("/#/projects/BIG/list");
+  await page.goto("./#/projects/BIG/list");
   await page.getByRole("link", { name: "Bulk task 001" }).focus();
   const bar = (await page
     .getByRole("textbox", { name: "Add a task to Backlog" })
@@ -380,10 +380,10 @@ test("S7-11 on phones, focus moving down is never hidden under the quick-add bar
 });
 
 const RING_SCREENS = [
-  { path: "/", ready: "Malabar Bakes website", stops: 30 },
-  { path: "/#/projects/MBW/list?task=MBW-1", ready: "Subtasks", stops: 60 },
-  { path: "/#/projects/MBW/board", ready: "Design the home page", stops: 40 },
-  { path: "/#/settings", ready: "Reset demo data…", stops: 20 },
+  { path: "./", ready: "Malabar Bakes website", stops: 30 },
+  { path: "./#/projects/MBW/list?task=MBW-1", ready: "Subtasks", stops: 60 },
+  { path: "./#/projects/MBW/board", ready: "Design the home page", stops: 40 },
+  { path: "./#/settings", ready: "Reset demo data…", stops: 20 },
 ];
 
 for (const screen of RING_SCREENS) {
@@ -420,7 +420,7 @@ test("S7-15 ?seed=large: 5,000 tasks in memory only; the list and board stay usa
   page,
 }) => {
   const started = Date.now();
-  await page.goto("/?seed=large#/projects/BULK/list");
+  await page.goto("./?seed=large#/projects/BULK/list");
   const backlog = page.getByRole("region", { name: /^Backlog\b/ });
   await expect(backlog.getByRole("link", { name: "Sample task 1", exact: true })).toBeVisible();
   await expect(backlog).toHaveAccessibleName(/1,?250/);
@@ -431,7 +431,7 @@ test("S7-15 ?seed=large: 5,000 tasks in memory only; the list and board stay usa
   await expect(page.getByRole("table").getByRole("link")).toHaveText(["Sample task 4999"]);
 
   // The board shows every column with its count and the first cards.
-  await page.goto("/?seed=large#/projects/BULK/board");
+  await page.goto("./?seed=large#/projects/BULK/board");
   const board = page.getByRole("region", { name: "Board" });
   for (const status of ["Backlog", "To do", "In progress", "Done"]) {
     await expect(
@@ -452,7 +452,7 @@ test("S7-15 ?seed=large: 5,000 tasks in memory only; the list and board stay usa
 });
 
 test("S7-16 search typed just before switching view is applied, not lost", async ({ page }) => {
-  await page.goto("/#/projects/MBW/list");
+  await page.goto("./#/projects/MBW/list");
   const search = page.getByRole("searchbox", { name: "Search tasks" });
   await search.fill("home page");
   await page.getByRole("link", { name: "Board", exact: true }).click();

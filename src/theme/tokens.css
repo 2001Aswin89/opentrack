@@ -36,6 +36,11 @@
   --type-2xl-size: 1.5rem;
   --type-2xl-line: 2rem;
   --type-input-size: var(--type-base-size);
+  /* Marketing site only (DESIGN.md 4.2, 12): section headings and the hero headline */
+  --type-3xl-size: 1.875rem;
+  --type-3xl-line: 2.25rem;
+  --type-display-size: clamp(2.25rem, 1.5rem + 3vw, 3.5rem);
+  --type-display-line: 1.08;
 
   /* Shape (DESIGN.md 5.3) */
   --shape-control: 6px;
@@ -57,6 +62,7 @@
   --width-column: 300px;
   --width-page: 720px;
   --width-reading: 72ch;
+  --width-site: 72rem;
 
   /* Focus ring (DESIGN.md 9) */
   --focus-width: 2px;

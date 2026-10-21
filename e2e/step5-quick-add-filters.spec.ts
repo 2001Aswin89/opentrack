@@ -9,7 +9,7 @@ const titles = (page: Page) => main(page).getByRole("table").getByRole("link");
 const filters = (page: Page) => page.getByRole("search", { name: "Filter tasks" });
 
 async function openList(page: Page, query = "") {
-  await page.goto(`/#/projects/MBW/list${query}`);
+  await page.goto(`./#/projects/MBW/list${query}`);
   await expect(main(page).getByRole("heading", { level: 1 })).toBeVisible();
 }
 
@@ -65,7 +65,7 @@ test("S5-04 c opens quick add in the first group", async ({ page }) => {
 });
 
 test("S5-15 New task is in the top bar inside a project, and only there", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await expect(main(page).getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("banner").getByRole("button", { name: "New task" })).toHaveCount(0);
   await openList(page, "?collapsed=");
@@ -159,7 +159,7 @@ test("S5-10 shortcuts do nothing while typing in a field", async ({ page }) => {
 });
 
 test("S5-11 shortcuts can be turned off in settings", async ({ page }) => {
-  await page.goto("/#/settings");
+  await page.goto("./#/settings");
   await page.getByLabel("Use single-key shortcuts").uncheck();
   await openList(page);
   await main(page).getByRole("heading", { level: 1 }).click();
@@ -173,7 +173,7 @@ test("S5-11 shortcuts can be turned off in settings", async ({ page }) => {
 });
 
 test("S5-12 filter changes do not fill the history", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await main(page)
     .getByRole("link", { name: /Malabar Bakes website/ })
     .click();
@@ -221,7 +221,7 @@ test.describe("on a phone", () => {
 test("L-13 changing a filter keeps the rows on screen until the new ones arrive", async ({
   page,
 }) => {
-  await page.goto("/?latency=1200#/projects/MBW/list");
+  await page.goto("./?latency=1200#/projects/MBW/list");
   await expect(titles(page)).toHaveCount(8);
   await filters(page)
     .getByRole("button", { name: /^Priority/ })

@@ -17,85 +17,85 @@ const SCREENS: {
   empty?: boolean;
   phone?: boolean;
 }[] = [
-  { id: "S1-19", name: "projects", path: "/", ready: "Malabar Bakes website" },
+  { id: "S1-19", name: "projects", path: "./", ready: "Malabar Bakes website" },
   {
     id: "S2-23",
     name: "project board",
-    path: "/#/projects/MBW/board",
+    path: "./#/projects/MBW/board",
     ready: "Design the home page",
   },
   {
     id: "S2-23",
     name: "project list",
-    path: "/#/projects/MBW/list",
+    path: "./#/projects/MBW/list",
     ready: "Design the home page",
   },
   {
     id: "S3-19",
     name: "project settings",
-    path: "/#/projects/MBW/settings",
+    path: "./#/projects/MBW/settings",
     ready: "Archive project…",
   },
-  { id: "S3-19", name: "settings", path: "/#/settings", ready: "Reset demo data…" },
+  { id: "S3-19", name: "settings", path: "./#/settings", ready: "Reset demo data…" },
   {
     id: "S4-24",
     name: "task drawer beside the list",
-    path: "/#/projects/MBW/list?task=MBW-1",
+    path: "./#/projects/MBW/list?task=MBW-1",
     ready: "Subtasks",
   },
-  { id: "S1-19", name: "component gallery", path: "/#/dev/ui", ready: "Component gallery" },
+  { id: "S1-19", name: "component gallery", path: "./#/dev/ui", ready: "Component gallery" },
   // The full sweep of step 7: empty, not-found, no-match and error states, and phone layouts.
-  { id: "S7-02", name: "page not found", path: "/#/nowhere", ready: "Go to projects" },
-  { id: "S7-02", name: "project not found", path: "/#/projects/NOPE", ready: "Project not found" },
+  { id: "S7-02", name: "page not found", path: "./#/nowhere", ready: "Go to projects" },
+  { id: "S7-02", name: "project not found", path: "./#/projects/NOPE", ready: "Project not found" },
   {
     id: "S7-02",
     name: "task not found",
-    path: "/#/projects/MBW/list?task=MBW-999",
+    path: "./#/projects/MBW/list?task=MBW-999",
     ready: "Task not found",
   },
   {
     id: "S7-02",
     name: "empty project list",
-    path: "/#/projects/BIG/list",
+    path: "./#/projects/BIG/list",
     ready: "No tasks yet",
     empty: true,
   },
   {
     id: "S7-02",
     name: "empty project board",
-    path: "/#/projects/BIG/board",
+    path: "./#/projects/BIG/board",
     ready: "No tasks",
     empty: true,
   },
   {
     id: "S7-02",
     name: "no matching tasks",
-    path: "/#/projects/MBW/list?q=zzzz",
+    path: "./#/projects/MBW/list?q=zzzz",
     ready: "No tasks match",
   },
   {
     id: "S7-02",
     name: "projects that failed to load",
-    path: "/?failRate=1#/",
+    path: "./?failRate=1#/",
     ready: "Something went wrong",
   },
   {
     id: "S7-02",
     name: "a project that failed to load",
-    path: "/?failRate=1#/projects/MBW/list",
+    path: "./?failRate=1#/projects/MBW/list",
     ready: "Something went wrong",
   },
   {
     id: "S7-02",
     name: "phone board with the column switcher",
-    path: "/#/projects/MBW/board",
+    path: "./#/projects/MBW/board",
     ready: "Update the Google Business profile",
     phone: true,
   },
   {
     id: "S7-02",
     name: "phone list with the quick-add bar",
-    path: "/#/projects/MBW/list",
+    path: "./#/projects/MBW/list",
     ready: "Design the home page",
     phone: true,
   },
@@ -138,51 +138,51 @@ const OPEN_STATES: {
   {
     id: "S3-20",
     name: "New project dialog",
-    path: "/",
+    path: "./",
     open: (page) => page.getByRole("button", { name: "New project" }).first().click(),
   },
   {
     id: "S3-20",
     name: "template dialog",
-    path: "/",
+    path: "./",
     open: (page) => page.getByRole("button", { name: "Start from a template" }).first().click(),
   },
   {
     id: "S3-20",
     name: "user menu",
-    path: "/",
+    path: "./",
     open: (page) => page.getByRole("button", { name: "Account and theme" }).click(),
   },
   {
     id: "S3-20",
     name: "phone menu",
-    path: "/",
+    path: "./",
     phone: true,
     open: (page) => page.getByRole("button", { name: "Open menu" }).click(),
   },
   {
     id: "S3-20",
     name: "archive confirmation",
-    path: "/#/projects/MBW/settings",
+    path: "./#/projects/MBW/settings",
     open: (page) => page.getByRole("button", { name: "Archive project…" }).click(),
   },
   {
     id: "S4-24",
     name: "task drawer over the list",
-    path: "/#/projects/MBW/list?task=MBW-1",
+    path: "./#/projects/MBW/list?task=MBW-1",
     phone: true,
     open: (page) => page.getByLabel("Task title").waitFor(),
   },
   {
     id: "S4-24",
     name: "status menu in a list row",
-    path: "/#/projects/MBW/list",
+    path: "./#/projects/MBW/list",
     open: (page) => page.getByRole("button", { name: /^Status of MBW-1:/ }).click(),
   },
   {
     id: "S5-14",
     name: "priority filter menu",
-    path: "/#/projects/MBW/list",
+    path: "./#/projects/MBW/list",
     open: (page) =>
       page
         .getByRole("search", { name: "Filter tasks" })
@@ -192,7 +192,7 @@ const OPEN_STATES: {
   {
     id: "S5-14",
     name: "quick add in a group",
-    path: "/#/projects/MBW/list?priority=4",
+    path: "./#/projects/MBW/list?priority=4",
     open: async (page) => {
       await page.getByRole("button", { name: "Add a task to To do" }).click();
       await page.getByRole("textbox", { name: "Add a task to To do" }).first().fill("Draft");
@@ -206,25 +206,25 @@ const OPEN_STATES: {
   {
     id: "S7-02",
     name: "delete task confirmation",
-    path: "/#/projects/MBW/list?task=MBW-1",
+    path: "./#/projects/MBW/list?task=MBW-1",
     open: (page) => page.getByRole("button", { name: "Delete task…" }).click(),
   },
   {
     id: "S7-02",
     name: "reset demo data confirmation",
-    path: "/#/settings",
+    path: "./#/settings",
     open: (page) => page.getByRole("button", { name: "Reset demo data…" }).click(),
   },
   {
     id: "S7-02",
     name: "card Move menu",
-    path: "/#/projects/MBW/board",
+    path: "./#/projects/MBW/board",
     open: (page) => page.getByRole("button", { name: "Move MBW-1", exact: true }).click(),
   },
   {
     id: "S7-02",
     name: "due date filter menu on the board",
-    path: "/#/projects/MBW/board",
+    path: "./#/projects/MBW/board",
     open: (page) =>
       page
         .getByRole("search", { name: "Filter tasks" })
@@ -234,14 +234,14 @@ const OPEN_STATES: {
   {
     id: "S7-02",
     name: "new project dialog on a phone",
-    path: "/",
+    path: "./",
     phone: true,
     open: (page) => page.getByRole("button", { name: "New project" }).first().click(),
   },
   {
     id: "S4-24",
     name: "label picker in the drawer",
-    path: "/#/projects/MBW/list?task=MBW-1",
+    path: "./#/projects/MBW/list?task=MBW-1",
     open: (page) => page.getByRole("button", { name: /^Labels:/ }).click(),
   },
 ];

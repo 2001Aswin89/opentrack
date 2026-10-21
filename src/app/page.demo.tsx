@@ -1,6 +1,8 @@
-import { DemoApp } from "@/demo/demo-app";
+import { LandingPage } from "@/features/landing/landing-page";
+import { siteLinks } from "@/features/landing/site-links";
+import { loadSiteSettings } from "@/server/config/site";
 
-/** Entry of the static demo build (`npm run build:demo`); see docs/LLD-frontend.md 2.1. */
-export default function DemoPage() {
-  return <DemoApp />;
+/** Landing page of the static demo site (DESIGN.md section 12); the demo is under demo/. */
+export default function LandingRoute() {
+  return <LandingPage links={siteLinks(loadSiteSettings())} />;
 }

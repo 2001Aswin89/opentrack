@@ -9,7 +9,7 @@ test("S7-09 golden path: project, task, drawer, board and reload", async ({ page
   // A long journey, and Firefox and WebKit are slower when many tests run alongside.
   test.slow();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("./");
   // A browser engine's first start can be slow when other tests run alongside it.
   await expect(page.getByRole("link", { name: /Malabar Bakes website/ }).first()).toBeVisible({
     timeout: 20_000,

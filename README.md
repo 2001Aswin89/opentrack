@@ -2,7 +2,7 @@
 
 Free, self-hosted project tracking for freelancers and small businesses.
 
-> **Status: early development (M0).** Nothing is ready to use yet. The plan and the design are public in [`PLAN.md`](PLAN.md) and [`docs/`](docs/).
+> **Status: preview.** The whole interface works as a demo in your browser, with sample projects; nothing you type leaves your computer. The self-hosted release is being built next. The plan and the design are public in [`PLAN.md`](PLAN.md) and [`docs/`](docs/).
 
 ## Why OpenTrack
 
@@ -20,6 +20,8 @@ Free, self-hosted project tracking for freelancers and small businesses.
 | [`docs/LLD-backend.md`](docs/LLD-backend.md) | Data model, API, services, operations |
 | [`docs/LLD-frontend.md`](docs/LLD-frontend.md) | Screens, state, drag and drop |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | Design system: colours, type, components, writing style |
+| [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md) | Test scenarios for every step |
+| [`docs/PUBLISHING.md`](docs/PUBLISHING.md) | Publishing the demo site, screenshots and brand files |
 
 ## Changing the look
 
@@ -35,6 +37,8 @@ npm run dev
 ```
 
 Then open http://localhost:3000. Other scripts: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run check` to run all checks.
+
+The demo site (a landing page and the demo, all static) builds with `npm run build:demo` into `dist-demo`; serve it with `npm run serve:demo` and open http://localhost:4173. End-to-end tests: `npx playwright test`. Publishing it: [`docs/PUBLISHING.md`](docs/PUBLISHING.md).
 
 Contributions are welcome; see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 

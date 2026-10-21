@@ -87,7 +87,7 @@ export function DemoApp() {
               <ToastProvider>
                 <TooltipProvider>
                   <CommandsProvider>
-                    <AppShell notice={t("app.demoNotice")}>
+                    <AppShell notice={<DemoNotice />}>
                       <ErrorBoundary
                         resetKey={navigation.ready ? routeToPath(navigation.route) : "loading"}
                         onReset={() => queryClient.resetQueries()}
@@ -103,5 +103,20 @@ export function DemoApp() {
         </DemoControlsProvider>
       </RepositoryProvider>
     </SessionProvider>
+  );
+}
+
+/**
+ * The sidebar note in the demo, with the way back to the landing page (S8-10). The demo always
+ * lives in the site's demo/ folder, so the landing page is one level up, whatever the base path.
+ */
+function DemoNotice() {
+  return (
+    <p className="flex flex-col items-start gap-1">
+      {t("app.demoNotice")}
+      <a href="../" className="text-fg-secondary underline underline-offset-2 hover:text-fg">
+        {t("app.aboutLink")}
+      </a>
+    </p>
   );
 }

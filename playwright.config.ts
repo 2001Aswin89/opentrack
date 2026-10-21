@@ -3,8 +3,15 @@ import { defineConfig, devices } from "@playwright/test";
 const isCI = Boolean(process.env.CI);
 const DEMO_PORT = 4173;
 const GOLDEN_PATH = /golden-path\.spec\.ts$/;
+/**
+ * The tests build the site under a path, as GitHub Pages serves a project site
+ * (https://<owner>.github.io/<repository>/), so every test also proves the base path works (S8-05).
+ * The build goes to its own folder; `npm run build:demo` (no base path) is left alone.
+ */
+const BASE_PATH = "/opentrack";
+const SITE_URL = `http://localhost:${DEMO_PORT}${BASE_PATH}`;
 
-/** End-to-end tests run against the static demo build, served like a plain static host. */
+/** End-to-end tests run against the static demo site, served like a plain static host. */
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
@@ -12,7 +19,8 @@ export default defineConfig({
   retries: isCI ? 2 : 0,
   reporter: isCI ? "github" : "list",
   use: {
-    baseURL: `http://localhost:${DEMO_PORT}`,
+    // Tests open demo pages relative to this ("./#/settings"); landing tests use "../".
+    baseURL: `${SITE_URL}/demo/`,
     trace: "on-first-retry",
   },
   projects: [
@@ -22,8 +30,13 @@ export default defineConfig({
     { name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: GOLDEN_PATH },
   ],
   webServer: {
-    command: `npm run build:demo && node scripts/serve-static.mjs dist-demo ${DEMO_PORT}`,
-    url: `http://localhost:${DEMO_PORT}`,
+    command: `npm run build:demo && node scripts/serve-static.mjs dist-e2e ${DEMO_PORT} ${BASE_PATH}`,
+    env: {
+      OPENTRACK_BASE_PATH: BASE_PATH,
+      OPENTRACK_SITE_URL: SITE_URL,
+      OPENTRACK_DEMO_DIST: "dist-e2e",
+    },
+    url: `${SITE_URL}/`,
     reuseExistingServer: !isCI,
     timeout: 240_000,
   },

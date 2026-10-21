@@ -13,7 +13,7 @@ test.describe("theme", () => {
   test("S1-08 a chosen theme is applied, remembered and sets the browser colour", async ({
     page,
   }) => {
-    await page.goto("/#/dev/ui");
+    await page.goto("./#/dev/ui");
     await themeOption(page, "Dark").click();
 
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
@@ -33,13 +33,13 @@ test.describe("theme", () => {
     await page.addInitScript((key) => localStorage.setItem(key, "dark"), THEME_KEY);
     // Block every JavaScript bundle: only the inline pre-paint script can set the theme.
     await page.route("**/_next/static/**/*.js", (route) => route.abort());
-    await page.goto("/");
+    await page.goto("./");
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   });
 
   test("S1-10 System follows the operating-system setting", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
-    await page.goto("/#/dev/ui");
+    await page.goto("./#/dev/ui");
     await expect(page.getByRole("radio", { name: "System" }).first()).toBeChecked();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 
@@ -50,7 +50,7 @@ test.describe("theme", () => {
 
 test.describe("dialogs, panels and notifications", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/#/dev/ui");
+    await page.goto("./#/dev/ui");
   });
 
   test("S1-12 a confirmation starts on Cancel, closes with Escape and returns focus", async ({

@@ -69,6 +69,10 @@
   --text-xl--line-height: var(--type-xl-line);
   --text-2xl: var(--type-2xl-size);
   --text-2xl--line-height: var(--type-2xl-line);
+  --text-3xl: var(--type-3xl-size);
+  --text-3xl--line-height: var(--type-3xl-line);
+  --text-display: var(--type-display-size);
+  --text-display--line-height: var(--type-display-line);
 
   --radius-control: var(--shape-control);
   --radius-chip: var(--shape-chip);

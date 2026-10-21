@@ -1,0 +1,76 @@
+name: Publish the demo site
+
+# Builds the static site (landing page and demo) and publishes it with GitHub Pages
+# (docs/PUBLISHING.md). It runs only when started by hand from the Actions tab, so nothing is
+# published by accident. Before the first run: Settings > Pages > Source: GitHub Actions.
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: "Public address, if not https://<owner>.github.io/<repository> (for example a custom domain)"
+        required: false
+        default: ""
+      base_path:
+        description: 'Path on that address: "/<repository>" by default, empty for the root of a custom domain'
+        required: false
+        default: "default"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Work out the address
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPOSITORY: ${{ github.event.repository.name }}
+          SITE_URL_INPUT: ${{ inputs.site_url }}
+          BASE_PATH_INPUT: ${{ inputs.base_path }}
+        run: |
+          base_path="$BASE_PATH_INPUT"
+          if [ "$base_path" = "default" ]; then base_path="/$REPOSITORY"; fi
+          site_url="$SITE_URL_INPUT"
+          if [ -z "$site_url" ]; then site_url="https://${OWNER,,}.github.io$base_path"; fi
+          {
+            echo "OPENTRACK_BASE_PATH=$base_path"
+            echo "OPENTRACK_SITE_URL=$site_url"
+            echo "OPENTRACK_REPOSITORY_URL=${{ github.server_url }}/${{ github.repository }}"
+          } >> "$GITHUB_ENV"
+          echo "Publishing to $site_url/"
+
+      - run: npm ci
+      - run: npm run build:demo
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-demo
+
+  deploy:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

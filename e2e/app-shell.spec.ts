@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 
 test("S3-01 the sidebar lists projects and can be hidden, and remembers it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/");
+  await page.goto("./");
   const nav = page.getByRole("navigation", { name: "Main" });
   await nav.getByRole("link", { name: /Malabar Bakes website/ }).click();
   await expect(
@@ -28,7 +28,7 @@ test("S3-02 on a phone the menu opens as a panel and closes after choosing a pag
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/");
+  await page.goto("./");
   await page.getByRole("button", { name: "Open menu" }).click();
   const menu = page.getByRole("dialog", { name: "Main" });
   await menu.getByRole("link", { name: "Settings" }).click();
@@ -42,7 +42,7 @@ test("S3-02 on a phone the menu opens as a panel and closes after choosing a pag
 
 test("S3-04 breadcrumbs show where you are and lead back", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/projects/MBW/settings");
+  await page.goto("./#/projects/MBW/settings");
   const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
   await expect(crumbs.getByRole("listitem")).toHaveText([
     "All projects",
@@ -54,7 +54,7 @@ test("S3-04 breadcrumbs show where you are and lead back", async ({ page }) => {
 });
 
 test("S3-09 a project can start from the client template", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page.getByRole("button", { name: "Start from a template" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Start from a template" });
   await expect(dialog.getByLabel("Project name")).toHaveValue("Client project");
@@ -70,7 +70,7 @@ test("S3-09 a project can start from the client template", async ({ page }) => {
 test("S3-12 S3-14 S3-15 project details can be edited, and archiving makes a project read-only", async ({
   page,
 }) => {
-  await page.goto("/#/projects/GST/settings");
+  await page.goto("./#/projects/GST/settings");
   await expect(page.getByLabel("Key")).toHaveValue("GST");
   await page.getByLabel("Project name").fill("GST returns");
   await page.locator("label").filter({ hasText: "Green" }).click();
@@ -95,25 +95,25 @@ test("S3-12 S3-14 S3-15 project details can be edited, and archiving makes a pro
 });
 
 test("S3-17 the user menu changes the theme", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page.getByRole("button", { name: "Account and theme" }).click();
   await page.getByRole("menuitemradio", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
 });
 
 test("S3-18 resetting the demo brings back the sample projects", async ({ page }) => {
-  await page.goto("/#/settings");
+  await page.goto("./#/settings");
   await page.getByRole("button", { name: "Reset demo data…" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Reset demo data" }).click();
   await expect(page.locator("li").filter({ hasText: "Demo data reset." })).toBeVisible();
 
-  await page.goto("/#/projects/MBW/settings");
+  await page.goto("./#/projects/MBW/settings");
   await page.getByLabel("Project name").fill("Renamed");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await page.goto("/#/settings");
+  await page.goto("./#/settings");
   await page.getByRole("button", { name: "Reset demo data…" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Reset demo data" }).click();
-  await page.goto("/");
+  await page.goto("./");
   await expect(
     page.getByRole("main").getByRole("link", { name: /Malabar Bakes website/ }),
   ).toBeVisible();
