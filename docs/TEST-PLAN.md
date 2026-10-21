@@ -38,7 +38,7 @@ Every user-facing step is checked against these angles. A scenario list that ski
 |---|---|---|---|
 | **U** Unit | Vitest | `src/**/*.test.ts`, next to the code | Pure rules, schemas, repositories over the in-browser store, templates, formatting. |
 | **C** Component | Vitest + Testing Library + user-event (added in step 4) | `src/**/*.test.tsx` | Complex widgets alone: drawer autosave, quick-add keyboard flow, filter bar to URL. |
-| **E** End-to-end | Playwright (Chromium) | `e2e/*.spec.ts` | User journeys in the built static demo (later the full app). |
+| **E** End-to-end | Playwright (Chromium; `golden-path.spec.ts` also in Firefox and WebKit) | `e2e/*.spec.ts` | User journeys in the built static demo (later the full app). |
 | **A** Accessibility | Playwright + axe | `e2e/accessibility.spec.ts` | Every screen and every open dialog or menu, light and dark. |
 | **I** Integration (M2+) | Vitest + real Postgres | `src/server/**/*.int.test.ts` | Services, SQL, concurrency, migrations. |
 | **K** Contract (M2+) | Vitest | `src/client/conformance.test.ts` | The same scenarios against the browser store and the HTTP API. |
@@ -62,7 +62,7 @@ npm run build:demo
 npx playwright test
 ```
 
-Note: `npx playwright test` reuses a server already running on port 4173, which may be serving an old `dist-demo`. Run `npm run build:demo` first, as above. Once GitHub Actions runs for this repository, CI runs the same gate on every pull request.
+Note: `npx playwright test` reuses a server already running on port 4173, which may be serving an old `dist-demo`. Run `npm run build:demo` first, as above. The golden path also runs in Firefox and WebKit; install them once with `npx playwright install firefox webkit`. Once GitHub Actions runs for this repository, CI runs the same gate on every pull request.
 
 ## 5. Scenarios per step
 
@@ -270,20 +270,28 @@ Delivers LLD-frontend 4.4 and section 6. S6-17 to S6-25 were added before buildi
 | S6-24 | Moves are announced to screen readers ("Picked up WEB-12…", "Moved to In progress, position 1 of 2"). | C | covered (`dnd.test.ts`, `drag-session.test.ts`, `step6-board.spec.ts`) |
 | S6-25 | Opening a project without a view shows the board on wider screens and the list on phones; the tabs mark which one. | E | covered (`routes.test.ts`, `step6-board.spec.ts`) |
 
-### M1 step 7: Essentials pass
+### M1 step 7: Essentials pass (done, one owner check open)
 
-| ID | Scenario | Level |
-|---|---|---|
-| S7-01 | Every screen has one `h1`, ordered headings and the header, nav and main landmarks. | A, E |
-| S7-02 | Every screen and dialog passes axe in both themes (full sweep). | A |
-| S7-03 | Every screen works at 320 px width and 200% text size. | E, M |
-| S7-04 | Tablet (768 px) layout: overlay menu, board columns scroll, drawer overlays. | E |
-| S7-05 | Every screen shows its error state with "Try again" under `?failRate=1` (the switches exist since the shimmer change, see L-01). | E |
-| S7-06 | The demo build sends a content security policy that blocks inline scripts other than the theme script's hash. | E |
-| S7-07 | Keyboard-only run through the golden path with shortcuts turned off. | E |
-| S7-08 | `web-design-guidelines` review: every finding fixed or recorded. | M |
-| S7-09 | Firefox and WebKit smoke run of the golden path. | E |
-| S7-10 | Visual review of every screen in light and dark on a real phone. | M |
+Delivers LLD-frontend 15 step 7 with the M1 parts of sections 9 to 13. S7-11 to S7-15 were added before building, from sections 3.2, 9, 11 and 12. Moved on purpose: the offline banner and the reload after a new release (section 12) need a server and real deployments, so they belong to M2 and M3.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S7-01 | Every screen has one `h1`, ordered headings and the header, nav and main landmarks. | A, E | covered (`step7-essentials.spec.ts`) |
+| S7-02 | Every screen and dialog passes axe in both themes (full sweep). | A | covered (`accessibility.spec.ts`: every screen, the empty, no-match, not-found and error states, phone layouts and every dialog and menu) |
+| S7-03 | Every screen works at 320 px width and 200% text size. | E, M | covered (`step7-essentials.spec.ts`: 320 and 640 px, text at 200%, zoom never disabled) |
+| S7-04 | Tablet (768 px) layout: overlay menu, board columns scroll, drawer overlays. | E | covered (`step7-essentials.spec.ts`) |
+| S7-05 | Every screen shows its error state with "Try again" under `?failRate=1` (the switches exist since the shimmer change, see L-01). | E | covered (`step7-essentials.spec.ts`) |
+| S7-06 | The demo build sends a content security policy that blocks inline scripts other than the theme script's hash. | E | covered (`csp.test.mjs`, `step7-essentials.spec.ts`) |
+| S7-07 | Keyboard-only run through the golden path with shortcuts turned off. | E | covered (`step7-essentials.spec.ts`) |
+| S7-08 | `web-design-guidelines` review: every finding fixed or recorded. | M | covered (manual: `docs/reviews/2026-10-20-web-interface-guidelines.md`) |
+| S7-09 | Firefox and WebKit smoke run of the golden path. | E | covered (`golden-path.spec.ts` in Chromium, Firefox and WebKit) |
+| S7-10 | Visual review of every screen in light and dark on a real phone. | M | gap: emulated phone review done in both themes (390 px, every screen and the menu); a check on a real phone needs the owner |
+| S7-11 | Keyboard focus is never hidden under the sticky top bar. | E | covered (`step7-essentials.spec.ts`) |
+| S7-12 | Every control shows a visible focus ring when reached with the keyboard. | E | covered (`step7-essentials.spec.ts`) |
+| S7-13 | A screen that crashes shows a recovery message with Try again, not a blank page. | C | covered (`error-boundary.test.tsx`) |
+| S7-14 | Counts use the right singular or plural form ("1 more label", "2 more labels"). | U | covered (`i18n.test.ts`) |
+| S7-15 | `?seed=large` loads 5,000 tasks in memory only (never saved), and the list and board stay usable. | E | covered (`large-sample.test.ts`, `step7-essentials.spec.ts`) |
+| S7-16 | Search text typed just before switching view (or opening a task) is applied, not lost. Added during the step after the golden-path test found it. | E | covered (`step7-essentials.spec.ts`) |
 
 ### M1 step 8: Demo gate
 
@@ -307,7 +315,9 @@ Scenario lists for these are written in full before each milestone starts, from 
 
 ## 6. Gaps in finished steps
 
-None. The catch-up on 2026-10-19 closed all 16 gaps from steps 1 to 3 and corrected S0-05, which had been marked covered without a test. Writing the missing tests found three real bugs, each fixed in the same change:
+- S7-10: the visual review on a real phone, in light and dark, needs the owner. The emulated review (390 px, every screen and the menu, both themes) found nothing to fix.
+
+Steps 1 to 6 have none. The catch-up on 2026-10-19 closed all 16 gaps from steps 1 to 3 and corrected S0-05, which had been marked covered without a test. Writing the missing tests found three real bugs, each fixed in the same change:
 
 - S3-03: closing the phone menu with Escape left keyboard focus nowhere; it now returns to the menu button.
 - S3-13: a save in another tab silently wiped unsaved edits in project settings; edits are now kept and the conflict is reported.

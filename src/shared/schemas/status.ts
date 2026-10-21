@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/shared/zod";
 
 /** Per-project ordered statuses (docs/LLD-backend.md 3.2, 4.5). */
 

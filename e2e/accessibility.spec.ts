@@ -1,10 +1,22 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { bigProjectData, useDemoData } from "./fixtures";
+
 /** WCAG 2.1 AA checks with axe on the main screens, in both themes (LLD-frontend 9). */
 
-/** `ready` is text that appears once the screen's data has loaded. */
-const SCREENS = [
+/**
+ * `ready` is text that appears once the screen's data has loaded. `empty` swaps in one project
+ * with no tasks; `phone` uses a phone-sized screen.
+ */
+const SCREENS: {
+  id: string;
+  name: string;
+  path: string;
+  ready: string;
+  empty?: boolean;
+  phone?: boolean;
+}[] = [
   { id: "S1-19", name: "projects", path: "/", ready: "Malabar Bakes website" },
   {
     id: "S2-23",
@@ -32,6 +44,61 @@ const SCREENS = [
     ready: "Subtasks",
   },
   { id: "S1-19", name: "component gallery", path: "/#/dev/ui", ready: "Component gallery" },
+  // The full sweep of step 7: empty, not-found, no-match and error states, and phone layouts.
+  { id: "S7-02", name: "page not found", path: "/#/nowhere", ready: "Go to projects" },
+  { id: "S7-02", name: "project not found", path: "/#/projects/NOPE", ready: "Project not found" },
+  {
+    id: "S7-02",
+    name: "task not found",
+    path: "/#/projects/MBW/list?task=MBW-999",
+    ready: "Task not found",
+  },
+  {
+    id: "S7-02",
+    name: "empty project list",
+    path: "/#/projects/BIG/list",
+    ready: "No tasks yet",
+    empty: true,
+  },
+  {
+    id: "S7-02",
+    name: "empty project board",
+    path: "/#/projects/BIG/board",
+    ready: "No tasks",
+    empty: true,
+  },
+  {
+    id: "S7-02",
+    name: "no matching tasks",
+    path: "/#/projects/MBW/list?q=zzzz",
+    ready: "No tasks match",
+  },
+  {
+    id: "S7-02",
+    name: "projects that failed to load",
+    path: "/?failRate=1#/",
+    ready: "Something went wrong",
+  },
+  {
+    id: "S7-02",
+    name: "a project that failed to load",
+    path: "/?failRate=1#/projects/MBW/list",
+    ready: "Something went wrong",
+  },
+  {
+    id: "S7-02",
+    name: "phone board with the column switcher",
+    path: "/#/projects/MBW/board",
+    ready: "Update the Google Business profile",
+    phone: true,
+  },
+  {
+    id: "S7-02",
+    name: "phone list with the quick-add bar",
+    path: "/#/projects/MBW/list",
+    ready: "Design the home page",
+    phone: true,
+  },
 ];
 
 const THEMES = ["light", "dark"] as const;
@@ -41,10 +108,15 @@ for (const theme of THEMES) {
     test(`${screen.id} ${screen.name} has no WCAG 2.1 AA violations (${theme} theme)`, async ({
       page,
     }) => {
+      if (screen.empty) await useDemoData(page, bigProjectData(0));
+      if (screen.phone) await page.setViewportSize({ width: 375, height: 812 });
       await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
       await page.goto(screen.path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(page.getByText(screen.ready).first()).toBeVisible();
+      // Failed loads are retried twice before the error shows.
+      await expect(page.getByText(screen.ready).filter({ visible: true }).first()).toBeVisible({
+        timeout: 15_000,
+      });
 
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -130,6 +202,41 @@ const OPEN_STATES: {
         .getByRole("button", { name: /^Due date/ })
         .click();
     },
+  },
+  {
+    id: "S7-02",
+    name: "delete task confirmation",
+    path: "/#/projects/MBW/list?task=MBW-1",
+    open: (page) => page.getByRole("button", { name: "Delete task…" }).click(),
+  },
+  {
+    id: "S7-02",
+    name: "reset demo data confirmation",
+    path: "/#/settings",
+    open: (page) => page.getByRole("button", { name: "Reset demo data…" }).click(),
+  },
+  {
+    id: "S7-02",
+    name: "card Move menu",
+    path: "/#/projects/MBW/board",
+    open: (page) => page.getByRole("button", { name: "Move MBW-1", exact: true }).click(),
+  },
+  {
+    id: "S7-02",
+    name: "due date filter menu on the board",
+    path: "/#/projects/MBW/board",
+    open: (page) =>
+      page
+        .getByRole("search", { name: "Filter tasks" })
+        .getByRole("button", { name: /^Due date/ })
+        .click(),
+  },
+  {
+    id: "S7-02",
+    name: "new project dialog on a phone",
+    path: "/",
+    phone: true,
+    open: (page) => page.getByRole("button", { name: "New project" }).first().click(),
   },
   {
     id: "S4-24",

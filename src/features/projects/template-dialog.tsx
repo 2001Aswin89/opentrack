@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/text-field";
 import { cn } from "@/lib/cn";
-import { t } from "@/lib/i18n";
+import { t, tp } from "@/lib/i18n";
 import type { Project } from "@/shared/schemas/project";
 import { PROJECT_TEMPLATES, type ProjectTemplate } from "@/shared/templates";
 
@@ -96,7 +96,7 @@ function TemplateForm({
               <span className="text-sm font-medium text-fg">{t(option.name)}</span>
               <span className="text-sm text-fg-secondary">{t(option.description)}</span>
               <span className="text-xs text-fg-muted">
-                {t("templates.taskCount", { count: option.tasks.length })}
+                {tp("templates.taskCount", option.tasks.length)}
               </span>
             </span>
           </label>

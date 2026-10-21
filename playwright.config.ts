@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const isCI = Boolean(process.env.CI);
 const DEMO_PORT = 4173;
+const GOLDEN_PATH = /golden-path\.spec\.ts$/;
 
 /** End-to-end tests run against the static demo build, served like a plain static host. */
 export default defineConfig({
@@ -14,7 +15,12 @@ export default defineConfig({
     baseURL: `http://localhost:${DEMO_PORT}`,
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    // Other engines run the golden path only (S7-09); Chromium runs everything.
+    { name: "firefox", use: { ...devices["Desktop Firefox"] }, testMatch: GOLDEN_PATH },
+    { name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: GOLDEN_PATH },
+  ],
   webServer: {
     command: `npm run build:demo && node scripts/serve-static.mjs dist-demo ${DEMO_PORT}`,
     url: `http://localhost:${DEMO_PORT}`,

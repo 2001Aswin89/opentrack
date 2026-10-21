@@ -131,6 +131,7 @@ All methods return validated DTOs; `HttpRepository` parses responses with the zo
 - **Contains storage only; business rules come from `src/shared/domain` (R6)**, the same pure functions the server services call: numbering (`KEY-n`), default statuses, subtask depth <= 1, `completed_at` handling, text-version checks and conflict errors, fractional ordering (`ordering.ts`), soft delete, label uniqueness. A rule is never written twice.
 - **Structure (built in M1 step 2)**: `local-commands.ts` holds the logic as synchronous commands that validate everything before their first write, so a rejected command changes nothing; `local-repositories.ts` wraps them in the async interfaces (a thrown `AppError` becomes a rejected promise, like a failed HTTP call); `local-task-query.ts` holds filtering and sorting as pure functions mirroring the server's queries; `local-task-view.ts` derives the task key, labels and subtask counts. Sample data (`sample-data.ts`, user content rather than interface text, so not in the message catalog) is created by `seed.ts` through the same commands on a first visit, and written at once so a second tab or instance finds it instead of adding it again. Data from an older schema version is upgraded on load and also written at once, so ids created by the upgrade stay stable.
 - Dev affordances: `?latency=300` simulated delay, `?failRate=0.1` random failures, `?seed=large` generates 5,000 tasks for performance work, Settings > "Reset demo data".
+- **Built in M1 step 7**: `?seed=large` builds one project, BULK, with 5,000 tasks spread over the default statuses, directly as data (`large-sample.ts`; creating them one by one through the commands would be slow). It lives in memory only: the store gets no storage, so nothing is saved and the visitor's own demo data is untouched.
 - Cross-tab consistency: a `storage` event listener reloads the store from storage and invalidates every query when another tab changes the demo data.
 - **Conformance suite** (`client/conformance.test.ts`), introduced in **M2** when the second implementation exists: one table of scenarios run against both `LocalRepository` and `HttpRepository` (against a test server with Postgres). Divergence fails CI. In M1, the shared domain functions have their own unit tests. If drift persists anyway, evaluate PGlite (Postgres in WASM) to run the real service code in the browser.
 
@@ -314,6 +315,7 @@ All values (colours, fonts, sizes, radius, elevation, z-index, icons, motion, co
 - Single-key shortcuts can be turned off and never fire while typing (WCAG 2.1.4).
 - Zoom is never disabled; screens work at 320 px width and 200% text size.
 - axe automated checks in Playwright on: projects, list, board, drawer open, dialogs.
+- **Built in M1 step 7**: the page keeps `--scroll-clearance-top` (top bar) and, on phones, `--scroll-clearance-bottom` (quick-add bar) clear as `scroll-padding`, so focus scrolling never hides the focused control. `input:focus-within` shares the focus ring, because Chrome's date field moves focus to an inner calendar button that does not match `:focus-visible`. Form dialogs open in their first field. A board card opens on Enter even straight after a keyboard drop (only pointer clicks are treated as the end of a drag). axe now also covers the not-found, empty, no-match and error states, phone layouts and every confirmation and menu (S7-02).
 
 ---
 
@@ -349,6 +351,7 @@ All values (colours, fonts, sizes, radius, elevation, z-index, icons, motion, co
 - **Message mapping**: `toUserMessage(ApiError)` maps codes to friendly strings (e.g. `project_archived` -> "This project is archived. Unarchive it to make changes.").
 - **Version skew (R32)**: a `ChunkLoadError` or failed dynamic import after a deploy triggers one full page reload (guarded by a `sessionStorage` flag to avoid loops). API responses carry `X-App-Version`; a mismatch with the loaded bundle shows a non-blocking "New version available - reload" banner.
 - **Logging**: no client telemetry by default; a `window.onerror` hook only logs to the console in dev.
+- **Built in M1 step 7 (demo)**: the demo is one page, so instead of `error.tsx` files an `ErrorBoundary` around the screen shows "This page ran into a problem" with Try again (which resets the queries) and the error message under "Technical details"; going to another page clears it, without remounting screens otherwise. Every screen and panel that loads data shows the same `LoadError` row (message and Try again). The offline banner and the version-skew reload need a server and real deployments, so they move to M2 and M3.
 
 ---
 
@@ -359,6 +362,7 @@ All values (colours, fonts, sizes, radius, elevation, z-index, icons, motion, co
 - `next` redirect parameters validated as same-origin relative paths.
 - CSP-compatible: no inline scripts except the nonce-bearing theme bootstrap; no `eval`. A nonce-based CSP forces dynamic rendering, so the **static demo build** cannot use it: `build:demo` emits a hash-based CSP (`<meta http-equiv="Content-Security-Policy">` with the SHA-256 of the unchanging theme bootstrap script) instead (R14).
 - Clipboard/paste: pasted HTML is stripped to text in the description editor.
+- **Built in M1 step 7**: Next.js also writes inline scripts (its flight data), not only the theme bootstrap, so `scripts/add-demo-csp.mjs` hashes every inline script of each exported page after the build and puts the policy first in `<head>`. No `unsafe-inline` for scripts and no `unsafe-eval`; styles allow inline attributes (prerendered colour dots). zod normally probes for `eval`; `src/shared/zod.ts` turns that off (`jitless`) and lint makes every schema import `z` from there. Replace navigations use `location.replace` instead of `history.replaceState`, which Next.js patches and later rewrites with its own copy of the URL.
 
 ---
 

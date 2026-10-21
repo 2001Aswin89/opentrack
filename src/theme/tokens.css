@@ -61,6 +61,10 @@
   /* Focus ring (DESIGN.md 9) */
   --focus-width: 2px;
   --focus-offset: 2px;
+  /* Room kept clear when focus scrolls a control into view: under the top bar, above the phone
+     quick-add bar (DESIGN.md 9, WCAG 2.4.11) */
+  --scroll-clearance-top: calc(var(--size-topbar) + 8px);
+  --scroll-clearance-bottom: 5rem;
 
   /* Disabled controls */
   --opacity-disabled: 0.5;
@@ -139,7 +143,7 @@
   --ink-hover: #3f3f46;
 
   /* Semantic (DESIGN.md 3.4) */
-  --danger: #dc2626;
+  --danger: #c81e1e;
   --danger-fill: #dc2626;
   --danger-fill-fg: #ffffff;
   --danger-fill-hover: #b91c1c;

@@ -86,7 +86,8 @@ test("L-06 a saving button shimmers instead of spinning, and is marked busy", as
 
 test("L-07 with reduced motion the shimmer stands still", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(`/?latency=${SLOW}#/`);
+  // Longer than the others: the shimmer must still be there when its style is read.
+  await page.goto(`/?latency=${SLOW * 4}#/`);
   const shimmer = page.getByRole("main").locator(".skeleton-shimmer").first();
   await expect(shimmer).toBeVisible();
   expect(await shimmer.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");

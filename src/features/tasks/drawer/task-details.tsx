@@ -7,6 +7,7 @@ import { errorMessageKey } from "@/client/errors";
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { TextAreaField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
@@ -61,14 +62,16 @@ export function TaskDetails(props: DetailsProps) {
   if (task.isError) {
     return (
       <Frame {...props}>
-        <div className="flex flex-col gap-1">
-          <p className="text-lg font-semibold text-fg">{t("drawer.notFoundHeading")}</p>
-          <p className="text-sm text-fg-secondary">
-            {isAppError(task.error, "not_found")
-              ? t("drawer.notFoundBody", { key: props.taskKey })
-              : t(errorMessageKey(task.error))}
-          </p>
-        </div>
+        {isAppError(task.error, "not_found") ? (
+          <div className="flex flex-col gap-1">
+            <p className="text-lg font-semibold text-fg">{t("drawer.notFoundHeading")}</p>
+            <p className="text-sm text-fg-secondary">
+              {t("drawer.notFoundBody", { key: props.taskKey })}
+            </p>
+          </div>
+        ) : (
+          <LoadError error={task.error} onRetry={() => task.refetch()} />
+        )}
       </Frame>
     );
   }

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/shared/zod";
 
 import { PROJECT_KEY_PATTERN } from "../domain/project-key";
 import { PALETTE } from "../palette";

@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { errorMessageKey } from "@/client/errors";
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { Button } from "@/components/ui/button";
+import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { t } from "@/lib/i18n";
@@ -30,13 +31,20 @@ export function ProjectGate({
   }
   if (project.isError) {
     return (
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold text-fg">{t("project.notFoundHeading")}</h1>
-        <p className="text-sm text-fg-secondary">
-          {isAppError(project.error, "not_found")
-            ? t("project.notFoundBody", { key: projectKey })
-            : t("errors.generic")}
-        </p>
+      <div className="flex flex-col gap-2 px-4 py-6 sm:px-6 lg:px-8">
+        {isAppError(project.error, "not_found") ? (
+          <>
+            <h1 className="text-xl font-semibold text-fg">{t("project.notFoundHeading")}</h1>
+            <p className="text-sm text-fg-secondary">
+              {t("project.notFoundBody", { key: projectKey })}
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="text-xl font-semibold text-fg">{t("project.loadFailedHeading")}</h1>
+            <LoadError error={project.error} onRetry={() => project.refetch()} />
+          </>
+        )}
       </div>
     );
   }

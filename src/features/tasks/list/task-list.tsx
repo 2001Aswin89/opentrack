@@ -11,10 +11,10 @@ import {
 } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 
-import { errorMessageKey } from "@/client/errors";
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { IconButton } from "@/components/ui/tooltip";
 import { useCommand } from "@/lib/commands/commands";
@@ -113,14 +113,7 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
     );
   }
   if (board.isError) {
-    return (
-      <div role="alert" className="flex items-center gap-3 text-sm text-danger">
-        {t(errorMessageKey(board.error))}
-        <Button variant="secondary" size="compact" onClick={() => board.refetch()}>
-          {t("common.retry")}
-        </Button>
-      </div>
-    );
+    return <LoadError error={board.error} onRetry={() => board.refetch()} />;
   }
 
   const counts = new Map(board.data.columns.map((column) => [column.statusId, column.count]));
@@ -327,7 +320,7 @@ function StatusGroup({
             <Caret aria-hidden className="size-3.5 text-fg-muted" />
             <StatusIcon category={status.category} />
             <span>{status.name}</span>
-            <span className="text-xs font-normal text-fg-muted">
+            <span className="text-xs font-normal text-fg-muted tabular-nums">
               <span className="sr-only">, </span>
               {count}
             </span>
@@ -359,12 +352,7 @@ function StatusGroup({
           <ListSkeleton />
         </LoadingRegion>
       ) : tasks.isError ? (
-        <div role="alert" className="flex items-center gap-3 text-sm text-danger">
-          {t(errorMessageKey(tasks.error))}
-          <Button variant="secondary" size="compact" onClick={() => tasks.refetch()}>
-            {t("common.retry")}
-          </Button>
-        </div>
+        <LoadError error={tasks.error} onRetry={() => tasks.refetch()} />
       ) : (
         <div id={tableId} className="rounded-card border border-border bg-surface">
           <table className="w-full table-fixed border-collapse">

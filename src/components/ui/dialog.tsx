@@ -14,6 +14,19 @@ export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
+/** Form dialogs open in their first field, not on the close button that comes before it. */
+const FIRST_FIELD =
+  "input:not([type='hidden']):not(:disabled), textarea:not(:disabled), select:not(:disabled)";
+
+function focusFirstField(event: Event) {
+  const field = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
+    FIRST_FIELD,
+  );
+  if (!field) return;
+  event.preventDefault();
+  field.focus();
+}
+
 type DialogContentProps = {
   title: ReactNode;
   description?: ReactNode;
@@ -33,6 +46,7 @@ export function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-(--layer-dialog) bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
       <DialogPrimitive.Content
+        onOpenAutoFocus={focusFirstField}
         className={cn(
           "fixed top-1/2 left-1/2 z-(--layer-dialog) flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 overflow-y-auto overscroll-contain",
           "rounded-dialog border border-border bg-surface-raised p-6 text-fg shadow-3",

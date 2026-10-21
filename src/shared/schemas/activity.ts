@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/shared/zod";
 
 /**
  * Per-task history (docs/LLD-backend.md 4.7). Names are snapshotted into the payload so history

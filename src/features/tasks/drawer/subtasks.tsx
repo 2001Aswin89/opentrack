@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/toast";
 import { NavLink } from "@/lib/nav/context";
 import { listStateToSearch, type ListState } from "@/lib/nav/list-state";
 import type { ProjectView } from "@/lib/nav/routes";
-import { t } from "@/lib/i18n";
+import { t, tp } from "@/lib/i18n";
 import type { Task } from "@/shared/schemas/task";
 
 import { useCreateTask, useMoveTask, useSubtasks } from "../queries";
@@ -68,8 +68,8 @@ export function Subtasks({
           {t("subtasks.heading")}
         </h3>
         {list.length > 0 ? (
-          <span className="text-xs text-fg-muted">
-            {t("task.subtasks", { done: doneCount, total: list.length })}
+          <span className="text-xs text-fg-muted tabular-nums">
+            {tp("task.subtasks", list.length, { done: doneCount, total: list.length })}
           </span>
         ) : null}
       </div>

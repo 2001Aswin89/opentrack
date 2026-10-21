@@ -83,7 +83,7 @@ Primary buttons are ink, not accent: the interface stays calm and the accent kee
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--danger` | `#DC2626` | `#F87171` | Overdue dates, destructive actions, errors |
+| `--danger` | `#C81E1E` | `#F87171` | Overdue dates, destructive actions, errors |
 | `--danger-fill` | `#DC2626` | `#DC2626` | Destructive button background (text `#FFFFFF`) |
 | `--danger-fill-hover` | `#B91C1C` | `#B91C1C` | Destructive button hover |
 | `--warning` | `#B45309` | `#FBBF24` | Due within 2 days, warnings |
@@ -137,6 +137,7 @@ Checked with the WCAG 2.1 relative-luminance formula:
 - Button text on every button background, including hover states: 4.5:1 or higher. Each filled button has its own hover token; borrowing text colours for hover backgrounds failed contrast in the dark theme and was rejected.
 - Accent text and focus ring: 5.17 (light) and 7.36 (dark).
 - Label chips: 4.98 to 11.06. Category dots: 3.30 to 12.22 (requirement 3:1 for graphics).
+- Error text (`--danger`): 4.99 to 5.74 (light) and 5.54 to 7.19 (dark) on every surface. The first light value, `#DC2626`, was 4.39 on `--surface-muted` (the sidebar); the step 7 axe sweep found it and it was darkened.
 
 A unit test recomputes these ratios from the token file, so a colour change that breaks contrast fails CI (LLD-frontend section 14).
 
@@ -290,7 +291,7 @@ Built in `components/ui` as our own shadcn-style components on Radix primitives,
 | **Skeleton (shimmer)** | **Every loading state is a shimmer**: `--skeleton` blocks shaped like the final layout (board columns with cards, list rows, the project header, form fields) with a `--skeleton-highlight` sweep; it stands still under reduced motion. Never spinners or visible "Loading…" text; the busy region carries a hidden label for screen readers. |
 | **Empty state** | 20 px icon, one-line heading (`text-2xl` only on first-run screens, otherwise `text-lg`), one sentence explaining what goes here, primary action. First-run project list offers **"Create project"** and **"Start from a template"**. No custom illustrations. |
 | **Kbd** | Geist Mono `text-xs`, 4 px radius, `--surface-muted` background, `--border` outline. |
-| **Focus ring** | `outline: 2px solid var(--accent); outline-offset: 2px` via `:focus-visible` only; never removed without this replacement. Sticky headers never cover the focused element (`scroll-margin-top`). |
+| **Focus ring** | `outline: 2px solid var(--accent); outline-offset: 2px` via `:focus-visible` only; never removed without this replacement. Sticky bars never cover the focused element: the page keeps `--scroll-clearance-top` (and, on phones, `--scroll-clearance-bottom`) clear as `scroll-padding`. |
 
 ---
 

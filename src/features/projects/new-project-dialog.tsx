@@ -100,6 +100,7 @@ function NewProjectForm({
           label={t("projects.keyLabel")}
           name="projectKey"
           autoComplete="off"
+          autoCapitalize="characters"
           spellCheck={false}
           translate="no"
           value={key}

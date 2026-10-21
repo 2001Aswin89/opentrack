@@ -19,3 +19,23 @@ export function t(key: MessageKey, params?: MessageParams): string {
     name in params ? String(params[name]) : placeholder,
   );
 }
+
+/** Keys that have plural forms: "x.one" and "x.other" in the catalog give the base "x". */
+export type PluralKey = MessageKey extends infer K
+  ? K extends `${infer Base}.other`
+    ? Base
+    : never
+  : never;
+
+const plurals = new Intl.PluralRules("en");
+
+/**
+ * A counted message in the right form (LLD-frontend 11): "1 more label", "2 more labels".
+ * `count` chooses the form and is also available as {count}. Forms a language lacks fall back to
+ * "other".
+ */
+export function tp(key: PluralKey, count: number, params?: MessageParams): string {
+  const form = `${key}.${plurals.select(count)}`;
+  const chosen = (form in catalog ? form : `${key}.other`) as MessageKey;
+  return t(chosen, { count, ...params });
+}

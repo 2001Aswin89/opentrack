@@ -115,7 +115,8 @@ export function BoardCard({
         draggable={false}
         {...(disabled ? {} : listeners)}
         onClickCapture={(event: MouseEvent<HTMLAnchorElement>) => {
-          if (wasDragging()) event.preventDefault();
+          // Only a pointer click can be the end of a drag; Enter (detail 0) always opens.
+          if (event.detail > 0 && wasDragging()) event.preventDefault();
         }}
         className={cn(
           "block rounded-card outline-offset-2 [touch-action:manipulation]",

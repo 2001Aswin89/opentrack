@@ -35,7 +35,7 @@ export function testClock(start = new Date(2026, 9, 14, 12)) {
 export function setupLocal(
   options: {
     storage?: MemoryStorage;
-    seed?: "sample" | "none";
+    seed?: "sample" | "large" | "none";
     clock?: ReturnType<typeof testClock>;
   } = {},
 ) {

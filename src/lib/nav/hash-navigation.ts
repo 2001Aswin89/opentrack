@@ -48,7 +48,10 @@ export function useHashNavigation(): Navigation {
       navigate(to: Route, options?: NavigateOptions) {
         const target = hashHref(to, options?.search);
         if (options?.replace) {
-          window.history.replaceState(window.history.state, "", target);
+          // Not history.replaceState: Next.js patches it and later writes its own copy of the URL
+          // back, which could undo a navigation made in between (a click straight after typing).
+          window.location.replace(target);
+          // The real event comes a moment later; this one updates the screen at once.
           window.dispatchEvent(new HashChangeEvent("hashchange"));
         } else {
           window.location.hash = target;

@@ -3,9 +3,9 @@
 import { ArchiveIcon, FolderSimpleIcon, PlusIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 
-import { errorMessageKey } from "@/client/errors";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { NavLink, useNavigation } from "@/lib/nav/context";
@@ -91,12 +91,7 @@ export function ProjectsIndexScreen() {
             <ProjectRowSkeleton />
           </LoadingRegion>
         ) : projects.isError ? (
-          <div role="alert" className="flex items-center gap-3 text-sm text-danger">
-            {t(errorMessageKey(projects.error))}
-            <Button variant="secondary" size="compact" onClick={() => projects.refetch()}>
-              {t("common.retry")}
-            </Button>
-          </div>
+          <LoadError error={projects.error} onRetry={() => projects.refetch()} />
         ) : projects.data.data.length === 0 ? (
           archived ? (
             <EmptyState
@@ -133,7 +128,7 @@ export function ProjectsIndexScreen() {
                   />
                   <span className="min-w-0 grow basis-40 truncate text-fg">{project.name}</span>
                   {project.taskCount !== undefined ? (
-                    <span className="text-xs text-fg-muted">
+                    <span className="text-xs text-fg-muted tabular-nums">
                       {t("projects.counts", {
                         open: project.openTaskCount ?? 0,
                         total: project.taskCount,
