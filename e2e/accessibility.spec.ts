@@ -239,6 +239,27 @@ const OPEN_STATES: {
     open: (page) => page.getByRole("button", { name: "New project" }).first().click(),
   },
   {
+    id: "S7-02",
+    name: "keyboard shortcuts list",
+    path: "./#/projects/MBW/list",
+    open: async (page) => {
+      await page.locator('[data-task-link="MBW-8"]').focus();
+      await page.keyboard.press("?");
+    },
+  },
+  {
+    id: "S7-02",
+    name: "leave without saving question",
+    path: "./#/projects/MBW/settings",
+    open: async (page) => {
+      await page.getByLabel("Project name").fill("Malabar Bakes shop");
+      await page
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name: "All projects" })
+        .click();
+    },
+  },
+  {
     id: "S4-24",
     name: "label picker in the drawer",
     path: "./#/projects/MBW/list?task=MBW-1",

@@ -33,6 +33,8 @@ type DialogContentProps = {
   children?: ReactNode;
   footer?: ReactNode;
   className?: string;
+  /** Where focus goes on close, when not back to the element that opened the dialog. */
+  onCloseAutoFocus?: (event: Event) => void;
 };
 
 export function DialogContent({
@@ -41,12 +43,14 @@ export function DialogContent({
   children,
   footer,
   className,
+  onCloseAutoFocus,
 }: DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-(--layer-dialog) bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
       <DialogPrimitive.Content
         onOpenAutoFocus={focusFirstField}
+        onCloseAutoFocus={onCloseAutoFocus}
         className={cn(
           "fixed top-1/2 left-1/2 z-(--layer-dialog) flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 overflow-y-auto overscroll-contain",
           "rounded-dialog border border-border bg-surface-raised p-6 text-fg shadow-3",

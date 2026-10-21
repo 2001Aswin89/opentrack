@@ -9,6 +9,7 @@ import { ColorPicker } from "@/components/ui/color-picker";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TextAreaField, TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
+import { useLeaveGuard } from "@/features/shell/leave-guard";
 import { useNavigation } from "@/lib/nav/context";
 import { t } from "@/lib/i18n";
 import { useDraft } from "@/lib/use-draft";
@@ -47,6 +48,7 @@ function DetailsForm({ project }: { project: ProjectWithStatuses }) {
     project.version,
   );
   const { name, color, description } = draft.values;
+  useLeaveGuard(draft.dirty);
   const [errors, setErrors] = useState<{ name?: string; form?: string; conflict?: boolean }>({});
   const readOnly = project.archivedAt !== null;
 

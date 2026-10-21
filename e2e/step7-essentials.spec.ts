@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { bigProjectData, useDemoData } from "./fixtures";
+import { afterPickUp, bigProjectData, useDemoData } from "./fixtures";
 
 /** M1 step 7: the essentials pass (docs/TEST-PLAN.md, S7-01 to S7-15). */
 
@@ -284,6 +284,7 @@ test("S7-07 keyboard only: the golden path with shortcuts turned off", async ({ 
   await tabTo(page, card);
   await page.keyboard.press("Space");
   await expect(page.getByText(/^Picked up KR-1 in Backlog/)).toBeAttached();
+  await afterPickUp(page);
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText(/^KR-1 is over To do/)).toBeAttached();
   await page.keyboard.press("Space");
@@ -442,6 +443,7 @@ test("S7-15 ?seed=large: 5,000 tasks in memory only; the list and board stay usa
   await card.focus();
   await page.keyboard.press("Space");
   await expect(page.getByText(/^Picked up BULK-1 in Backlog/)).toBeAttached();
+  await afterPickUp(page);
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText(/^BULK-1 is over To do/)).toBeAttached();
   await page.keyboard.press("Space");

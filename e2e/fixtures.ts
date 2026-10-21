@@ -80,3 +80,11 @@ export async function useDemoData(page: Page, data: unknown) {
     [STORAGE_KEY, JSON.stringify(data)] as const,
   );
 }
+
+/**
+ * After a keyboard pick-up on the board, dnd-kit starts listening for the arrow keys on the next
+ * timer tick. People never press that fast; tests wait one tick so the next key is not lost.
+ */
+export async function afterPickUp(page: Page) {
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+}

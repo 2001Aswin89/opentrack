@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { bigProjectData, useDemoData } from "./fixtures";
+import { afterPickUp, bigProjectData, useDemoData } from "./fixtures";
 
 /** M1 step 6: the board and drag-and-drop (docs/TEST-PLAN.md, S6-01 to S6-25). */
 
@@ -111,6 +111,7 @@ test("S6-05 S6-24 move with the keyboard only; moves are announced; Escape cance
   await card(page, "MBW-9").focus();
   await page.keyboard.press("Space");
   await expect(page.getByText(/^Picked up MBW-9 in Backlog, position 2 of 2\.$/)).toBeAttached();
+  await afterPickUp(page);
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText(/^MBW-9 is over To do/)).toBeAttached();
   await page.keyboard.press("Space");
@@ -120,6 +121,7 @@ test("S6-05 S6-24 move with the keyboard only; moves are announced; Escape cance
   await card(page, "MBW-8").focus();
   await page.keyboard.press("Space");
   await expect(page.getByText(/^Picked up MBW-8/)).toBeAttached();
+  await afterPickUp(page);
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText(/^MBW-8 is over To do/)).toBeAttached();
   await page.keyboard.press("Escape");
@@ -191,6 +193,7 @@ test("S6-16 the board passes axe while a card is picked up", async ({ page }) =>
     await card(page, "MBW-9").focus();
     await page.keyboard.press("Space");
     await expect(page.getByText(/^Picked up MBW-9/)).toBeAttached();
+    await afterPickUp(page);
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
@@ -300,6 +303,8 @@ test("S6-23 with reduced motion, cards move without animation", async ({ page })
     await openBoard(page);
     await card(page, "MBW-5").focus();
     await page.keyboard.press("Space");
+    await expect(page.getByText(/^Picked up MBW-5/)).toBeAttached();
+    await afterPickUp(page);
     await page.keyboard.press("ArrowDown");
     const transition = await column(page, "To do")
       .locator("li")

@@ -14,9 +14,9 @@ import { createQueryClient } from "@/client/query";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppShell } from "@/features/shell/app-shell";
+import { LeaveGuardProvider } from "@/features/shell/leave-guard";
 import { CommandsProvider } from "@/lib/commands/commands";
 import { ToastProvider } from "@/components/ui/toast";
-import { NavigationProvider } from "@/lib/nav/context";
 import { useHashNavigation } from "@/lib/nav/hash-navigation";
 import { routeToPath } from "@/lib/nav/routes";
 import { t } from "@/lib/i18n";
@@ -83,7 +83,7 @@ export function DemoApp() {
       <RepositoryProvider value={simulated}>
         <DemoControlsProvider value={demoControls}>
           <QueryClientProvider client={queryClient}>
-            <NavigationProvider value={navigation}>
+            <LeaveGuardProvider navigation={navigation}>
               <ToastProvider>
                 <TooltipProvider>
                   <CommandsProvider>
@@ -98,7 +98,7 @@ export function DemoApp() {
                   </CommandsProvider>
                 </TooltipProvider>
               </ToastProvider>
-            </NavigationProvider>
+            </LeaveGuardProvider>
           </QueryClientProvider>
         </DemoControlsProvider>
       </RepositoryProvider>

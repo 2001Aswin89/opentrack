@@ -45,6 +45,7 @@ import { useToday } from "@/lib/use-today";
 import type { Status } from "@/shared/schemas/status";
 import type { Task, TaskFilter } from "@/shared/schemas/task";
 
+import { useTaskFocusKeys } from "../keyboard-nav";
 import { QuickAdd } from "../list/quick-add";
 import { LIST_PAGE_SIZE, useBoard } from "../queries";
 import { StatusIcon } from "../status-icon";
@@ -137,6 +138,13 @@ export function TaskBoard({ project, view, state }: BoardProps) {
   const [session] = useState(() => createDragSession());
   const [adding, setAdding] = useState<{ statusId: string; request: number } | null>(null);
   const [phoneColumn, setPhoneColumn] = useState<string | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  // While a card is picked up, the arrow keys move it (dnd-kit), not the focus. The session knows
+  // at once; state would only after the next render.
+  const onTaskKeys = useTaskFocusKeys(boardRef, {
+    layout: "board",
+    paused: () => session.preview() !== null,
+  });
 
   const sensors = useSensors(
     // Mouse, not Pointer: touch also fires pointer events, which would start a drag before the
@@ -382,9 +390,11 @@ export function TaskBoard({ project, view, state }: BoardProps) {
         }}
       >
         <div
+          ref={boardRef}
           role="region"
           aria-label={t("project.viewBoard")}
           tabIndex={0}
+          onKeyDown={onTaskKeys}
           className="relative -mx-4 flex items-start gap-3 overflow-x-auto overscroll-x-contain px-4 pb-3 [touch-action:pan-x_pan-y] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
         >
           {columns.map((status) => (
@@ -591,7 +601,7 @@ function BoardColumn({
         />
       ) : null}
       <SortableContext items={cardIds} strategy={verticalListSortingStrategy}>
-        <ul className="flex min-h-16 flex-col gap-2">
+        <ul data-task-column={status.id} className="flex min-h-16 flex-col gap-2">
           {cards.map((task) => (
             <BoardCard
               key={task.id}

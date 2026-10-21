@@ -32,6 +32,7 @@ import { useToday } from "@/lib/use-today";
 import type { Status } from "@/shared/schemas/status";
 import type { TaskFilter, TaskSort } from "@/shared/schemas/task";
 
+import { useTaskFocusKeys } from "../keyboard-nav";
 import { useBoard, useStatusTasks } from "../queries";
 import { StatusIcon } from "../status-icon";
 import { ListSkeleton } from "../task-skeletons";
@@ -104,6 +105,8 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
     },
     !readOnly && firstStatus !== undefined,
   );
+  const listRef = useRef<HTMLDivElement>(null);
+  const onTaskKeys = useTaskFocusKeys(listRef, { layout: "list" });
 
   if (board.isPending) {
     return (
@@ -185,7 +188,11 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
   };
 
   return (
-    <div className="@container flex flex-col gap-6 pb-20 md:pb-0">
+    <div
+      ref={listRef}
+      onKeyDown={onTaskKeys}
+      className="@container flex flex-col gap-6 pb-20 md:pb-0"
+    >
       {state.sort !== DEFAULT_SORT ? (
         <div className="flex flex-wrap items-center gap-2 text-sm text-fg-secondary">
           <span>

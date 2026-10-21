@@ -38,5 +38,5 @@ Date: 2026-10-20. Checked `src/components`, `src/features`, `src/app/globals.css
 
 | Finding | Where it will be handled |
 |---|---|
-| Each list row has 8 tab stops (Chrome's date field alone takes 4), so crossing a long list by Tab is slow. A grid with arrow-key movement between cells would make it one stop per row. | M1.5 (PLAN.md), with `j`/`k` between rows. |
-| Leaving project settings with unsaved edits does not warn; the task drawer already does (text autosave). | M1.5 (PLAN.md), as an in-app "leave anyway?" prompt. |
+| Each list row has 8 tab stops (Chrome's date field alone takes 4), so crossing a long list by Tab is slow. A grid with arrow-key movement between cells would make it one stop per row. | **Answered in M1.5 step 1** (TEST-PLAN S9-04 to S9-06): Down and Up (and `j`, `k`) jump between tasks, on the board Left and Right between columns. Tab order is unchanged, so every inline control stays reachable; a full grid stays open if testers ask for it. |
+| Leaving project settings with unsaved edits does not warn; the task drawer already does (text autosave). | **Answered in M1.5 step 1** (TEST-PLAN S9-07): in-app links and closing the tab ask first. The browser's Back button is not intercepted (a static site cannot stop it cleanly); recorded. |

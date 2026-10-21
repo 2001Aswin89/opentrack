@@ -18,16 +18,36 @@ import { shortcutsPreference } from "./shortcuts-preference";
  * registered it. Screens stay unaware of keys and buttons; the shell stays unaware of screens.
  */
 
-export const COMMANDS = ["new-task", "focus-search", "change-status"] as const;
+export const COMMANDS = [
+  "new-task",
+  "focus-search",
+  "change-status",
+  "next-task",
+  "previous-task",
+  "show-shortcuts",
+] as const;
 export type CommandName = (typeof COMMANDS)[number];
 
-/** Core shortcuts in M1 (LLD-frontend 4.1); Enter and Escape are handled by each control. */
+/**
+ * Single-key shortcuts (LLD-frontend 4.1): the M1 core keys, plus `j`, `k` and `?` from M1.5.
+ * Enter, Escape and the arrow keys are handled by each control and work with shortcuts off.
+ */
 export const KEY_BINDINGS: Readonly<Record<string, CommandName>> = {
   c: "new-task",
   "/": "focus-search",
   // In the task drawer (LLD-frontend 6.2): open the status menu.
   s: "change-status",
+  j: "next-task",
+  k: "previous-task",
+  "?": "show-shortcuts",
 };
+
+/** The key bound to a command, for showing it (the shortcuts list). */
+export function keyFor(name: CommandName): string {
+  const key = Object.keys(KEY_BINDINGS).find((candidate) => KEY_BINDINGS[candidate] === name);
+  if (!key) throw new Error(`No key is bound to ${name}`);
+  return key;
+}
 
 type Handler = () => void;
 

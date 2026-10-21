@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/tooltip";
+import { useCommandState } from "@/lib/commands/commands";
 import { useNavigation } from "@/lib/nav/context";
 import { t, type MessageKey } from "@/lib/i18n";
 import { isThemePreference, THEME_PREFERENCES, type ThemePreference } from "@/lib/theme/theme";
@@ -28,6 +29,7 @@ const THEME_LABELS: Record<ThemePreference, MessageKey> = {
 export function UserMenu() {
   const navigation = useNavigation();
   const { preference, setPreference } = useTheme();
+  const showShortcuts = useCommandState("show-shortcuts");
 
   return (
     <DropdownMenu>
@@ -51,6 +53,7 @@ export function UserMenu() {
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={showShortcuts.run}>{t("shortcuts.title")}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => navigation.navigate({ name: "settings" })}>
           {t("shell.settings")}
         </DropdownMenuItem>
