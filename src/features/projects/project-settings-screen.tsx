@@ -18,9 +18,10 @@ import type { PaletteColor } from "@/shared/palette";
 
 import { ArchivedNotice, ProjectGate } from "./project-gate";
 import { ProjectSettingsSkeleton } from "./project-skeletons";
+import { StatusesSection } from "./statuses-section";
 import { useSetProjectArchived, useUpdateProject } from "./queries";
 
-/** Name, colour, description and archiving (LLD-frontend 4.7). Statuses are edited in M2.5. */
+/** Name, colour, description, statuses and archiving (LLD-frontend 4.7). */
 export function ProjectSettingsScreen({ projectKey }: { projectKey: string }) {
   return (
     <div className="mx-auto flex w-full max-w-(--width-page) flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
@@ -30,6 +31,7 @@ export function ProjectSettingsScreen({ projectKey }: { projectKey: string }) {
             <h1 className="text-xl font-semibold text-fg">{t("projectSettings.title")}</h1>
             <ArchivedNotice project={project} />
             <DetailsForm key={project.id} project={project} />
+            <StatusesSection project={project} />
             {project.archivedAt === null ? <ArchiveSection project={project} /> : null}
           </>
         )}

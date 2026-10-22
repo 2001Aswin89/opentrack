@@ -61,8 +61,15 @@ export function activityLines(entry: Activity, ctx: Context): string[] {
       return [t("history.created")];
     case "task.deleted":
       return [t("history.deleted")];
-    case "task.moved":
-      return [t("history.moved", { from: payload.fromStatus.name, to: payload.toStatus.name })];
+    case "task.moved": {
+      const names = { from: payload.fromStatus.name, to: payload.toStatus.name };
+      return [
+        t(
+          payload.reason === "status_deleted" ? "history.movedStatusDeleted" : "history.moved",
+          names,
+        ),
+      ];
+    }
     case "task.updated":
       return Object.entries(payload.changes).flatMap(([field, change]) => {
         const line = changeLine(field, change.from, change.to, ctx);

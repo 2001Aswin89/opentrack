@@ -1,12 +1,13 @@
 "use client";
 
-import { TrashIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { TrashIcon } from "@phosphor-icons/react";
 import { useId, useRef, useState, type RefObject } from "react";
 
 import { errorMessageKey } from "@/client/errors";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { LoadError } from "@/components/ui/load-error";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -292,14 +293,5 @@ function ColorButton({
         <ColorPicker label={t("settings.labelColorLegend")} value={shown} onChange={setDraft} />
       </PopoverContent>
     </Popover>
-  );
-}
-
-function FieldError({ id, message }: { id: string; message: string }) {
-  return (
-    <p id={id} className="flex basis-full items-center gap-1.5 text-sm text-danger">
-      <WarningCircleIcon aria-hidden className="size-4 shrink-0" />
-      {message}
-    </p>
   );
 }

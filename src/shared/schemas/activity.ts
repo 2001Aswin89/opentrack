@@ -16,6 +16,8 @@ export const ActivityPayloadSchema = z.discriminatedUnion("type", [
     type: z.literal("task.moved"),
     fromStatus: StatusRefSchema,
     toStatus: StatusRefSchema,
+    /** Set when the task moved because its status was deleted (LLD-backend 4.5). */
+    reason: z.optional(z.literal("status_deleted")),
   }),
   z.object({ type: z.literal("task.deleted") }),
 ]);

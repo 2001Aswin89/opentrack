@@ -213,7 +213,7 @@ Top of each list group / column and global (`c`). Single-line title input with p
 
 ### 4.7 Project settings
 
-In M1 the four default statuses are fixed; the statuses editor and labels manager below are **M2.5** (required for v0.1). Statuses editor (list with drag handles, rename inline, category select, delete with "move tasks to" dialog), archive/unarchive, project colour/name/description, labels manager link.
+In M1 the four default statuses are fixed; the statuses editor and labels manager below are **M2.5** (required for v0.1). **Built ahead of M2 (M2.5 step 2)**: `statuses-section.tsx` in project settings. Rows drag by a handle (mouse, touch and keyboard, with spoken positions; `@/lib/drag` holds the thresholds shared with the board) and also have Move up and Move down in their menu; a move shows at once and the saved order replaces it. Names edit in place like labels; the category is a menu; Delete opens a dialog that counts the status's top-level tasks and asks where they go (subtasks move too). Repository: `statuses.update(id, { name?, category?, version })` and `statuses.remove(id, { moveTasksTo })`; history shows "Moved from A to B when A was deleted". Statuses editor (list with drag handles, rename inline, category select, delete with "move tasks to" dialog), archive/unarchive, project colour/name/description, labels manager link.
 
 ### 4.8 Workspace settings
 

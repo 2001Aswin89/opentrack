@@ -19,6 +19,8 @@ export function createRepositoriesFromCommands(commands: LocalCommands): Reposit
     statuses: {
       create: async (projectId, input) => commands.createStatus(projectId, input),
       reorder: async (id, input) => commands.reorderStatus(id, input),
+      update: async (id, input) => commands.updateStatus(id, input),
+      remove: async (id, input) => commands.deleteStatus(id, input),
     },
     tasks: {
       list: async (filter, options) => commands.listTasks(filter, options),

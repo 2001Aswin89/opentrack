@@ -11,7 +11,13 @@ import type {
   ProjectListItem,
   UpdateProjectInput,
 } from "@/shared/schemas/project";
-import type { CreateStatusInput, ReorderStatusInput, Status } from "@/shared/schemas/status";
+import type {
+  CreateStatusInput,
+  DeleteStatusInput,
+  ReorderStatusInput,
+  Status,
+  UpdateStatusInput,
+} from "@/shared/schemas/status";
 import type {
   Board,
   CreateTaskInput,
@@ -57,6 +63,13 @@ export interface StatusRepository {
   create(projectId: string, input: CreateStatusInput): Promise<Status>;
   /** Returns the project's statuses in their new order. */
   reorder(id: string, input: ReorderStatusInput): Promise<Status[]>;
+  /**
+   * Rename or change category; tasks in it follow a category change. Rejects with
+   * "status_name_taken" or "version_conflict".
+   */
+  update(id: string, input: UpdateStatusInput): Promise<Status>;
+  /** Moves its tasks to `moveTasksTo`, then deletes it. Rejects with "last_status" or "too_many_tasks". */
+  remove(id: string, input: DeleteStatusInput): Promise<void>;
 }
 
 export interface TaskRepository {

@@ -39,6 +39,11 @@ export function keyAfter(last: OrderKey | null): OrderKey {
   return generateKeyBetween(last, null);
 }
 
+/** Keys after the last one, in order, for appending several items to a column at once. */
+export function keysAfter(last: OrderKey | null, count: number): OrderKey[] {
+  return generateNKeysBetween(last, null, count);
+}
+
 /** Evenly spaced fresh keys, for creating or renormalising a whole column. */
 export function freshKeys(count: number): OrderKey[] {
   return generateNKeysBetween(null, null, count);

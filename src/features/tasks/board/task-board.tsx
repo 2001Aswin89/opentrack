@@ -37,6 +37,12 @@ import { useToast } from "@/components/ui/toast";
 import { IconButton } from "@/components/ui/tooltip";
 import { useCommand } from "@/lib/commands/commands";
 import { cn } from "@/lib/cn";
+import {
+  POINTER_DISTANCE_PX,
+  REDUCED_MOTION_QUERY,
+  TOUCH_DELAY_MS,
+  TOUCH_TOLERANCE_PX,
+} from "@/lib/drag";
 import { hasFilters, toTaskFilter, type ListState } from "@/lib/nav/list-state";
 import type { ProjectView } from "@/lib/nav/routes";
 import { t } from "@/lib/i18n";
@@ -66,12 +72,6 @@ import {
 } from "./dnd";
 
 const PHONE_QUERY = "(max-width: 767px)";
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-/** A press this long starts a drag on touch screens; shorter is a tap (LLD-frontend 6.1). */
-const TOUCH_DELAY_MS = 200;
-const TOUCH_TOLERANCE_PX = 8;
-/** The mouse must move this far before a drag starts, so a click stays a click. */
-const POINTER_DISTANCE_PX = 6;
 /** Where a card arrives when moved to another column with the keyboard (below the header). */
 const KEYBOARD_COLUMN_TOP_OFFSET_PX = 40;
 
