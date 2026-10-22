@@ -352,18 +352,18 @@ From LLD-frontend 4.3. Grouping by assignee waits for the members work (M2.5). S
 | S11-05 | "Columns" shows or hides key, status, priority, assignee, due date and updated; the title always shows; the choice is kept per project in this browser. | U, E | covered (`list-columns.test.ts`, `m15-list.spec.ts`) |
 | S11-06 | Counts by status or priority come from one request that follows the same filters as the list. | U | covered (`task-counts.test.ts`) |
 
-### M1.5 step 4: Quick-add shortcuts
+### M1.5 step 4: Quick-add shortcuts (done)
 
 From LLD-frontend 4.6: `parseQuickAdd` is a pure function; unknown tokens stay in the title. Scenarios written before building.
 
-| ID | Scenario | Level |
-|---|---|---|
-| S12-01 | `!urgent`, `!high`, `!medium`, `!low` and `!1` to `!4` set the priority. | U |
-| S12-02 | `^today`, `^tomorrow` and `^2026-11-03` set the due date; an impossible date stays in the title. | U |
-| S12-03 | `#name` adds an existing label, ignoring case; an unknown `#word` stays in the title. | U |
-| S12-04 | `@me` assigns the task to you. | U |
-| S12-05 | While typing, a line under the field shows what the shortcuts will do; the created task has them, and its title is the text without them. | E |
-| S12-06 | Text made only of shortcuts creates nothing and asks for a title. | U, E |
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S12-01 | `!urgent`, `!high`, `!medium`, `!low` and `!1` to `!4` set the priority. | U | covered (`quick-add.test.ts`) |
+| S12-02 | `^today`, `^tomorrow` and `^2026-11-03` set the due date; an impossible date stays in the title. | U | covered (`quick-add.test.ts`) |
+| S12-03 | `#name` adds an existing label, ignoring case; an unknown `#word` stays in the title. | U | covered (`quick-add.test.ts`) |
+| S12-04 | `@me` assigns the task to you. | U | covered (`quick-add.test.ts`) |
+| S12-05 | While typing, a line under the field shows what the shortcuts will do; the created task has them, and its title is the text without them. | E | covered (`m15-quick-add.spec.ts`) |
+| S12-06 | Text made only of shortcuts creates nothing and asks for a title. | U, E | covered (`quick-add.test.ts`, `m15-quick-add.spec.ts`) |
 
 ### M1.5 step 5: Markdown descriptions
 

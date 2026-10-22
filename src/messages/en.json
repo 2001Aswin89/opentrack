@@ -405,5 +405,19 @@
   "list.columns": "Columns",
   "list.columnsLabel": "Show columns",
   "quickAdd.addWithPriority": "Add a task with priority {priority}",
-  "quickAdd.addToList": "Add a task"
+  "quickAdd.addToList": "Add a task",
+  "quickAdd.previewPriority": "Priority {priority}",
+  "quickAdd.previewDue": "due {date}",
+  "quickAdd.previewLabels": "labels {labels}",
+  "quickAdd.previewMe": "assigned to you",
+  "quickAdd.titleNeeded": "Type a title as well.",
+  "shortcuts.groupQuickAdd": "While adding a task",
+  "shortcuts.tokenPriority": "Set the priority",
+  "shortcuts.tokenDue": "Set the due date",
+  "shortcuts.tokenLabel": "Add a label",
+  "shortcuts.tokenMe": "Assign it to you",
+  "keys.priorityToken": "!high",
+  "keys.dueToken": "^tomorrow",
+  "keys.labelToken": "#design",
+  "keys.meToken": "@me"
 }

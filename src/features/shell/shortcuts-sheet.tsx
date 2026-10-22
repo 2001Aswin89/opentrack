@@ -39,6 +39,15 @@ const GROUPS: { heading: MessageKey; shortcuts: Shortcut[] }[] = [
     ],
   },
   {
+    heading: "shortcuts.groupQuickAdd",
+    shortcuts: [
+      { keys: [{ name: "keys.priorityToken" }], label: "shortcuts.tokenPriority" },
+      { keys: [{ name: "keys.dueToken" }], label: "shortcuts.tokenDue" },
+      { keys: [{ name: "keys.labelToken" }], label: "shortcuts.tokenLabel" },
+      { keys: [{ name: "keys.meToken" }], label: "shortcuts.tokenMe" },
+    ],
+  },
+  {
     heading: "shortcuts.groupMove",
     shortcuts: [
       { keys: [{ name: "keys.space" }], label: "shortcuts.pickUp" },

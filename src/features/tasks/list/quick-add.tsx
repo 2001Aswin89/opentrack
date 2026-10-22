@@ -3,17 +3,25 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { errorMessageKey } from "@/client/errors";
+import { useMe } from "@/client/session";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
+import { formatCalendarDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { useToday } from "@/lib/use-today";
+import { parseQuickAdd, type QuickAddResult } from "@/shared/domain/quick-add";
+import type { Label } from "@/shared/schemas/label";
 import type { Priority } from "@/shared/schemas/task";
 
-import { useCreateTask } from "../queries";
+import { priorityName } from "../priority";
+import { useCreateTask, useLabels } from "../queries";
 
 /**
- * Title-only quick add (LLD-frontend 4.6): Enter creates the task and keeps the field ready for
- * the next one; Escape cancels. A second Enter while a create is still running is ignored, so
- * no duplicates are made. The field takes focus only when someone asked for it (`focusRequest`).
+ * Quick add (LLD-frontend 4.6): Enter creates the task and keeps the field ready for the next
+ * one; Escape cancels. Shortcuts in the text (`!high`, `^tomorrow`, `#design`, `@me`) set other
+ * fields, and a line under the field says what they will do (S12-05). A second Enter while a
+ * create is still running is ignored, so no duplicates are made. The field takes focus only when
+ * someone asked for it (`focusRequest`).
  */
 export function QuickAdd({
   projectId,
@@ -38,11 +46,18 @@ export function QuickAdd({
 }) {
   const create = useCreateTask();
   const { toast } = useToast();
+  const me = useMe();
+  const today = useToday();
+  const labels = useLabels().data ?? [];
   const [title, setTitle] = useState("");
+  const [titleNeeded, setTitleNeeded] = useState(false);
+  const parsed = parseQuickAdd(title, { today, labels });
+  const preview = describe(parsed, labels, today);
   const [announcement, setAnnouncement] = useState("");
   const busy = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const inputId = useId();
+  const noteId = useId();
 
   useEffect(() => {
     if (focusRequest) input.current?.focus();
@@ -50,11 +65,22 @@ export function QuickAdd({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const text = title.trim();
-    if (!text || busy.current) return;
+    if (!title.trim() || busy.current) return;
+    if (!parsed.title) {
+      setTitleNeeded(true);
+      return;
+    }
     busy.current = true;
     try {
-      const task = await create.mutateAsync({ projectId, statusId, priority, title: text });
+      const task = await create.mutateAsync({
+        projectId,
+        statusId,
+        title: parsed.title,
+        priority: parsed.priority ?? priority,
+        dueDate: parsed.dueDate,
+        labelIds: parsed.labelIds,
+        assigneeId: parsed.assignToMe ? me.id : undefined,
+      });
       setTitle("");
       setAnnouncement(t("quickAdd.added", { key: task.key }));
     } catch (error) {
@@ -79,7 +105,10 @@ export function QuickAdd({
         ref={input}
         id={inputId}
         value={title}
-        onChange={(event) => setTitle(event.target.value)}
+        onChange={(event) => {
+          setTitle(event.target.value);
+          setTitleNeeded(false);
+        }}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.preventDefault();
@@ -90,11 +119,37 @@ export function QuickAdd({
         placeholder={t("quickAdd.placeholder")}
         autoComplete="off"
         enterKeyHint="done"
-        className="h-(--size-control) w-full rounded-control border border-border-strong bg-surface px-2.5 text-sm text-fg placeholder:text-fg-muted"
+        aria-invalid={titleNeeded || undefined}
+        aria-describedby={titleNeeded || preview ? noteId : undefined}
+        className="h-(--size-control) w-full rounded-control border border-border-strong bg-surface px-2.5 text-sm text-fg placeholder:text-fg-muted aria-invalid:border-danger"
       />
+      {titleNeeded ? (
+        <p id={noteId} className="mt-1 text-xs text-danger">
+          {t("quickAdd.titleNeeded")}
+        </p>
+      ) : preview ? (
+        <p id={noteId} className="mt-1 text-xs text-fg-secondary">
+          {preview}
+        </p>
+      ) : null}
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>
     </form>
   );
+}
+
+/** What the shortcuts in the text will do, in words; empty when there are none. */
+function describe(parsed: QuickAddResult, labels: readonly Label[], today: string): string {
+  const parts: string[] = [];
+  if (parsed.priority !== undefined) {
+    parts.push(t("quickAdd.previewPriority", { priority: t(priorityName(parsed.priority)) }));
+  }
+  if (parsed.dueDate) {
+    parts.push(t("quickAdd.previewDue", { date: formatCalendarDate(parsed.dueDate, today) }));
+  }
+  const names = labels.filter((label) => parsed.labelIds.includes(label.id)).map((l) => l.name);
+  if (names.length > 0) parts.push(t("quickAdd.previewLabels", { labels: names.join(", ") }));
+  if (parsed.assignToMe) parts.push(t("quickAdd.previewMe"));
+  return parts.join(" · ");
 }
