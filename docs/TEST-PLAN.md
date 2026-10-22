@@ -339,18 +339,18 @@ From LLD-frontend 4.1. Task search across all projects needs a server, so outsid
 | S10-05 | A task key such as MBW-3 opens that task from anywhere; inside a project, words find its tasks by title and description. | E | covered (`palette-match.test.ts`, `m15-palette.spec.ts`) |
 | S10-06 | When nothing matches, it says so; Ctrl+K works with single-key shortcuts turned off. | E | covered (`m15-palette.spec.ts`) |
 
-### M1.5 step 3: List grouping and columns
+### M1.5 step 3: List grouping and columns (done)
 
 From LLD-frontend 4.3. Grouping by assignee waits for the members work (M2.5). Scenarios written before building.
 
-| ID | Scenario | Level |
-|---|---|---|
-| S11-01 | "Group by" offers status (the default), priority and none; the choice is in the address, so it survives a refresh and a shared link. | E |
-| S11-02 | Grouped by priority, groups run from Urgent to No priority with counts that follow the filters and search; empty groups say so; groups collapse. | E |
-| S11-03 | Not grouped, one list holds every matching task, with its count and more loaded on scroll. | E |
-| S11-04 | Quick add in a priority group creates the task with that priority (in the first status); not grouped, in the first status. | E |
-| S11-05 | "Columns" shows or hides key, status, priority, assignee, due date and updated; the title always shows; the choice is kept per project in this browser. | U, E |
-| S11-06 | Counts by status or priority come from one request that follows the same filters as the list. | U |
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S11-01 | "Group by" offers status (the default), priority and none; the choice is in the address, so it survives a refresh and a shared link. | E | covered (`list-state.test.ts`, `m15-list.spec.ts`) |
+| S11-02 | Grouped by priority, groups run from Urgent to No priority with counts that follow the filters and search; empty groups say so; groups collapse. | E | covered (`m15-list.spec.ts`) |
+| S11-03 | Not grouped, one list holds every matching task, with its count and more loaded on scroll. | E | covered (`m15-list.spec.ts`) |
+| S11-04 | Quick add in a priority group creates the task with that priority (in the first status); not grouped, in the first status. | E | covered (`m15-list.spec.ts`) |
+| S11-05 | "Columns" shows or hides key, status, priority, assignee, due date and updated; the title always shows; the choice is kept per project in this browser. | U, E | covered (`list-columns.test.ts`, `m15-list.spec.ts`) |
+| S11-06 | Counts by status or priority come from one request that follows the same filters as the list. | U | covered (`task-counts.test.ts`) |
 
 ### M1.5 step 4: Quick-add shortcuts
 

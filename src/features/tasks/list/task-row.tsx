@@ -16,7 +16,11 @@ import { DueDate } from "../due-date";
 import { AssigneeField, DueDateField, PriorityField, StatusField } from "../fields";
 import { useTaskEdit } from "../use-task-edit";
 
+import type { ListColumn } from "./list-columns";
+
 const MAX_ROW_LABELS = 3;
+
+const NO_HIDDEN_COLUMNS: ReadonlySet<ListColumn> = new Set();
 
 /**
  * One task in the list (DESIGN.md 9 "List row"; LLD-frontend 4.3). The title is a real link to the
@@ -29,6 +33,7 @@ export function TaskRow({
   today,
   now,
   readOnly,
+  hidden = NO_HIDDEN_COLUMNS,
 }: {
   task: Task;
   project: ProjectWithStatuses;
@@ -36,6 +41,8 @@ export function TaskRow({
   today: string;
   now: Date;
   readOnly: boolean;
+  /** Columns turned off in "Columns" (S11-05); the title always shows. */
+  hidden?: ReadonlySet<ListColumn>;
 }) {
   const edit = useTaskEdit(task);
   const status = project.statuses.find((s) => s.id === edit.statusId);
@@ -44,6 +51,7 @@ export function TaskRow({
   const shownLabels = task.labels.slice(0, MAX_ROW_LABELS);
   const hiddenLabels = task.labels.length - shownLabels.length;
   const of = (field: string) => t("task.fieldOf", { field, key: task.key });
+  const show = (column: ListColumn) => !hidden.has(column);
 
   return (
     <tr
@@ -52,9 +60,11 @@ export function TaskRow({
         selected && "bg-accent-subtle hover:bg-accent-subtle",
       )}
     >
-      <td className="hidden w-20 px-3 py-1.5 align-middle font-mono text-xs text-fg-muted @2xl:table-cell">
-        <span translate="no">{task.key}</span>
-      </td>
+      {show("key") ? (
+        <td className="hidden w-20 px-3 py-1.5 align-middle font-mono text-xs text-fg-muted @2xl:table-cell">
+          <span translate="no">{task.key}</span>
+        </td>
+      ) : null}
       <td className="min-w-0 px-3 py-1.5 align-middle">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="font-mono text-xs text-fg-muted @2xl:hidden" translate="no">
@@ -96,64 +106,74 @@ export function TaskRow({
           ) : null}
         </div>
       </td>
-      <td className="hidden w-32 px-1.5 py-1.5 align-middle @2xl:table-cell">
-        <StatusField
-          label={of(t("task.status"))}
-          statuses={project.statuses}
-          value={edit.statusId}
-          disabled={readOnly}
-          onChange={(statusId) => edit.change({ statusId })}
-        />
-      </td>
-      <td className="w-12 px-1.5 py-1.5 align-middle @2xl:w-32">
-        <span className="@2xl:hidden">
-          <PriorityField
-            iconOnly
-            label={of(t("task.priorityLabel"))}
-            value={edit.priority}
+      {show("status") ? (
+        <td className="hidden w-32 px-1.5 py-1.5 align-middle @2xl:table-cell">
+          <StatusField
+            label={of(t("task.status"))}
+            statuses={project.statuses}
+            value={edit.statusId}
             disabled={readOnly}
-            onChange={(priority) => edit.change({ priority })}
+            onChange={(statusId) => edit.change({ statusId })}
           />
-        </span>
-        <span className="hidden @2xl:inline">
-          <PriorityField
-            label={of(t("task.priorityLabel"))}
-            value={edit.priority}
+        </td>
+      ) : null}
+      {show("priority") ? (
+        <td className="w-12 px-1.5 py-1.5 align-middle @2xl:w-32">
+          <span className="@2xl:hidden">
+            <PriorityField
+              iconOnly
+              label={of(t("task.priorityLabel"))}
+              value={edit.priority}
+              disabled={readOnly}
+              onChange={(priority) => edit.change({ priority })}
+            />
+          </span>
+          <span className="hidden @2xl:inline">
+            <PriorityField
+              label={of(t("task.priorityLabel"))}
+              value={edit.priority}
+              disabled={readOnly}
+              onChange={(priority) => edit.change({ priority })}
+            />
+          </span>
+        </td>
+      ) : null}
+      {show("assignee") ? (
+        <td className="hidden w-32 px-1.5 py-1.5 align-middle @4xl:table-cell">
+          <AssigneeField
+            label={of(t("task.assignee"))}
+            value={edit.assigneeId}
             disabled={readOnly}
-            onChange={(priority) => edit.change({ priority })}
+            onChange={(assigneeId) => edit.change({ assigneeId })}
           />
-        </span>
-      </td>
-      <td className="hidden w-32 px-1.5 py-1.5 align-middle @4xl:table-cell">
-        <AssigneeField
-          label={of(t("task.assignee"))}
-          value={edit.assigneeId}
-          disabled={readOnly}
-          onChange={(assigneeId) => edit.change({ assigneeId })}
-        />
-      </td>
-      <td className="w-20 px-1.5 py-1.5 align-middle @2xl:w-44">
-        {/* Narrow lists show the date as text; it is edited in the drawer there. */}
-        <span className="@2xl:hidden">
-          {edit.dueDate ? <DueDate date={edit.dueDate} today={today} done={done} /> : null}
-        </span>
-        <span className="hidden @2xl:inline">
-          <DueDateField
-            label={of(t("task.dueDate"))}
-            value={edit.dueDate}
-            overdue={!done && edit.dueDate !== null && edit.dueDate < today}
-            disabled={readOnly}
-            onChange={(dueDate) => edit.change({ dueDate })}
-          />
-        </span>
-      </td>
-      <td className="hidden w-24 px-3 py-1.5 align-middle text-xs text-fg-muted @4xl:table-cell">
-        <Tooltip content={formatDateTime(task.updatedAt)}>
-          <time dateTime={task.updatedAt} tabIndex={-1}>
-            {formatRelativeTime(task.updatedAt, now)}
-          </time>
-        </Tooltip>
-      </td>
+        </td>
+      ) : null}
+      {show("due") ? (
+        <td className="w-20 px-1.5 py-1.5 align-middle @2xl:w-44">
+          {/* Narrow lists show the date as text; it is edited in the drawer there. */}
+          <span className="@2xl:hidden">
+            {edit.dueDate ? <DueDate date={edit.dueDate} today={today} done={done} /> : null}
+          </span>
+          <span className="hidden @2xl:inline">
+            <DueDateField
+              label={of(t("task.dueDate"))}
+              value={edit.dueDate}
+              overdue={!done && edit.dueDate !== null && edit.dueDate < today}
+              disabled={readOnly}
+              onChange={(dueDate) => edit.change({ dueDate })}
+            />
+          </span>
+        </td>
+      ) : null}
+      {show("updated") ? (
+        <td className="hidden w-24 px-3 py-1.5 align-middle text-xs text-fg-muted @4xl:table-cell">
+          <Tooltip content={formatDateTime(task.updatedAt)}>
+            <time dateTime={task.updatedAt} tabIndex={-1}>
+              {formatRelativeTime(task.updatedAt, now)}
+            </time>
+          </Tooltip>
+        </td>
+      ) : null}
     </tr>
   );
 }

@@ -101,6 +101,8 @@ export type DueFilter = (typeof DUE_FILTERS)[number];
 export const TaskFilterSchema = z.object({
   projectId: z.uuid(),
   statusId: z.uuid().optional(),
+  /** Any of these statuses: the list's status filter when it is not grouped by status. */
+  statusIds: z.array(z.uuid()).optional(),
   priority: z.array(PrioritySchema).optional(),
   labelId: z.array(z.uuid()).optional(),
   /** A user id, "me" or "none". */
@@ -116,6 +118,12 @@ export const TaskFilterSchema = z.object({
 });
 
 export type TaskFilter = z.infer<typeof TaskFilterSchema>;
+
+/** What tasks can be counted by: the list's groups (LLD-frontend 4.3). */
+export const TASK_COUNT_GROUPS = ["status", "priority"] as const;
+export type TaskCountGroup = (typeof TASK_COUNT_GROUPS)[number];
+/** Matching tasks per status id, or per priority ("0" to "4"); groups with none are left out. */
+export type TaskCounts = Record<string, number>;
 
 export type BoardColumn = {
   statusId: string;
