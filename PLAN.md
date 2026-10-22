@@ -100,6 +100,7 @@ Estimates assume **one developer working full-time: about 11-15 weeks to v0.1**.
 - **Step 2 done (2026-10-22): command palette.** Ctrl+K or Cmd+K, or the top bar's search button: go to any project, view or settings page, run New task, New project, a theme or the shortcuts list, and open a task by its key (or, inside a project, by words). All 6 scenarios covered.
 - **Step 3 done (2026-10-22): list grouping and columns.** Group the list by status, priority or not at all (kept in the address), and show or hide list columns per project. Counts by priority come from one request (a new `counts` call in the repository contract, added to LLD-backend for M2). Grouping by assignee waits for members. All 6 scenarios covered.
 - **Step 4 done (2026-10-22): quick-add shortcuts.** `!high`, `^tomorrow`, `#design` and `@me` in a new task's title set its priority, due date, labels and assignee, with a preview under the field. All 6 scenarios covered.
+- **Step 5 done (2026-10-22): Markdown descriptions** (required for v0.1, frontend only). Write and Preview tabs in the task details; headings, emphasis, lists, task lists, tables, quotes, code and links; HTML shows as text and never runs; links open in a new tab; images show as links. All 4 scenarios covered.
 
 **M2: Real backend and persistence (3-4 weeks)**
 - Auth spike and ADR **before** the schema is frozen (user-id type, hashing, email normalisation, session lookup).

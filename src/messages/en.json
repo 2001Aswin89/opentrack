@@ -419,5 +419,12 @@
   "keys.priorityToken": "!high",
   "keys.dueToken": "^tomorrow",
   "keys.labelToken": "#design",
-  "keys.meToken": "@me"
+  "keys.meToken": "@me",
+  "markdown.modeLabel": "Edit or preview",
+  "markdown.write": "Write",
+  "markdown.preview": "Preview",
+  "markdown.empty": "Nothing to preview",
+  "markdown.hint": "Markdown works: **bold**, - lists, - [ ] to-dos, [links](https://…).",
+  "markdown.done": "Done:",
+  "markdown.notDone": "Not done:"
 }
