@@ -64,7 +64,7 @@ export function DescriptionField({
               value={option}
               className={cn(
                 "h-(--size-control-compact) rounded-chip px-2 text-xs font-medium text-fg-secondary",
-                "hover:text-fg data-[state=active]:bg-surface-muted data-[state=active]:text-fg",
+                "transition-feedback hover:text-fg data-[state=active]:bg-surface-muted data-[state=active]:text-fg",
               )}
             >
               {t(option === "write" ? "markdown.write" : "markdown.preview")}

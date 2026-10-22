@@ -229,7 +229,7 @@ function LoadedTask(props: DetailsProps & { task: Task }) {
             }}
             className={cn(
               "w-full resize-none rounded-control border border-transparent bg-transparent px-1.5 py-1 text-xl font-semibold text-fg [field-sizing:content]",
-              "hover:border-border focus-visible:border-border-strong aria-invalid:border-danger",
+              "transition-feedback hover:border-border focus-visible:border-border-strong aria-invalid:border-danger",
             )}
           />
           {titleError ? (

@@ -12,7 +12,7 @@ import { t } from "@/lib/i18n";
 import { paletteVar } from "@/shared/palette";
 
 const linkClass =
-  "flex min-h-(--size-row) min-w-0 items-center gap-2 rounded-control px-2 text-sm text-fg-secondary hover:bg-surface hover:text-fg aria-[current=page]:bg-accent-subtle aria-[current=page]:font-medium aria-[current=page]:text-fg";
+  "flex min-h-(--size-row) min-w-0 items-center gap-2 rounded-control px-2 text-sm text-fg-secondary transition-feedback hover:bg-surface hover:text-fg aria-[current=page]:bg-accent-subtle aria-[current=page]:font-medium aria-[current=page]:text-fg";
 
 function SidebarLink({
   to,

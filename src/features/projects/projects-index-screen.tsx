@@ -75,7 +75,7 @@ export function ProjectsIndexScreen() {
             aria-pressed={archived === value}
             onClick={() => setArchived(value)}
             className={cn(
-              "inline-flex h-(--size-control-compact) items-center gap-1.5 rounded-chip px-2.5 text-sm text-fg-secondary hover:text-fg",
+              "inline-flex h-(--size-control-compact) items-center gap-1.5 rounded-chip px-2.5 text-sm text-fg-secondary transition-feedback hover:text-fg",
               "aria-pressed:bg-surface-muted aria-pressed:text-fg",
             )}
           >
@@ -124,7 +124,7 @@ export function ProjectsIndexScreen() {
               <li key={project.id}>
                 <NavLink
                   to={{ name: "project", key: project.key }}
-                  className="flex min-h-(--size-row) min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 hover:bg-surface-muted"
+                  className="flex min-h-(--size-row) min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 transition-feedback hover:bg-surface-muted"
                 >
                   <span
                     aria-hidden

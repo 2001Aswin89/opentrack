@@ -114,7 +114,10 @@ function DemoNotice() {
   return (
     <p className="flex flex-col items-start gap-1">
       {t("app.demoNotice")}
-      <a href="../" className="text-fg-secondary underline underline-offset-2 hover:text-fg">
+      <a
+        href="../"
+        className="text-fg-secondary underline underline-offset-2 transition-feedback hover:text-fg"
+      >
         {t("app.aboutLink")}
       </a>
     </p>

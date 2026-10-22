@@ -44,13 +44,6 @@ export function formatCalendarDate(isoDate: string, today: string, locale?: stri
   }).format(calendarDay(isoDate));
 }
 
-/** "15/01/2027" (or "01/15/2027"): the viewer's numeric style, as a date field shows it. */
-export function formatNumericDate(isoDate: string, locale?: string): string {
-  return dateFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric" }).format(
-    calendarDay(isoDate),
-  );
-}
-
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const RELATIVE_DAYS = 7;
 

@@ -166,6 +166,14 @@
   }
 }
 
+/* Hover, press and colour changes (DESIGN.md 8): colours only, so nothing moves; instant under
+   reduced motion through --motion-fast. */
+@utility transition-feedback {
+  transition-property: color, background-color, border-color;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--motion-ease);
+}
+
 /* Loading placeholder with a gentle shimmer that stops under reduced motion (DESIGN.md 9). */
 @utility skeleton-shimmer {
   background-color: var(--skeleton);

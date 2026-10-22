@@ -63,7 +63,10 @@ export function Breadcrumbs() {
             <Fragment key={i}>
               <li className={last ? "min-w-0 truncate font-medium text-fg" : "hidden sm:block"}>
                 {crumb.to && !last ? (
-                  <NavLink to={crumb.to} className="text-fg-secondary hover:text-fg">
+                  <NavLink
+                    to={crumb.to}
+                    className="text-fg-secondary transition-feedback hover:text-fg"
+                  >
                     {crumb.label}
                   </NavLink>
                 ) : (

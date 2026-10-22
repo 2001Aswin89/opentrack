@@ -442,7 +442,7 @@ function SortHeader({
       <button
         type="button"
         onClick={() => sortBy(column)}
-        className="inline-flex h-(--size-control-compact) items-center gap-1 rounded-control px-1.5 hover:bg-surface hover:text-fg"
+        className="inline-flex h-(--size-control-compact) items-center gap-1 rounded-control px-1.5 transition-feedback hover:bg-surface hover:text-fg"
       >
         {label}
         {active ? <Arrow aria-hidden className="size-3" /> : null}
@@ -509,7 +509,7 @@ function TaskGroup({
             onClick={toggle}
             aria-expanded={!collapsed}
             aria-controls={tableId}
-            className="-ms-1.5 inline-flex h-(--size-control-compact) items-center gap-2 rounded-control px-1.5 hover:bg-surface-muted"
+            className="-ms-1.5 inline-flex h-(--size-control-compact) items-center gap-2 rounded-control px-1.5 transition-feedback hover:bg-surface-muted"
           >
             <Caret aria-hidden className="size-3.5 text-fg-muted" />
             {group.icon}
@@ -554,7 +554,7 @@ function TaskGroup({
           */}
           <div role="table" aria-label={t("tasks.statusCount", { status: group.name, count })}>
             <div role="rowgroup" className="text-xs text-fg-muted">
-              <div role="row" className="flex rounded-t-card bg-surface-muted">
+              <div role="row" className="flex items-center rounded-t-card bg-surface-muted">
                 {show("key") ? (
                   <div
                     role="columnheader"
@@ -572,7 +572,7 @@ function TaskGroup({
                 {show("status") ? (
                   <div
                     role="columnheader"
-                    className="hidden w-32 shrink-0 px-3 py-1.5 text-start font-medium @2xl:block"
+                    className="hidden w-36 shrink-0 px-3 py-1.5 text-start font-medium @2xl:block"
                   >
                     {t("task.status")}
                   </div>
@@ -588,7 +588,7 @@ function TaskGroup({
                 {show("assignee") ? (
                   <div
                     role="columnheader"
-                    className="hidden w-32 shrink-0 px-3 py-1.5 text-start font-medium @4xl:block"
+                    className="hidden w-36 shrink-0 px-3 py-1.5 text-start font-medium @4xl:block"
                   >
                     {t("task.assignee")}
                   </div>
@@ -597,7 +597,7 @@ function TaskGroup({
                   <SortHeader
                     column="due"
                     label={t("task.dueDate")}
-                    className="w-20 @2xl:w-44"
+                    className="w-20 @2xl:w-40"
                     {...{ state, direction, sortBy }}
                   />
                 ) : null}
@@ -605,7 +605,7 @@ function TaskGroup({
                   <SortHeader
                     column="updated"
                     label={t("list.updated")}
-                    className="hidden w-24 @4xl:block"
+                    className="hidden w-28 @5xl:block"
                     {...{ state, direction, sortBy }}
                   />
                 ) : null}

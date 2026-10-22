@@ -32,7 +32,7 @@ export function ColorPicker({
             key={color}
             className={cn(
               "inline-flex size-(--size-icon-button) cursor-pointer items-center justify-center rounded-control",
-              "hover:bg-surface-muted has-[:disabled]:cursor-default",
+              "transition-feedback hover:bg-surface-muted has-[:disabled]:cursor-default",
               "has-[:focus-visible]:outline-(length:--focus-width) has-[:focus-visible]:outline-accent has-[:focus-visible]:outline-solid",
             )}
           >
