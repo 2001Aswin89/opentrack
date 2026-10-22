@@ -11,7 +11,7 @@ import {
   PlusIcon,
   StackIcon,
 } from "@phosphor-icons/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { Button } from "@/components/ui/button";
@@ -434,10 +434,10 @@ function SortHeader({
   const active = SORTABLE[column]?.sort === state.sort;
   const Arrow = direction === "asc" ? ArrowUpIcon : ArrowDownIcon;
   return (
-    <th
-      scope="col"
+    <div
+      role="columnheader"
       aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : undefined}
-      className={cn("px-1.5 py-1.5 text-start font-medium", className)}
+      className={cn("shrink-0 px-1.5 py-1.5 text-start font-medium", className)}
     >
       <button
         type="button"
@@ -447,7 +447,7 @@ function SortHeader({
         {label}
         {active ? <Arrow aria-hidden className="size-3" /> : null}
       </button>
-    </th>
+    </div>
   );
 }
 
@@ -481,7 +481,12 @@ function TaskGroup({
   const { count } = group;
   const collapsed = state.collapsed.includes(group.id);
   const tasks = useStatusTasks(group.filter, !collapsed && count > 0);
-  const rows = tasks.data?.pages.flatMap((page) => page.data) ?? [];
+  // Rows follow a new page or a new list state (a search, an opened task) in a render that gives
+  // way to typing and scrolling, rather than in one long block (docs/PERFORMANCE.md, S15-02).
+  // The first rows show at once.
+  const shown = useDeferredValue(tasks.data) ?? tasks.data;
+  const rowState = useDeferredValue(state);
+  const rows = shown?.pages.flatMap((page) => page.data) ?? [];
   const tableId = `group-${group.id}`;
   const headingId = `group-heading-${group.id}`;
   const show = (column: ListColumn) => !hidden.has(column);
@@ -542,30 +547,35 @@ function TaskGroup({
         <LoadError error={tasks.error} onRetry={() => tasks.refetch()} />
       ) : (
         <div id={tableId} className="rounded-card border border-border bg-surface">
-          <table className="w-full table-fixed border-collapse">
-            <caption className="sr-only">
-              {t("tasks.statusCount", { status: group.name, count })}
-            </caption>
-            <thead className="text-xs text-fg-muted">
-              <tr className="bg-surface-muted">
+          {/*
+            An ARIA table of rows, not <table>: a row then gets content-visibility (layout and paint
+            are skipped off screen), which table rows cannot have. Appending a page to a long
+            <table> lays out and paints all of it again (docs/PERFORMANCE.md, S15-02).
+          */}
+          <div role="table" aria-label={t("tasks.statusCount", { status: group.name, count })}>
+            <div role="rowgroup" className="text-xs text-fg-muted">
+              <div role="row" className="flex rounded-t-card bg-surface-muted">
                 {show("key") ? (
-                  <th
-                    scope="col"
-                    className="hidden w-20 px-3 py-1.5 text-start font-medium @2xl:table-cell"
+                  <div
+                    role="columnheader"
+                    className="hidden w-20 shrink-0 px-3 py-1.5 text-start font-medium @2xl:block"
                   >
                     {t("list.key")}
-                  </th>
+                  </div>
                 ) : null}
-                <th scope="col" className="px-3 py-1.5 text-start font-medium">
+                <div
+                  role="columnheader"
+                  className="min-w-0 flex-1 px-3 py-1.5 text-start font-medium"
+                >
                   {t("list.title")}
-                </th>
+                </div>
                 {show("status") ? (
-                  <th
-                    scope="col"
-                    className="hidden w-32 px-3 py-1.5 text-start font-medium @2xl:table-cell"
+                  <div
+                    role="columnheader"
+                    className="hidden w-32 shrink-0 px-3 py-1.5 text-start font-medium @2xl:block"
                   >
                     {t("task.status")}
-                  </th>
+                  </div>
                 ) : null}
                 {show("priority") ? (
                   <SortHeader
@@ -576,12 +586,12 @@ function TaskGroup({
                   />
                 ) : null}
                 {show("assignee") ? (
-                  <th
-                    scope="col"
-                    className="hidden w-32 px-3 py-1.5 text-start font-medium @4xl:table-cell"
+                  <div
+                    role="columnheader"
+                    className="hidden w-32 shrink-0 px-3 py-1.5 text-start font-medium @4xl:block"
                   >
                     {t("task.assignee")}
-                  </th>
+                  </div>
                 ) : null}
                 {show("due") ? (
                   <SortHeader
@@ -595,27 +605,27 @@ function TaskGroup({
                   <SortHeader
                     column="updated"
                     label={t("list.updated")}
-                    className="hidden w-24 @4xl:table-cell"
+                    className="hidden w-24 @4xl:block"
                     {...{ state, direction, sortBy }}
                   />
                 ) : null}
-              </tr>
-            </thead>
-            <tbody>
+              </div>
+            </div>
+            <div role="rowgroup">
               {rows.map((task) => (
                 <TaskRow
                   key={task.id}
                   hidden={hidden}
                   task={task}
                   project={project}
-                  state={state}
+                  state={rowState}
                   today={today}
                   now={now}
                   readOnly={readOnly}
                 />
               ))}
-            </tbody>
-          </table>
+            </div>
+          </div>
           {tasks.hasNextPage ? (
             <LoadMore
               onLoad={() => void tasks.fetchNextPage()}

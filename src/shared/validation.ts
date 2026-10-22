@@ -1,9 +1,9 @@
-import type { z } from "./zod";
+import type * as z from "zod/mini";
 
 import { AppError } from "./errors";
 
 /** Parses with a zod schema, turning failures into a `validation_failed` AppError. */
-export function parseOrThrow<Schema extends z.ZodType>(
+export function parseOrThrow<Schema extends z.ZodMiniType>(
   schema: Schema,
   value: unknown,
 ): z.output<Schema> {

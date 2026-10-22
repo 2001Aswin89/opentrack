@@ -47,13 +47,13 @@ test("S12-06 text made only of shortcuts asks for a title and creates nothing", 
 }) => {
   await openQuickAdd(page);
   const backlog = page.getByRole("main").getByRole("region", { name: /^Backlog, / });
-  const before = await backlog.locator("tbody tr").count();
+  const before = await backlog.locator('[role="row"]:has([role="cell"])').count();
   await field(page).fill("!high ^today");
   await field(page).press("Enter");
   await expect(page.getByText("Type a title as well.")).toBeVisible();
   await expect(field(page)).toHaveAttribute("aria-invalid", "true");
   await expect(field(page)).toHaveValue("!high ^today");
-  await expect(backlog.locator("tbody tr")).toHaveCount(before);
+  await expect(backlog.locator('[role="row"]:has([role="cell"])')).toHaveCount(before);
 
   // Typing again clears the message; a real title then creates the task.
   await field(page).fill("Call the printer !high ^today");

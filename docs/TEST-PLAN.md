@@ -202,7 +202,7 @@ Delivers LLD-frontend 4.3 and 4.5: a table grouped by status, sorting, inline ed
 | S4-18 | History lists created, moved and changed entries, newest first, and loads when expanded. | E | covered (`step4-list-drawer.spec.ts`) |
 | S4-19 | Deleting a task asks for confirmation, closes the drawer, removes it from the list and shows a notification. | E | covered (`step4-list-drawer.spec.ts`) |
 | S4-20 | In an archived project every edit control is disabled and the archived notice shows. | E | covered (`step4-list-drawer.spec.ts`) |
-| S4-21 | Lists with many tasks load more as you scroll (pages of 50) without duplicates or gaps. | U, E | covered (`step4-list-drawer.spec.ts`) |
+| S4-21 | Lists with many tasks load more as you scroll (a first page of 25, then pages of 50; M1.5 step 7) without duplicates or gaps. | U, E | covered (`step4-list-drawer.spec.ts`) |
 | S4-22 | Keyboard only: reach a row, open it with Enter, edit fields, close with Escape, focus returns to the row. | E | covered (`step4-list-drawer.spec.ts`) |
 | S4-23 | On a phone the drawer fills the screen with safe-area padding; the list has no sideways scroll. | E | covered (`step4-list-drawer.spec.ts`) |
 | S4-24 | The list and the open drawer pass axe in both themes. | A | covered (`accessibility.spec.ts`) |
@@ -385,15 +385,16 @@ From LLD-frontend 11 (a lint warning for interface text that skips `t()`). Scena
 | S14-01 | `npm run lint` warns, without failing, when interface text is written into a component (JSX text, or the `aria-label`, `placeholder`, `title`, `alt` and `label` attributes) instead of coming from `t()`. | U | covered (`text-lint.test.mjs`) |
 | S14-02 | The code has none of these warnings today; the few characters allowed as they are (separators such as `/`) are listed in one place. | U | covered (`text-lint.test.mjs`) |
 
-### M1.5 step 7: Performance at 5,000 tasks
+### M1.5 step 7: Performance at 5,000 tasks (done)
 
-From LLD-frontend 10 (budgets: smooth scrolling with 5,000 tasks; full virtualisation only if measurements need it). Scenarios written before building.
+From LLD-frontend 10 (budgets: smooth scrolling with 5,000 tasks; full virtualisation only if measurements need it). Scenarios written before building. The timing tests run only with `npm run test:perf` (timing depends on the machine), not in `npx playwright test` or CI.
 
-| ID | Scenario | Level |
-|---|---|---|
-| S15-01 | With `?seed=large`, the list, the board and the task drawer open within the budgets in docs/PERFORMANCE.md on a mid-range laptop profile (CPU slowed 4x). | E |
-| S15-02 | Scrolling the list through 1,000 rows and typing a search keep the main thread free: no task longer than the budget (long tasks counted while scrolling). | E |
-| S15-03 | The measurements and the decision on virtualisation are recorded in docs/PERFORMANCE.md, with the command that repeats them. | M |
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S15-01 | With `?seed=large`, the list, the board and the task drawer open within the budgets in docs/PERFORMANCE.md on a mid-range laptop profile (CPU slowed 4x). | E | covered (`performance.spec.ts`, `npm run test:perf`) |
+| S15-02 | Scrolling the list through 1,000 rows and typing a search keep the main thread free: no task longer than the budget (long tasks counted while scrolling). | E | covered (`performance.spec.ts`, `npm run test:perf`; key presses and the swap to the results have their own budgets) |
+| S15-03 | The measurements and the decision on virtualisation are recorded in docs/PERFORMANCE.md, with the command that repeats them. | M | covered (manual: docs/PERFORMANCE.md) |
+| S15-04 | Found by S15-02: typing a search on a slow device keeps every character. A search update coming back late never undoes newer typing; a change from outside (Clear filters, Back) still resets the field. | C | covered (`search-field.test.tsx`) |
 
 ### M1.5 step 8: Design audit pass
 

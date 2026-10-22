@@ -116,13 +116,22 @@ test("S4-05 changing the status in a row moves the task to its new group", async
 test("S4-06 priority and due date edits save at once and survive a reload", async ({ page }) => {
   await page.goto("./#/projects/MBW/list");
   await chooseFromMenu(page, /^Priority of MBW-9: No priority/, "Urgent");
-  await page.getByLabel("Due date of MBW-9").fill("2027-01-15");
+  // Rows show the date as a button that turns into the date field when used (docs/PERFORMANCE.md).
+  await page.getByRole("button", { name: /^Due date of MBW-9:/ }).click();
+  await page.getByLabel("Due date of MBW-9", { exact: true }).fill("2027-01-15");
   await page.reload();
   await expect(
     page.getByRole("button", { name: /^Priority of MBW-9: Urgent/ }).first(),
   ).toBeAttached();
-  await expect(page.getByLabel("Due date of MBW-9")).toHaveValue("2027-01-15");
-  await page.getByRole("button", { name: "Clear due date" }).nth(0).isVisible();
+  // The page's own locale decides the order of day and month.
+  const date = await page.evaluate(() =>
+    new Date(2027, 0, 15).toLocaleDateString(undefined, {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    }),
+  );
+  await expect(page.getByRole("button", { name: `Due date of MBW-9: ${date}` })).toBeVisible();
 });
 
 test("S4-08 a task title is a real link that opens the task in a new tab", async ({
@@ -293,13 +302,14 @@ test.describe("a project with many tasks", () => {
     await page.goto("./#/projects/BIG/list");
     const backlog = group(page, "Backlog");
     const more = backlog.getByRole("button", { name: "Show more tasks" });
-    await expect(backlog.getByRole("link")).toHaveCount(50);
+    // A first page of 25, then pages of 50 (docs/PERFORMANCE.md).
+    await expect(backlog.getByRole("link")).toHaveCount(25);
     // A real button too, for keyboard users; scrolling it into view loads the next page.
     await expect(more).toBeEnabled();
-    await more.scrollIntoViewIfNeeded();
-    await expect(backlog.getByRole("link")).toHaveCount(100);
-    await more.scrollIntoViewIfNeeded();
-    await expect(backlog.getByRole("link")).toHaveCount(120);
+    for (const count of [75, 120]) {
+      await more.scrollIntoViewIfNeeded();
+      await expect(backlog.getByRole("link")).toHaveCount(count);
+    }
     await expect(more).toHaveCount(0);
     const titles = await backlog.getByRole("link").allTextContents();
     expect(titles).toEqual(

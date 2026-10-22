@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCalendarDate, formatRelativeTime } from "./format";
+import { formatCalendarDate, formatNumericDate, formatRelativeTime } from "./format";
 
 describe("formatCalendarDate", () => {
   it("shows day and month in the current year", () => {
@@ -13,6 +13,13 @@ describe("formatCalendarDate", () => {
 
   it("keeps the calendar day whatever the time zone", () => {
     expect(formatCalendarDate("2026-01-01", "2026-06-01", "en-GB")).toBe("1 Jan");
+  });
+});
+
+describe("formatNumericDate", () => {
+  it("shows the date as a date field does, in the viewer's order", () => {
+    expect(formatNumericDate("2027-01-05", "en-GB")).toBe("05/01/2027");
+    expect(formatNumericDate("2027-01-05", "en-US")).toBe("01/05/2027");
   });
 });
 

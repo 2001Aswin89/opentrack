@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { createStoredValue, type StoredValue } from "@/lib/stored-value";
 
@@ -44,7 +44,8 @@ export function useHiddenColumns(
 ): [ReadonlySet<ListColumn>, (column: ListColumn, show: boolean) => void] {
   const [store] = useState(() => storeFor(projectId));
   const text = useSyncExternalStore(store.subscribe, store.get, store.getServer);
-  const hidden = parseHiddenColumns(text);
+  // The same set while the choice is unchanged, so rows can skip re-rendering.
+  const hidden = useMemo(() => parseHiddenColumns(text), [text]);
   const setShown = (column: ListColumn, show: boolean) => {
     const next = new Set(hidden);
     if (show) next.delete(column);

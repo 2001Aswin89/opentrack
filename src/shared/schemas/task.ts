@@ -1,4 +1,4 @@
-import { z } from "@/shared/zod";
+import * as z from "zod/mini";
 
 import { LabelSchema } from "./label";
 
@@ -12,84 +12,87 @@ export const TASK_SEARCH_MAX_LENGTH = 200;
 /** 0 none, 1 low, 2 medium, 3 high, 4 urgent (DESIGN.md 3.6). */
 export const PRIORITIES = [0, 1, 2, 3, 4] as const;
 export type Priority = (typeof PRIORITIES)[number];
-export const PrioritySchema = z.number().int().min(0).max(4);
+export const PrioritySchema = z.int().check(z.minimum(0), z.maximum(4));
 
 export const IsoDateSchema = z.iso.date();
+
+const positiveInt = () => z.int().check(z.positive());
+const countSchema = () => z.int().check(z.nonnegative());
 
 export const TaskSchema = z.object({
   id: z.uuid(),
   key: z.string(), // "WEB-12", derived from the project key and number
   projectId: z.uuid(),
-  number: z.number().int().positive(),
-  title: z.string().min(1).max(TASK_TITLE_MAX_LENGTH),
-  description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH),
+  number: positiveInt(),
+  title: z.string().check(z.minLength(1), z.maxLength(TASK_TITLE_MAX_LENGTH)),
+  description: z.string().check(z.maxLength(TASK_DESCRIPTION_MAX_LENGTH)),
   statusId: z.uuid(),
   priority: PrioritySchema,
-  assigneeId: z.string().nullable(),
-  parentId: z.uuid().nullable(),
-  dueDate: IsoDateSchema.nullable(),
-  position: z.string().min(1),
+  assigneeId: z.nullable(z.string()),
+  parentId: z.nullable(z.uuid()),
+  dueDate: z.nullable(IsoDateSchema),
+  position: z.string().check(z.minLength(1)),
   labels: z.array(LabelSchema),
-  subtaskCount: z.number().int().nonnegative(),
-  subtaskDoneCount: z.number().int().nonnegative(),
-  textVersion: z.number().int().positive(),
+  subtaskCount: countSchema(),
+  subtaskDoneCount: countSchema(),
+  textVersion: positiveInt(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
-  completedAt: z.iso.datetime().nullable(),
+  completedAt: z.nullable(z.iso.datetime()),
 });
 
 export type Task = z.infer<typeof TaskSchema>;
 
-const titleSchema = z.string().trim().min(1).max(TASK_TITLE_MAX_LENGTH);
-const descriptionSchema = z.string().max(TASK_DESCRIPTION_MAX_LENGTH);
-const labelIdsSchema = z.array(z.uuid()).max(MAX_LABELS_PER_TASK);
+const titleSchema = z.string().check(z.trim(), z.minLength(1), z.maxLength(TASK_TITLE_MAX_LENGTH));
+const descriptionSchema = z.string().check(z.maxLength(TASK_DESCRIPTION_MAX_LENGTH));
+const labelIdsSchema = z.array(z.uuid()).check(z.maxLength(MAX_LABELS_PER_TASK));
 
-export const CreateTaskInputSchema = z
-  .object({
-    projectId: z.uuid(),
-    title: titleSchema,
-    description: descriptionSchema.default(""),
-    statusId: z.uuid().optional(),
-    priority: PrioritySchema.default(0),
-    assigneeId: z.string().nullable().optional(),
-    parentId: z.uuid().nullable().optional(),
-    dueDate: IsoDateSchema.nullable().optional(),
-    labelIds: labelIdsSchema.default([]),
-  })
-  .strict();
+export const CreateTaskInputSchema = z.strictObject({
+  projectId: z.uuid(),
+  title: titleSchema,
+  description: z._default(descriptionSchema, ""),
+  statusId: z.optional(z.uuid()),
+  priority: z._default(PrioritySchema, 0),
+  assigneeId: z.optional(z.nullable(z.string())),
+  parentId: z.optional(z.nullable(z.uuid())),
+  dueDate: z.optional(z.nullable(IsoDateSchema)),
+  labelIds: z._default(labelIdsSchema, []),
+});
 
 export type CreateTaskInput = z.input<typeof CreateTaskInputSchema>;
 
 /** Only title and description are optimistically locked, through textVersion (HLD section 6). */
 export const UpdateTaskInputSchema = z
-  .object({
-    title: titleSchema.optional(),
-    description: descriptionSchema.optional(),
-    statusId: z.uuid().optional(),
-    priority: PrioritySchema.optional(),
-    assigneeId: z.string().nullable().optional(),
-    dueDate: IsoDateSchema.nullable().optional(),
-    labelIds: labelIdsSchema.optional(),
-    textVersion: z.number().int().positive().optional(),
+  .strictObject({
+    title: z.optional(titleSchema),
+    description: z.optional(descriptionSchema),
+    statusId: z.optional(z.uuid()),
+    priority: z.optional(PrioritySchema),
+    assigneeId: z.optional(z.nullable(z.string())),
+    dueDate: z.optional(z.nullable(IsoDateSchema)),
+    labelIds: z.optional(labelIdsSchema),
+    textVersion: z.optional(positiveInt()),
   })
-  .strict()
-  .refine(
-    (input) =>
-      (input.title === undefined && input.description === undefined) ||
-      input.textVersion !== undefined,
-    { message: "textVersion is required when editing title or description", path: ["textVersion"] },
+  .check(
+    z.refine(
+      (input) =>
+        (input.title === undefined && input.description === undefined) ||
+        input.textVersion !== undefined,
+      {
+        error: "textVersion is required when editing title or description",
+        path: ["textVersion"],
+      },
+    ),
   );
 
 export type UpdateTaskInput = z.input<typeof UpdateTaskInputSchema>;
 
 /** Place the task between afterId (above it) and beforeId (below it) in statusId. */
-export const MoveTaskInputSchema = z
-  .object({
-    statusId: z.uuid(),
-    afterId: z.uuid().nullable().optional(),
-    beforeId: z.uuid().nullable().optional(),
-  })
-  .strict();
+export const MoveTaskInputSchema = z.strictObject({
+  statusId: z.uuid(),
+  afterId: z.optional(z.nullable(z.uuid())),
+  beforeId: z.optional(z.nullable(z.uuid())),
+});
 
 export type MoveTaskInput = z.input<typeof MoveTaskInputSchema>;
 
@@ -100,21 +103,21 @@ export type DueFilter = (typeof DUE_FILTERS)[number];
 
 export const TaskFilterSchema = z.object({
   projectId: z.uuid(),
-  statusId: z.uuid().optional(),
+  statusId: z.optional(z.uuid()),
   /** Any of these statuses: the list's status filter when it is not grouped by status. */
-  statusIds: z.array(z.uuid()).optional(),
-  priority: z.array(PrioritySchema).optional(),
-  labelId: z.array(z.uuid()).optional(),
+  statusIds: z.optional(z.array(z.uuid())),
+  priority: z.optional(z.array(PrioritySchema)),
+  labelId: z.optional(z.array(z.uuid())),
   /** A user id, "me" or "none". */
-  assigneeId: z.string().optional(),
-  q: z.string().trim().max(TASK_SEARCH_MAX_LENGTH).optional(),
-  due: z.enum(DUE_FILTERS).optional(),
+  assigneeId: z.optional(z.string()),
+  q: z.optional(z.string().check(z.trim(), z.maxLength(TASK_SEARCH_MAX_LENGTH))),
+  due: z.optional(z.enum(DUE_FILTERS)),
   /** The viewer's local date, so "overdue" never depends on the server's time zone. */
-  today: IsoDateSchema.optional(),
+  today: z.optional(IsoDateSchema),
   /** A parent task id, or "none" for top-level tasks only (the default). */
-  parentId: z.union([z.uuid(), z.literal("none")]).optional(),
-  sort: z.enum(TASK_SORTS).optional(),
-  dir: z.enum(["asc", "desc"]).optional(),
+  parentId: z.optional(z.union([z.uuid(), z.literal("none")])),
+  sort: z.optional(z.enum(TASK_SORTS)),
+  dir: z.optional(z.enum(["asc", "desc"])),
 });
 
 export type TaskFilter = z.infer<typeof TaskFilterSchema>;

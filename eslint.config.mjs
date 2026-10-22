@@ -68,7 +68,7 @@ const eslintConfig = defineConfig([
             {
               name: "zod",
               message:
-                "Import z from @/shared/zod, which sets zod up for the demo's security policy.",
+                'Use zod/mini (import * as z from "zod/mini"): full zod adds about 90 KB to the page (docs/PERFORMANCE.md).',
             },
           ],
         },
@@ -87,11 +87,6 @@ const eslintConfig = defineConfig([
       ],
       "opentrack/attribute-text": "warn",
     },
-  },
-  {
-    // The single place that imports zod itself.
-    files: ["src/shared/zod.ts"],
-    rules: { "no-restricted-imports": "off" },
   },
   {
     // The single place allowed to render raw HTML (pre-paint scripts).

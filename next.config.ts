@@ -25,6 +25,8 @@ const demoConfig: NextConfig = {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Automatic memoisation (docs/PERFORMANCE.md); the code follows its rules (react-hooks lint).
+  reactCompiler: true,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

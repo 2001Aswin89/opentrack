@@ -1,7 +1,7 @@
 "use client";
 
-import { CaretDownIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { CaretDownIcon, XIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { Button } from "@/components/ui/button";
@@ -14,23 +14,16 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useCommand } from "@/lib/commands/commands";
 import { cn } from "@/lib/cn";
 import { hasFilters, NO_FILTERS, type ListState } from "@/lib/nav/list-state";
 import { t, type MessageKey } from "@/lib/i18n";
-import {
-  DUE_FILTERS,
-  PRIORITIES,
-  TASK_SEARCH_MAX_LENGTH,
-  type DueFilter,
-} from "@/shared/schemas/task";
+import { DUE_FILTERS, PRIORITIES, type DueFilter } from "@/shared/schemas/task";
 
 import { PriorityIcon, priorityName } from "../priority";
 import { useLabels } from "../queries";
 import { StatusIcon } from "../status-icon";
 
-/** Search waits for a short pause in typing, so the URL is not rewritten on every key. */
-export const SEARCH_DEBOUNCE_MS = 300;
+import { SearchField } from "./search-field";
 
 const DUE_NAMES: Record<DueFilter, MessageKey> = {
   overdue: "filters.dueOverdue",
@@ -166,87 +159,5 @@ function FilterMenu({
         {children}
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-/**
- * Typing updates the URL after a short pause, or at once when focus leaves the field (so clicking
- * a view tab or a task straight after typing uses the new text). A change from outside (Clear
- * filters, Back) resets the field, but never overwrites text typed after the last update was sent.
- */
-function SearchField({ value, onChange }: { value: string; onChange: (q: string) => void }) {
-  const [text, setText] = useState(value);
-  const [seen, setSeen] = useState(value);
-  const [sent, setSent] = useState(value);
-  const input = useRef<HTMLInputElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pending = useRef(value);
-  const inputId = useId();
-
-  if (value !== seen) {
-    setSeen(value);
-    if (value !== sent) setText(value);
-  }
-
-  useCommand("focus-search", () => input.current?.focus());
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-
-  function send(next: string) {
-    timer.current = null;
-    setSent(next);
-    onChange(next);
-  }
-
-  function commit(next: string, delay: number) {
-    if (timer.current) clearTimeout(timer.current);
-    pending.current = next;
-    timer.current = setTimeout(() => send(next), delay);
-  }
-
-  function flush() {
-    if (!timer.current) return;
-    clearTimeout(timer.current);
-    send(pending.current);
-  }
-
-  return (
-    <div className="relative min-w-0 grow basis-48 sm:max-w-72">
-      <label htmlFor={inputId} className="sr-only">
-        {t("filters.search")}
-      </label>
-      <MagnifyingGlassIcon
-        aria-hidden
-        className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-fg-muted"
-      />
-      <input
-        ref={input}
-        id={inputId}
-        type="search"
-        value={text}
-        maxLength={TASK_SEARCH_MAX_LENGTH}
-        placeholder={t("filters.searchPlaceholder")}
-        autoComplete="off"
-        spellCheck={false}
-        onChange={(event) => {
-          setText(event.target.value);
-          commit(event.target.value, SEARCH_DEBOUNCE_MS);
-        }}
-        onBlur={flush}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            setText("");
-            commit("", 0);
-            event.currentTarget.blur();
-          }
-        }}
-        className="h-(--size-control-compact) w-full rounded-control border border-border-strong bg-surface ps-8 pe-2.5 text-sm text-fg placeholder:text-fg-muted"
-      />
-    </div>
   );
 }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -20,8 +20,8 @@ async function setup(update?: Repositories["tasks"]["update"]) {
     tasks: update ? { ...local.tasks, update } : local.tasks,
   };
   renderWithApp(
-    <table>
-      <tbody>
+    <div role="table">
+      <div role="rowgroup">
         <TaskRow
           task={task}
           project={project}
@@ -30,15 +30,15 @@ async function setup(update?: Repositories["tasks"]["update"]) {
           now={new Date(2026, 9, 14)}
           readOnly={false}
         />
-      </tbody>
-    </table>,
+      </div>
+    </div>,
     { repositories, route: { name: "project", key: "WEB", view: "list" } },
   );
   return { local, task, user: userEvent.setup() };
 }
 
-/** The wide priority control (the narrow one is the same menu, icon only). */
-const priorityButton = (name: RegExp) => screen.getAllByRole("button", { name })[1];
+/** The row's priority control (one control; on narrow lists its text is hidden by CSS). */
+const priorityButton = (name: RegExp) => screen.getAllByRole("button", { name })[0];
 
 describe("list row inline edits", () => {
   afterEach(() => cleanup());
@@ -59,6 +59,22 @@ describe("list row inline edits", () => {
     fail(new Error("offline"));
     await waitFor(() => expect(priorityButton(/^Priority of WEB-1: No priority/)).toBeTruthy());
     expect(await screen.findAllByText("Something went wrong. Try again.")).not.toHaveLength(0);
+  });
+
+  it("S4-06 the due date turns into a date field when clicked, and saves", async () => {
+    const { local, task, user } = await setup();
+    await user.click(screen.getByRole("button", { name: "Due date of WEB-1: No due date" }));
+    const field = screen.getByLabelText<HTMLInputElement>("Due date of WEB-1");
+    expect(document.activeElement).toBe(field);
+    fireEvent.change(field, { target: { value: "2027-01-15" } });
+    await waitFor(async () => expect((await local.tasks.get(task.id)).dueDate).toBe("2027-01-15"));
+  });
+
+  it("S4-06 the due date turns into a date field from the keyboard too", async () => {
+    const { user } = await setup();
+    screen.getByRole("button", { name: "Due date of WEB-1: No due date" }).focus();
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(screen.getByLabelText("Due date of WEB-1"));
   });
 
   it("S4-06 a change saves", async () => {

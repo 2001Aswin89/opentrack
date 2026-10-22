@@ -190,6 +190,7 @@
   "task.assignedToMe": "Me",
   "task.unassigned": "Unassigned",
   "task.clearDueDate": "Clear due date",
+  "task.noDueDate": "No due date",
   "task.addLabels": "Add labels",
   "task.noLabels": "none",
   "task.findLabel": "Find or create a label",

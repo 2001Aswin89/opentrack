@@ -151,6 +151,8 @@ test("S9-06 j and k move like Down and Up and start at the first task", async ({
   expect(await focusedTask(page)).toBe("MBW-8");
 
   await page.goto("./#/projects/MBW/board");
+  // The board loads when first opened; its keys work once it shows.
+  await expect(page.getByRole("link", { name: /^MBW-8,/ })).toBeVisible();
   await page.getByRole("heading", { level: 1 }).click();
   await page.keyboard.press("j");
   expect(await focusedTask(page)).toBe("MBW-8");

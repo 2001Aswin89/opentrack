@@ -1,7 +1,22 @@
 "use client";
 
-import { CaretDownIcon, PlusIcon, TagIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react";
-import { useId, useState, type ReactNode } from "react";
+import {
+  CalendarBlankIcon,
+  CaretDownIcon,
+  PlusIcon,
+  TagIcon,
+  UserCircleIcon,
+  XIcon,
+} from "@phosphor-icons/react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 
 import { errorMessageKey } from "@/client/errors";
 import { useMe } from "@/client/session";
@@ -17,6 +32,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useToast } from "@/components/ui/toast";
 import { IconButton } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
+import { formatNumericDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { Status } from "@/shared/schemas/status";
 import { PRIORITIES, type Priority } from "@/shared/schemas/task";
@@ -40,10 +56,19 @@ type MenuFieldProps<T extends string> = {
   disabled?: boolean;
   /** Show only the icon, with the text kept for screen readers (narrow list columns). */
   iconOnly?: boolean;
+  /** Icon only while the list is narrow, icon and text from the 672 px container size. */
+  compact?: boolean;
+  /**
+   * Mount the menu on first use (list rows, docs/PERFORMANCE.md): until then the trigger is a
+   * plain button that looks and reads the same, which keeps a long list fast to show.
+   */
+  lazy?: boolean;
   /** Open the menu from code (a keyboard shortcut). */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 };
+
+const OPEN_KEYS = ["Enter", " ", "ArrowDown", "ArrowUp"];
 
 function MenuField<T extends string>({
   label,
@@ -52,22 +77,97 @@ function MenuField<T extends string>({
   onChange,
   disabled,
   iconOnly,
+  compact,
+  lazy = false,
   open,
   onOpenChange,
 }: MenuFieldProps<T>) {
   const current = options.find((option) => option.value === value);
-  return (
-    <DropdownMenu open={open} onOpenChange={onOpenChange}>
-      <DropdownMenuTrigger
+  const [woken, setWoken] = useState<"pointer" | "keyboard" | null>(null);
+  const [innerOpen, setInnerOpen] = useState(false);
+  const isOpen = open ?? innerOpen;
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  // Woken from the keyboard, the menu mounts after the key press, so it is moved to its first
+  // item here (Radix does this itself for menus it opens from the keyboard).
+  useEffect(() => {
+    if (woken !== "keyboard" || !isOpen) return;
+    const frame = requestAnimationFrame(() => {
+      const menu = trigger.current?.getAttribute("aria-controls");
+      const first = menu
+        ? document.getElementById(menu)?.querySelector<HTMLElement>("[role^='menuitem']")
+        : null;
+      first?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [woken, isOpen]);
+  const setOpen = (next: boolean) => {
+    setInnerOpen(next);
+    onOpenChange?.(next);
+  };
+
+  const face = (
+    <>
+      {current?.icon}
+      <span
+        className={cn("truncate", iconOnly && "sr-only", compact && "sr-only @2xl:not-sr-only")}
+      >
+        {current?.text}
+      </span>
+      {iconOnly ? null : (
+        <CaretDownIcon
+          aria-hidden
+          className={cn("size-3 shrink-0 opacity-60", compact && "hidden @2xl:inline")}
+        />
+      )}
+    </>
+  );
+  const name = `${label}: ${current?.text ?? ""}`;
+
+  if (lazy && !woken && !isOpen) {
+    const wake = (by: "pointer" | "keyboard") => {
+      setWoken(by);
+      setOpen(true);
+    };
+    return (
+      <button
+        type="button"
         disabled={disabled}
-        aria-label={`${label}: ${current?.text ?? ""}`}
+        aria-label={name}
+        aria-haspopup="menu"
+        aria-expanded={false}
+        data-state="closed"
+        className={fieldTriggerClass}
+        onPointerDown={(event: PointerEvent<HTMLButtonElement>) => {
+          if (event.button !== 0 || event.ctrlKey) return;
+          event.preventDefault();
+          wake("pointer");
+        }}
+        onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
+          if (!OPEN_KEYS.includes(event.key)) return;
+          event.preventDefault();
+          wake("keyboard");
+        }}
+      >
+        {face}
+      </button>
+    );
+  }
+
+  return (
+    <DropdownMenu open={isOpen} onOpenChange={setOpen}>
+      <DropdownMenuTrigger
+        ref={trigger}
+        disabled={disabled}
+        aria-label={name}
         className={fieldTriggerClass}
       >
-        {current?.icon}
-        <span className={cn("truncate", iconOnly && "sr-only")}>{current?.text}</span>
-        {iconOnly ? null : <CaretDownIcon aria-hidden className="size-3 shrink-0 opacity-60" />}
+        {face}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
+      <DropdownMenuContent
+        align="start"
+        onCloseAutoFocus={() => setWoken((was) => (was ? "pointer" : was))}
+      >
         <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(next as T)}>
           {options.map((option) => (
             <DropdownMenuRadioItem key={option.value} value={option.value}>
@@ -87,6 +187,7 @@ export function StatusField({
   value,
   onChange,
   disabled,
+  lazy,
   open,
   onOpenChange,
 }: {
@@ -95,6 +196,7 @@ export function StatusField({
   value: string;
   onChange: (statusId: string) => void;
   disabled?: boolean;
+  lazy?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -103,6 +205,7 @@ export function StatusField({
       label={label}
       value={value}
       disabled={disabled}
+      lazy={lazy}
       open={open}
       onOpenChange={onOpenChange}
       onChange={onChange}
@@ -121,12 +224,16 @@ export function PriorityField({
   onChange,
   disabled,
   iconOnly,
+  compact,
+  lazy,
 }: {
   label: string;
   value: number;
   onChange: (priority: Priority) => void;
   disabled?: boolean;
   iconOnly?: boolean;
+  compact?: boolean;
+  lazy?: boolean;
 }) {
   // Highest first, as in every priority list.
   const options = [...PRIORITIES].reverse().map((priority) => ({
@@ -140,6 +247,8 @@ export function PriorityField({
       value={String(value)}
       disabled={disabled}
       iconOnly={iconOnly}
+      compact={compact}
+      lazy={lazy}
       onChange={(next) => onChange(Number(next) as Priority)}
       options={options}
     />
@@ -154,12 +263,14 @@ export function AssigneeField({
   onChange,
   disabled,
   iconOnly,
+  lazy,
 }: {
   label: string;
   value: string | null;
   onChange: (assigneeId: string | null) => void;
   disabled?: boolean;
   iconOnly?: boolean;
+  lazy?: boolean;
 }) {
   const me = useMe();
   return (
@@ -168,6 +279,7 @@ export function AssigneeField({
       value={value ?? UNASSIGNED}
       disabled={disabled}
       iconOnly={iconOnly}
+      lazy={lazy}
       onChange={(next) => onChange(next === UNASSIGNED ? null : next)}
       options={[
         {
@@ -193,26 +305,67 @@ export function DueDateField({
   onChange,
   overdue,
   disabled,
+  lazy = false,
 }: {
   label: string;
   value: string | null;
   onChange: (dueDate: string | null) => void;
   overdue: boolean;
   disabled?: boolean;
+  /**
+   * For list rows: a light button that looks the same becomes the date field when used, so a
+   * page of rows mounts no date fields, which cost more than the rest of a row (docs/PERFORMANCE.md).
+   */
+  lazy?: boolean;
 }) {
+  const [woken, setWoken] = useState<"pointer" | "keyboard" | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  // Woken, the field takes focus; a click also opens its calendar where the browser has one.
+  useEffect(() => {
+    const field = input.current;
+    if (!woken || !field) return;
+    field.focus();
+    if (woken !== "pointer") return;
+    try {
+      field.showPicker();
+    } catch {
+      // No picker here, or the click no longer counts as the user's: the field is focused anyway.
+    }
+  }, [woken]);
+
+  const look = cn(
+    "h-(--size-control-compact) rounded-control border border-transparent bg-transparent px-1.5 text-sm",
+    "hover:border-border focus-visible:border-border-strong disabled:opacity-(--opacity-disabled)",
+    value ? (overdue ? "text-danger" : "text-fg-secondary") : "text-fg-muted",
+  );
+
+  if (lazy && !woken) {
+    const shown = value ? formatNumericDate(value) : null;
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        aria-label={`${label}: ${shown ?? t("task.noDueDate")}`}
+        onClick={(event) => setWoken(event.detail > 0 ? "pointer" : "keyboard")}
+        className={cn(look, "inline-flex items-center gap-1.5 tabular-nums")}
+      >
+        {shown}
+        <CalendarBlankIcon aria-hidden className="size-3.5 shrink-0 opacity-60" />
+      </button>
+    );
+  }
+
   return (
     <span className="inline-flex items-center gap-0.5">
       <input
+        ref={input}
         type="date"
         aria-label={label}
         value={value ?? ""}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value || null)}
-        className={cn(
-          "h-(--size-control-compact) rounded-control border border-transparent bg-transparent px-1.5 text-sm",
-          "hover:border-border focus-visible:border-border-strong disabled:opacity-(--opacity-disabled)",
-          value ? (overdue ? "text-danger" : "text-fg-secondary") : "text-fg-muted",
-        )}
+        className={look}
       />
       {value && !disabled ? (
         <IconButton
