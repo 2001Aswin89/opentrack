@@ -326,6 +326,56 @@ Optional polish after the Demo gate (PLAN.md M1.5), started before the testers' 
 | S9-06 | `j` and `k` do the same as Down and Up, and with no task focused start at the first task; they do nothing when shortcuts are off. | E | covered (`keyboard-nav.test.ts`, `m15-keyboard.spec.ts`) |
 | S9-07 | Leaving project settings with unsaved edits, by a link or by closing the tab, asks first; Stay keeps the edits, Leave goes; nothing is asked without edits or after saving. The browser's Back button is not intercepted (recorded). | C, E | covered (`leave-guard.test.tsx`, `m15-keyboard.spec.ts`; axe in `accessibility.spec.ts`) |
 
+### M1.5 step 2: Command palette (done)
+
+From LLD-frontend 4.1. Task search across all projects needs a server, so outside a project the palette opens tasks by key only. Scenarios written before building.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S10-01 | Ctrl+K (Cmd+K on a Mac) opens the command palette anywhere, even while typing in a field, and the top bar's search button opens it too; Escape closes it and focus returns. | E | covered (`m15-palette.spec.ts`) |
+| S10-02 | Typing narrows the commands; Up and Down choose, Enter runs; it is a combobox with a listbox for screen readers and passes axe in both themes. | E, A | covered (`palette-match.test.ts`, `m15-palette.spec.ts`; axe in `accessibility.spec.ts`) |
+| S10-03 | Go to: all projects, Settings and each project; inside a project, its board, list and settings. | E | covered (`m15-palette.spec.ts`) |
+| S10-04 | Actions: New task where it is offered, New project on the projects page, the three themes, and the keyboard shortcuts list. | E | covered (`m15-palette.spec.ts`) |
+| S10-05 | A task key such as MBW-3 opens that task from anywhere; inside a project, words find its tasks by title and description. | E | covered (`palette-match.test.ts`, `m15-palette.spec.ts`) |
+| S10-06 | When nothing matches, it says so; Ctrl+K works with single-key shortcuts turned off. | E | covered (`m15-palette.spec.ts`) |
+
+### M1.5 step 3: List grouping and columns
+
+From LLD-frontend 4.3. Grouping by assignee waits for the members work (M2.5). Scenarios written before building.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S11-01 | "Group by" offers status (the default), priority and none; the choice is in the address, so it survives a refresh and a shared link. | E |
+| S11-02 | Grouped by priority, groups run from Urgent to No priority with counts that follow the filters and search; empty groups say so; groups collapse. | E |
+| S11-03 | Not grouped, one list holds every matching task, with its count and more loaded on scroll. | E |
+| S11-04 | Quick add in a priority group creates the task with that priority (in the first status); not grouped, in the first status. | E |
+| S11-05 | "Columns" shows or hides key, status, priority, assignee, due date and updated; the title always shows; the choice is kept per project in this browser. | U, E |
+| S11-06 | Counts by status or priority come from one request that follows the same filters as the list. | U |
+
+### M1.5 step 4: Quick-add shortcuts
+
+From LLD-frontend 4.6: `parseQuickAdd` is a pure function; unknown tokens stay in the title. Scenarios written before building.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S12-01 | `!urgent`, `!high`, `!medium`, `!low` and `!1` to `!4` set the priority. | U |
+| S12-02 | `^today`, `^tomorrow` and `^2026-11-03` set the due date; an impossible date stays in the title. | U |
+| S12-03 | `#name` adds an existing label, ignoring case; an unknown `#word` stays in the title. | U |
+| S12-04 | `@me` assigns the task to you. | U |
+| S12-05 | While typing, a line under the field shows what the shortcuts will do; the created task has them, and its title is the text without them. | E |
+| S12-06 | Text made only of shortcuts creates nothing and asks for a title. | U, E |
+
+### M1.5 step 5: Markdown descriptions
+
+Required for v0.1 (LLD-frontend 4.5) and frontend only. Scenarios written before building.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S13-01 | The description has Write and Preview; Preview shows headings, emphasis, lists, task lists, links, quotes and code formatted. | C, E |
+| S13-02 | Raw HTML and scripts in a description show as text and never run; links open in a new tab with `rel="noopener noreferrer nofollow"`. | U |
+| S13-03 | Switching between Write and Preview keeps autosave, the unsaved-text warning and conflict handling as they were. | C |
+| S13-04 | An empty description previews as "Nothing to preview"; the preview passes axe in both themes. | E, A |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

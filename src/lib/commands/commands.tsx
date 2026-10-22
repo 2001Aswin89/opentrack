@@ -25,6 +25,8 @@ export const COMMANDS = [
   "next-task",
   "previous-task",
   "show-shortcuts",
+  "new-project",
+  "open-palette",
 ] as const;
 export type CommandName = (typeof COMMANDS)[number];
 

@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { t } from "@/lib/i18n";
 
 import { Button } from "./button";
+import { useReturnFocus } from "./return-focus";
 
 type ConfirmDialogProps = {
   /** The element that opens the dialog, for example a "Delete task…" button. */
@@ -46,6 +47,7 @@ export function ConfirmDialog({
     onOpenChange?.(next);
   };
   const [pending, setPending] = useState(false);
+  const returnFocus = useReturnFocus();
 
   async function confirm() {
     setPending(true);
@@ -62,7 +64,10 @@ export function ConfirmDialog({
       {trigger ? <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger> : null}
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-(--layer-dialog) bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
-        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-(--layer-dialog) flex w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 rounded-dialog border border-border bg-surface-raised p-6 text-fg shadow-3 data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in">
+        <AlertDialog.Content
+          {...(trigger ? {} : returnFocus)}
+          className="fixed top-1/2 left-1/2 z-(--layer-dialog) flex w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 rounded-dialog border border-border bg-surface-raised p-6 text-fg shadow-3 data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in"
+        >
           <div className="flex flex-col gap-1">
             <AlertDialog.Title className="text-lg font-semibold">{title}</AlertDialog.Title>
             <AlertDialog.Description className="text-sm text-fg-secondary">

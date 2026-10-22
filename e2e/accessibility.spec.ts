@@ -239,6 +239,15 @@ const OPEN_STATES: {
     open: (page) => page.getByRole("button", { name: "New project" }).first().click(),
   },
   {
+    id: "S10-02",
+    name: "command palette",
+    path: "./#/projects/MBW/list",
+    open: async (page) => {
+      await page.keyboard.press("ControlOrMeta+k");
+      await page.getByRole("combobox").fill("se");
+    },
+  },
+  {
     id: "S7-02",
     name: "keyboard shortcuts list",
     path: "./#/projects/MBW/list",
