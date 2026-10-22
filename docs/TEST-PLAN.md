@@ -415,6 +415,35 @@ From docs/reviews/2026-10-22-design-audit.md (the phone toolbar) and docs/PERFOR
 | S17-02 | The filter sheet closes with Escape or its close button and focus returns to the Filters button; it passes axe in light and dark; on wider screens the filter bar is unchanged. | E, A | covered (`m15-follow-ups.spec.ts`) |
 | S17-03 | The command palette's code loads the first time it opens, not with the page; it opens with its search field focused, and every S10 scenario still passes. | E | covered (`m15-follow-ups.spec.ts`, `m15-palette.spec.ts`) |
 
+### M2.5 step 1: Labels manager (frontend, ahead of M2; done)
+
+From LLD-frontend 4.8 and LLD-backend 4.6. Built on the browser store first, like M1; the server implements the same repository methods in M2. Scenarios written before building. Checklist: no members or roles yet (one person, so no permission cases); concurrency is the version check; the empty state, errors, keyboard, phones and both themes are below.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S18-01 | Settings lists every label by name, with its colour and how many tasks use it; with no labels it says so and offers to add one. | E | covered (`m25-labels.spec.ts`) |
+| S18-02 | A label is renamed in place: Enter or leaving the field saves, Escape restores the name. An empty name, or one another label has (ignoring case), is refused with a message and nothing changes. Tasks, the label picker and the filters show the new name. | E | covered (`m25-labels.spec.ts`) |
+| S18-03 | A label's colour is changed from its swatch; tasks show the new colour. | E | covered (`m25-labels.spec.ts`) |
+| S18-04 | Deleting a label asks first, naming the label and how many tasks use it. Confirming removes it from every task and from the filters; a task's history still shows its name. | E | covered (`m25-labels.spec.ts`; history keeps the name in `labels-manager.test.ts`) |
+| S18-05 | A new label is added with a name and a colour; a name that exists (ignoring case) is refused. | E | covered (`m25-labels.spec.ts`) |
+| S18-06 | The labels section works with the keyboard alone, passes axe in light and dark, and fits a phone without sideways scrolling. | E, A | covered (`m25-labels.spec.ts`) |
+| S18-07 | The browser store: an edit based on an older version is refused (`version_conflict`); names stay unique ignoring case; deleting a label removes it from every task, deleted ones too; counts leave deleted tasks out. | U | covered (`labels-manager.test.ts`) |
+
+### M2.5 step 2: Statuses editor (frontend, ahead of M2)
+
+From LLD-frontend 4.7 and LLD-backend 4.5. Built on the browser store first. Scenarios written before building.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S19-01 | Project settings list the project's statuses in board order with their category; a status is renamed in place (Enter or leaving the field saves, Escape restores); an empty name or one the project already has is refused. | E |
+| S19-02 | A status's category (To do, In progress, Done) is changed from a menu; tasks in it become done or not done to match, and the list, board and progress counts follow. | E, U |
+| S19-03 | Statuses are reordered by dragging their handle, or with Move up and Move down (keyboard and screen readers); the board's columns and the list's groups follow the new order. | E |
+| S19-04 | A status is added at the end; the project can have at most 20. | E |
+| S19-05 | Deleting a status asks which status its tasks move to, naming how many; confirming moves them (keeping their order, deleted tasks included) and records "moved because the status was deleted" in each task's history. The last status cannot be deleted. | E, U |
+| S19-06 | Archived projects show the statuses read-only. | E |
+| S19-07 | The statuses section works with the keyboard alone, passes axe in light and dark, and fits a phone. | E, A |
+| S19-08 | The browser store: rename and category edits check the version; names stay unique within a project; reorder and delete keep every task in a status that exists. | U |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

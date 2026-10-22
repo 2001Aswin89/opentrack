@@ -633,7 +633,7 @@ Subtasks never appear as board cards. They keep a status (for completion) and a 
 
 ### 4.6 Label service
 
-CRUD, workspace-scoped, unique case-insensitive name (`409 label_exists`). Members may create, edit and delete labels (R35). Deleting a label cascades `task_label` rows (activity records of past label changes keep the label *name* in the payload, not only the id). `PUT /tasks/{id}/labels` replaces the set (idempotent; emits one `task.updated` with `labels` diff).
+CRUD, workspace-scoped, unique case-insensitive name (`409 label_exists`); edits carry the label `version` (`409 version_conflict`), and the list can include each label's count of live tasks (`?counts=1`, used by the labels manager; the browser store does the same since M2.5 step 1). Members may create, edit and delete labels (R35). Deleting a label cascades `task_label` rows (activity records of past label changes keep the label *name* in the payload, not only the id). `PUT /tasks/{id}/labels` replaces the set (idempotent; emits one `task.updated` with `labels` diff).
 
 ### 4.7 Activity
 

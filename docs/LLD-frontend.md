@@ -217,6 +217,8 @@ In M1 the four default statuses are fixed; the statuses editor and labels manage
 
 ### 4.8 Workspace settings
 
+**Built ahead of M2 (M2.5 step 1)**: the labels manager is a Labels section in Settings (`labels-section.tsx`): each label with its colour swatch (the choice saves when the colour popover closes, so arrow keys save once), its name edited in place (Enter or leaving the field saves, Escape restores; empty and duplicate names are refused inline), how many tasks use it, and Delete with a confirmation naming the label and the task count. Focus moves to the new-label field after a delete (`ConfirmDialog returnFocusTo`). Repository: `labels.list({ includeCounts })`, `labels.update(id, { name?, color?, version })`, `labels.remove(id)`; label queries now refresh with the task queries, as their counts follow task changes.
+
 Workspace name; profile (name); theme preference; **Export data** button (downloads JSON via anchor to `/api/v1/export`); in demo mode: "Reset demo data". **Members (M2.5)**: list with roles, change role, remove member, transfer ownership (owner only), create a single-use invite link (role chosen, expiry shown, copy button; the link is shown once), revoke pending invites. `/invite/[token]` checks the link, then lets the invitee create an account (or sign in) and join. **Destructive actions always confirm** in a dialog that names the object and the action ("Remove Asha from the workspace?" / "Remove member"): removing a member, revoking an invite, transferring ownership, deleting a label or status, archiving a project.
 
 ### 4.9 Setup and login

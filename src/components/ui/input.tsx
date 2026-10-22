@@ -1,8 +1,8 @@
-import type { InputHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/cn";
 
-export type InputProps = InputHTMLAttributes<HTMLInputElement>;
+export type InputProps = ComponentProps<"input">;
 
 /** Text input (docs/DESIGN.md section 9). Use TextField for a labelled field. */
 export function Input({ className, type = "text", ...props }: InputProps) {
