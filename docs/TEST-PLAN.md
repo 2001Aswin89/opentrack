@@ -376,6 +376,34 @@ Required for v0.1 (LLD-frontend 4.5) and frontend only. Scenarios written before
 | S13-03 | Switching between Write and Preview keeps autosave, the unsaved-text warning and conflict handling as they were. | C | covered (`task-details.test.tsx`) |
 | S13-04 | An empty description previews as "Nothing to preview"; the preview passes axe in both themes. | E, A | covered (`task-details.test.tsx`, `m15-markdown.spec.ts`) |
 
+### M1.5 step 6: Untranslated text warning (done)
+
+From LLD-frontend 11 (a lint warning for interface text that skips `t()`). Scenarios written before building.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S14-01 | `npm run lint` warns, without failing, when interface text is written into a component (JSX text, or the `aria-label`, `placeholder`, `title`, `alt` and `label` attributes) instead of coming from `t()`. | U | covered (`text-lint.test.mjs`) |
+| S14-02 | The code has none of these warnings today; the few characters allowed as they are (separators such as `/`) are listed in one place. | U | covered (`text-lint.test.mjs`) |
+
+### M1.5 step 7: Performance at 5,000 tasks
+
+From LLD-frontend 10 (budgets: smooth scrolling with 5,000 tasks; full virtualisation only if measurements need it). Scenarios written before building.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S15-01 | With `?seed=large`, the list, the board and the task drawer open within the budgets in docs/PERFORMANCE.md on a mid-range laptop profile (CPU slowed 4x). | E |
+| S15-02 | Scrolling the list through 1,000 rows and typing a search keep the main thread free: no task longer than the budget (long tasks counted while scrolling). | E |
+| S15-03 | The measurements and the decision on virtualisation are recorded in docs/PERFORMANCE.md, with the command that repeats them. | M |
+
+### M1.5 step 8: Design audit pass
+
+From LLD-frontend 15 (a `redesign-existing-projects` audit pass in M1.5). Scenarios written before building.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S16-01 | The app is audited against the `redesign-existing-projects` checklist; every finding is fixed or recorded with a reason in docs/reviews. | M |
+| S16-02 | Every fix keeps all earlier scenarios passing, including axe in both themes and the phone layouts. | E, A |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

@@ -339,7 +339,7 @@ All values (colours, fonts, sizes, radius, elevation, z-index, icons, motion, co
 
 ## 11. Internationalisation
 
-- `lib/i18n.ts`: `t(key, params?)` over a JSON catalog (`messages/en.json`); ICU-style plurals via `Intl.PluralRules`; all user-visible strings go through `t` from day one. An ESLint rule flagging untranslated JSX string literals is added in **M1.5 as a warning**, not an error, to avoid slowing early work.
+- `lib/i18n.ts`: `t(key, params?)` over a JSON catalog (`messages/en.json`); ICU-style plurals via `Intl.PluralRules`; all user-visible strings go through `t` from day one. An ESLint rule flagging untranslated JSX string literals is added in **M1.5 as a warning**, not an error, to avoid slowing early work. **Built in M1.5 step 6**: `react/jsx-no-literals` (JSX text and `{"…"}` children) plus a small local rule for the `aria-label`, `placeholder`, `title`, `alt` and `label` attributes, both warnings, on `src/**/*.tsx` except tests; separators such as `/` and `·` are allowed (`ALLOWED_TEXT` in eslint.config.mjs). The app had no such text when it was added.
 - Dates/numbers via `Intl.DateTimeFormat`/`NumberFormat` with the browser locale (from `navigator.languages`, never from IP); RTL-safe layout by using logical CSS properties (`ms-*`, `me-*`, `ps-*`). Relative times ("2 days ago") render on the client only, so server and client never disagree during hydration.
 - Task keys, project keys, the product name and code snippets carry `translate="no"` so browser translation doesn't garble them.
 - Copy follows DESIGN.md section 10 (sentence case, glossary, "…" not "...", no em-dashes, no exclamation marks).
