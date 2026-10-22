@@ -1,6 +1,6 @@
 "use client";
 
-import { CaretDownIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, FunnelSimpleIcon, XIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 import type { ProjectWithStatuses } from "@/client/repositories";
@@ -14,9 +14,10 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/cn";
 import { hasFilters, NO_FILTERS, type ListState } from "@/lib/nav/list-state";
-import { t, type MessageKey } from "@/lib/i18n";
+import { t, tp, type MessageKey } from "@/lib/i18n";
 import { DUE_FILTERS, PRIORITIES, type DueFilter } from "@/shared/schemas/task";
 
 import { PriorityIcon, priorityName } from "../priority";
@@ -37,23 +38,19 @@ type FilterBarProps = {
   project: ProjectWithStatuses;
   state: ListState;
   onStateChange: (next: ListState) => void;
+  /** Shown with the filters in the phone sheet: the list's Group by and Columns. */
+  viewOptions?: ReactNode;
 };
 
 /** Search and the basic filters (LLD-frontend 4.3, 5.1); every choice lives in the URL. */
-export function FilterBar({ project, state, onStateChange }: FilterBarProps) {
+export function FilterBar({ project, state, onStateChange, viewOptions }: FilterBarProps) {
   const labels = useLabels();
   const set = (patch: Partial<ListState>) => onStateChange({ ...state, ...patch });
   const toggle = <T,>(values: T[], value: T) =>
     values.includes(value) ? values.filter((v) => v !== value) : [...values, value];
 
-  return (
-    <div
-      role="search"
-      aria-label={t("filters.label")}
-      className="flex flex-wrap items-center gap-2"
-    >
-      <SearchField value={state.q} onChange={(q) => set({ q })} />
-
+  const menus = (
+    <>
       <FilterMenu name={t("task.status")} count={state.status.length}>
         {project.statuses.map((status) => (
           <DropdownMenuCheckboxItem
@@ -115,14 +112,75 @@ export function FilterBar({ project, state, onStateChange }: FilterBarProps) {
           ))}
         </DropdownMenuRadioGroup>
       </FilterMenu>
+    </>
+  );
+  const clear = hasFilters(state) ? (
+    <Button variant="ghost" size="compact" onClick={() => set(NO_FILTERS)}>
+      <XIcon aria-hidden className="size-4" />
+      {t("filters.clear")}
+    </Button>
+  ) : null;
 
-      {hasFilters(state) ? (
-        <Button variant="ghost" size="compact" onClick={() => set(NO_FILTERS)}>
-          <XIcon aria-hidden className="size-4" />
-          {t("filters.clear")}
-        </Button>
-      ) : null}
+  return (
+    <div
+      role="search"
+      aria-label={t("filters.label")}
+      className="flex flex-wrap items-center gap-2"
+    >
+      <SearchField value={state.q} onChange={(q) => set({ q })} />
+      <div className="contents max-md:hidden">
+        {menus}
+        {clear}
+      </div>
+      <PhoneFilters count={activeFilters(state)}>
+        <div className="flex flex-col items-stretch gap-2">{menus}</div>
+        {viewOptions ? (
+          <div className="flex flex-col items-stretch gap-2 border-t border-border pt-4 *:justify-start">
+            {viewOptions}
+          </div>
+        ) : null}
+        {clear ? <div>{clear}</div> : null}
+      </PhoneFilters>
     </div>
+  );
+}
+
+/** Filters that narrow the tasks; search is left out, as its field is always in view. */
+function activeFilters(state: ListState): number {
+  return state.status.length + state.priority.length + state.label.length + (state.due ? 1 : 0);
+}
+
+/**
+ * On phones the filters (and the list's view options) live in a sheet behind one button, so the
+ * tasks start right under the search field (S17-01; docs/reviews/2026-10-22-design-audit.md).
+ */
+function PhoneFilters({ count, children }: { count: number; children: ReactNode }) {
+  const name = t("filters.open");
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button
+          variant="secondary"
+          size="compact"
+          aria-label={count > 0 ? `${name}, ${tp("filters.activeCount", count)}` : name}
+          className={cn(
+            "md:hidden",
+            count > 0 && "border-accent bg-accent-subtle text-accent-strong",
+          )}
+        >
+          <FunnelSimpleIcon aria-hidden className="size-4" />
+          {name}
+          {count > 0 ? (
+            <span aria-hidden className="tabular-nums">
+              · {count}
+            </span>
+          ) : null}
+        </Button>
+      </SheetTrigger>
+      <SheetContent title={name}>
+        <div className="flex flex-col gap-4">{children}</div>
+      </SheetContent>
+    </Sheet>
   );
 }
 

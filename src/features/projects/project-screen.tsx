@@ -9,6 +9,7 @@ import { LoadingRegion } from "@/components/ui/skeleton";
 import { Tooltip } from "@/components/ui/tooltip";
 import { DRAWER_BESIDE_QUERY, TaskDrawer } from "@/features/tasks/drawer/task-drawer";
 import { FilterBar } from "@/features/tasks/filters/filter-bar";
+import { ListViewOptions } from "@/features/tasks/list/list-options";
 import { TaskList } from "@/features/tasks/list/task-list";
 import { BoardSkeleton } from "@/features/tasks/task-skeletons";
 import { cn } from "@/lib/cn";
@@ -128,7 +129,16 @@ function ProjectPage({
           ))}
         </nav>
 
-        <FilterBar project={project} state={state} onStateChange={setState} />
+        <FilterBar
+          project={project}
+          state={state}
+          onStateChange={setState}
+          viewOptions={
+            view === "list" ? (
+              <ListViewOptions projectId={project.id} state={state} onStateChange={setState} />
+            ) : undefined
+          }
+        />
         {view === "list" ? (
           <TaskList project={project} state={state} onStateChange={setState} />
         ) : (

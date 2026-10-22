@@ -40,6 +40,6 @@ Date: 2026-10-22. The app was checked against the `redesign-existing-projects` c
 
 | Finding | Where it will be handled |
 |---|---|
-| On phones the search, filters, grouping and columns take three rows of 44 px controls before the first task. | One "Filters" button opening a sheet on phones; needs its own scenarios. PLAN.md backlog. |
+| On phones the search, filters, grouping and columns take three rows of 44 px controls before the first task. | **Done in M1.5 step 9** (S17-01, S17-02): the search field and one Filters button that opens a sheet. |
 | The "Low" priority icon (`CellSignalLow`) is faint at 14 px in the muted colour and can read as a dot. | Revisit with the priority icons in DESIGN.md 3.6 after the testers' feedback. |
 | List rows with labels take two lines when the title column is narrow. | Acceptable at these widths; revisit if testers find the list uneven. |
