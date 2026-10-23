@@ -21,7 +21,7 @@ export function PopoverContent({
         align="start"
         className={cn(
           "z-(--layer-popover) w-72 max-w-[calc(100vw-1rem)] rounded-card border border-border bg-surface-raised p-2 shadow-2 outline-none",
-          "data-[state=closed]:animate-popover-out data-[state=open]:animate-popover-in",
+          "data-[state=closed]:pointer-events-none! data-[state=closed]:animate-popover-out data-[state=open]:animate-popover-in",
           className,
         )}
         {...props}

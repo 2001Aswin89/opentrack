@@ -356,7 +356,8 @@ export function TaskBoard({ project, view, state }: BoardProps) {
     : visible;
 
   return (
-    <div className="flex flex-col gap-3">
+    // Fills the page's height, so the board's scrollbar sits at the bottom of the window (S20-14).
+    <div className="flex flex-1 flex-col gap-3">
       {filtered && !readOnly ? (
         <p className="text-xs text-fg-muted">{t("board.filteredHint")}</p>
       ) : null}
@@ -395,7 +396,7 @@ export function TaskBoard({ project, view, state }: BoardProps) {
           aria-label={t("project.viewBoard")}
           tabIndex={0}
           onKeyDown={onTaskKeys}
-          className="relative -mx-4 flex items-start gap-3 overflow-x-auto overscroll-x-contain px-4 pb-3 [touch-action:pan-x_pan-y] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+          className="relative -mx-4 flex flex-1 items-start gap-3 overflow-x-auto overscroll-x-contain px-4 pb-3 [touch-action:pan-x_pan-y] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
         >
           {columns.map((status) => (
             <BoardColumn
@@ -568,7 +569,8 @@ function BoardColumn({
       aria-labelledby={headingId}
       className={cn(
         "flex shrink-0 flex-col gap-2 rounded-card bg-surface-muted p-2",
-        phone ? "w-full" : "w-(--width-column)",
+        // Columns share the width, between a minimum and a maximum (S20-14).
+        phone ? "w-full" : "max-w-(--width-column-max) min-w-(--width-column-min) flex-1",
         isOver && "outline-2 outline-accent outline-dashed",
       )}
     >
@@ -600,6 +602,9 @@ function BoardColumn({
           onCancel={onCancelAdd}
         />
       ) : null}
+      {cards.length === 0 ? (
+        <p className="px-1 text-xs text-fg-muted">{t("tasks.emptyStatus")}</p>
+      ) : null}
       <SortableContext items={cardIds} strategy={verticalListSortingStrategy}>
         <ul data-task-column={status.id} className="flex min-h-16 flex-col gap-2">
           {cards.map((task) => (
@@ -619,9 +624,6 @@ function BoardColumn({
           ))}
         </ul>
       </SortableContext>
-      {cards.length === 0 ? (
-        <p className="px-1 pb-1 text-xs text-fg-muted">{t("tasks.emptyStatus")}</p>
-      ) : null}
       {nextCursor ? (
         <ShowMore
           filter={filter}

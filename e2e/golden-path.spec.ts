@@ -57,7 +57,7 @@ test("S7-09 golden path: project, task, drawer, board and reload", async ({ page
   await page.getByRole("link", { name: "Board", exact: true }).click();
   const board = page.getByRole("region", { name: "Board" });
   const done = board.getByRole("region", { name: /^Done\b/ });
-  await page.getByRole("button", { name: "Move GP-2", exact: true }).click();
+  await page.getByRole("button", { name: "More actions for GP-2", exact: true }).click();
   await page.getByRole("menuitemradio", { name: "Done" }).click();
   await expect(done.getByRole("link", { name: /^GP-2, Send the invoice/ })).toBeVisible();
 

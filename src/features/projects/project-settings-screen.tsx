@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { useLeaveGuard } from "@/features/shell/leave-guard";
 import { useNavigation } from "@/lib/nav/context";
 import { t } from "@/lib/i18n";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { useDraft } from "@/lib/use-draft";
 import { isAppError } from "@/shared/errors";
 import type { PaletteColor } from "@/shared/palette";
@@ -43,6 +44,7 @@ export function ProjectSettingsScreen({ projectKey }: { projectKey: string }) {
 type Details = { name: string; color: PaletteColor; description: string };
 
 function DetailsForm({ project }: { project: ProjectWithStatuses }) {
+  useDocumentTitle([t("projectSettings.title"), project.name]);
   const update = useUpdateProject();
   const { toast } = useToast();
   const draft = useDraft<Details>(
@@ -52,15 +54,22 @@ function DetailsForm({ project }: { project: ProjectWithStatuses }) {
   const { name, color, description } = draft.values;
   useLeaveGuard(draft.dirty);
   const [errors, setErrors] = useState<{ name?: string; form?: string; conflict?: boolean }>({});
+  // Save stays enabled (DESIGN.md 9); with nothing changed it says so instead of saving.
+  const [nothingToSave, setNothingToSave] = useState(false);
   const readOnly = project.archivedAt !== null;
 
   function edit<K extends keyof Details>(field: K, value: Details[K]) {
     draft.set(field, value);
     setErrors({});
+    setNothingToSave(false);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!draft.dirty) {
+      setNothingToSave(true);
+      return;
+    }
     if (!name.trim()) {
       setErrors({ name: t("projects.nameRequired") });
       return;
@@ -107,7 +116,7 @@ function DetailsForm({ project }: { project: ProjectWithStatuses }) {
           value={project.key}
           readOnly
           translate="no"
-          helper={t("projectSettings.keyHelp")}
+          helper={t("projectSettings.keyHelp", { key: project.key })}
         />
       </div>
       <ColorPicker
@@ -141,10 +150,17 @@ function DetailsForm({ project }: { project: ProjectWithStatuses }) {
         </div>
       ) : null}
       {readOnly ? null : (
-        <div>
+        <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" pending={update.isPending}>
             {t("projectSettings.save")}
           </Button>
+          <p role="status" className="text-sm text-fg-muted">
+            {draft.dirty
+              ? t("projectSettings.unsaved")
+              : nothingToSave
+                ? t("projectSettings.nothingToSave")
+                : null}
+          </p>
         </div>
       )}
     </form>

@@ -60,6 +60,10 @@
   --width-sidebar-drawer: 300px;
   --width-drawer: 560px;
   --width-column: 300px;
+  /* Board columns share the width between these (QA round 1): four fit beside the sidebar at
+     1,410 px, and few columns do not stretch across a wide screen */
+  --width-column-min: 256px;
+  --width-column-max: 420px;
   --width-page: 720px;
   --width-reading: 72ch;
   --width-site: 72rem;

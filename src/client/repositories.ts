@@ -85,6 +85,8 @@ export interface TaskRepository {
   move(id: string, input: MoveTaskInput): Promise<Task>;
   /** Soft delete of the task and its subtasks. */
   remove(id: string): Promise<void>;
+  /** Undo of `remove`: the task and the subtasks deleted with it come back. */
+  restore(id: string): Promise<Task>;
   setLabels(id: string, labelIds: string[]): Promise<Task>;
   activity(id: string): Promise<Activity[]>;
 }

@@ -224,7 +224,8 @@ const OPEN_STATES: {
     id: "S7-02",
     name: "card Move menu",
     path: "./#/projects/MBW/board",
-    open: (page) => page.getByRole("button", { name: "Move MBW-1", exact: true }).click(),
+    open: (page) =>
+      page.getByRole("button", { name: "More actions for MBW-1", exact: true }).click(),
   },
   {
     id: "S7-02",

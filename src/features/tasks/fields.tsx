@@ -317,7 +317,12 @@ export function DueDateField({
    * due soon) on a light button that becomes the date field when used, so a page of rows mounts
    * no date fields, which cost more than the rest of a row (docs/PERFORMANCE.md).
    */
-  lazy?: { today: string; done: boolean };
+  lazy?: {
+    today: string;
+    done: boolean;
+    /** Shown beside the icon when there is no date (the drawer); rows show the icon only. */
+    emptyText?: string;
+  };
 }) {
   const [woken, setWoken] = useState<"pointer" | "keyboard" | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -354,7 +359,10 @@ export function DueDateField({
         {value ? (
           <DueDate date={value} today={lazy.today} done={lazy.done} />
         ) : (
-          <CalendarBlankIcon aria-hidden className="size-3.5 shrink-0 opacity-60" />
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarBlankIcon aria-hidden className="size-3.5 shrink-0 opacity-60" />
+            {lazy.emptyText}
+          </span>
         )}
       </button>
     );

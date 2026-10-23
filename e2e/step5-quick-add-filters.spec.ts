@@ -88,7 +88,7 @@ test("S5-06 filters combine and live in the URL", async ({ page }) => {
   await expect(titles(page)).toHaveText(["Design the home page"]);
   await expect(page).toHaveURL(/priority=4%2C3|priority=4,3/);
   await expect(page).toHaveURL(/label=/);
-  await expect(filters(page).getByRole("button", { name: "Priority: 2 selected" })).toBeVisible();
+  await expect(filters(page).getByRole("button", { name: "Priority: Urgent +1" })).toBeVisible();
 
   await page.getByRole("button", { name: "Clear filters" }).click();
   await pick(page, /^Due date/, "Overdue");

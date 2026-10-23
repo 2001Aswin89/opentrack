@@ -71,7 +71,7 @@ export function ConfirmDialog({
     <AlertDialog.Root open={open} onOpenChange={setOpen}>
       {trigger ? <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger> : null}
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-(--layer-dialog) bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <AlertDialog.Overlay className="fixed inset-0 z-(--layer-dialog) bg-overlay data-[state=closed]:pointer-events-none! data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <AlertDialog.Content
           onOpenAutoFocus={trigger ? undefined : returnFocus.onOpenAutoFocus}
           onCloseAutoFocus={(event) => {
@@ -84,7 +84,7 @@ export function ConfirmDialog({
               returnFocus.onCloseAutoFocus(event);
             }
           }}
-          className="fixed top-1/2 left-1/2 z-(--layer-dialog) flex w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 rounded-dialog border border-border bg-surface-raised p-6 text-fg shadow-3 data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in"
+          className="fixed top-1/2 left-1/2 z-(--layer-dialog) flex w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 rounded-dialog border border-border bg-surface-raised p-6 text-fg shadow-3 data-[state=closed]:pointer-events-none! data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in"
         >
           <div className="flex flex-col gap-1">
             <AlertDialog.Title className="text-lg font-semibold">{title}</AlertDialog.Title>

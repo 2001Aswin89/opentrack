@@ -231,6 +231,29 @@ export function createTaskCommands(ctx: CommandContext) {
     }));
   }
 
+  /**
+   * Undo of a delete: the task comes back with the subtasks that were deleted with it (same
+   * moment), in their places. Subtasks deleted earlier on their own stay deleted.
+   */
+  function restoreTask(id: string): Task {
+    const task = data().tasks.find((t) => t.id === id);
+    if (!task) throw notFound(`task ${id}`);
+    requireWritableProject(task.projectId);
+    if (task.deletedAt === null) return toTask(task);
+    const deletedAt = task.deletedAt;
+    const now = timestamp();
+    store.update((d) => ({
+      ...d,
+      tasks: d.tasks.map((t) =>
+        (t.id === id || t.parentId === id) && t.deletedAt === deletedAt
+          ? { ...t, deletedAt: null, updatedAt: now }
+          : t,
+      ),
+      activity: [...d.activity, activityEntry(id, { type: "task.restored" }, now)],
+    }));
+    return getTask(id);
+  }
+
   /** Newest first. */
   function taskActivity(id: string): Activity[] {
     requireTask(id);
@@ -250,6 +273,7 @@ export function createTaskCommands(ctx: CommandContext) {
     moveTask,
     removeTask,
     setTaskLabels: (id: string, labelIds: string[]) => updateTask(id, { labelIds }),
+    restoreTask,
     taskActivity,
   };
 }

@@ -132,7 +132,7 @@ test("S9-05 on the board, arrows move between cards and columns, or move a picke
 
 test("S9-05 Left and Right skip a column with no cards", async ({ page }) => {
   await page.goto("./#/projects/MBW/board");
-  await page.getByRole("button", { name: "Move MBW-1", exact: true }).click();
+  await page.getByRole("button", { name: "More actions for MBW-1", exact: true }).click();
   await page.getByRole("menuitemradio", { name: "Done" }).click();
   await expect(
     page.getByRole("region", { name: /^In progress\b/ }).locator("[data-task-link]"),

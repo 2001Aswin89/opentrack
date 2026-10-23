@@ -19,7 +19,7 @@ export function Tooltip({ content, children }: { content: ReactNode; children: R
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content
           sideOffset={6}
-          className="z-(--layer-tooltip) max-w-60 rounded-chip bg-ink px-2 py-1 text-xs text-ink-fg shadow-2 data-[state=closed]:animate-fade-out data-[state=delayed-open]:animate-fade-in"
+          className="z-(--layer-tooltip) max-w-60 rounded-chip bg-ink px-2 py-1 text-xs text-ink-fg shadow-2 data-[state=closed]:pointer-events-none! data-[state=closed]:animate-fade-out data-[state=delayed-open]:animate-fade-in"
         >
           {content}
         </TooltipPrimitive.Content>

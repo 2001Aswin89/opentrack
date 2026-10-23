@@ -54,7 +54,7 @@ async function drag(
 }
 
 async function pickMove(page: Page, key: string, option: string) {
-  await page.getByRole("button", { name: `Move ${key}`, exact: true }).click();
+  await page.getByRole("button", { name: `More actions for ${key}`, exact: true }).click();
   await page
     .getByRole("menuitemradio", { name: option })
     .or(page.getByRole("menuitem", { name: option }))
@@ -141,7 +141,7 @@ test("S6-17 Move up and Move down reorder within a column", async ({ page }) => 
   await expect.poll(() => keysIn(column(page, "To do"))).toEqual(["MBW-5", "MBW-7", "MBW-6"]);
   await pickMove(page, "MBW-5", "Move down");
   await expect.poll(() => keysIn(column(page, "To do"))).toEqual(["MBW-7", "MBW-5", "MBW-6"]);
-  await page.getByRole("button", { name: "Move MBW-7", exact: true }).click();
+  await page.getByRole("button", { name: "More actions for MBW-7", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "Move up" })).toBeDisabled();
 });
 
@@ -150,7 +150,7 @@ test("S6-10 with filters on, order within a column stays; moving between columns
 }) => {
   await openBoard(page, "?priority=4,2");
   await expect(page.getByText(/Filters are on/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Move MBW-6" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "More actions for MBW-6" })).toBeVisible();
   await drag(page, card(page, "MBW-6"), card(page, "MBW-5"), "top");
   await page.waitForTimeout(300);
   expect(await keysIn(column(page, "To do"))).toEqual(["MBW-5", "MBW-6"]);

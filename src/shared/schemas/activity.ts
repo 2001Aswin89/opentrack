@@ -20,6 +20,8 @@ export const ActivityPayloadSchema = z.discriminatedUnion("type", [
     reason: z.optional(z.literal("status_deleted")),
   }),
   z.object({ type: z.literal("task.deleted") }),
+  /** Brought back with Undo after a delete (QA round 1, S20-05). */
+  z.object({ type: z.literal("task.restored") }),
 ]);
 
 export type ActivityPayload = z.infer<typeof ActivityPayloadSchema>;

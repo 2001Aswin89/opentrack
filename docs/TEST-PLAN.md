@@ -444,6 +444,28 @@ From LLD-frontend 4.7 and LLD-backend 4.5. Built on the browser store first. Sce
 | S19-07 | The statuses section works with the keyboard alone, passes axe in light and dark, and fits a phone. | E, A | covered (`m25-statuses.spec.ts`) |
 | S19-08 | The browser store: rename and category edits check the version; names stay unique within a project; reorder and delete keep every task in a status that exists. | U | covered (`statuses-editor.test.ts`) |
 
+### QA round 1: fixes from the tester's audit (done)
+
+From the tester's QA, UI and UX audit of 22 Oct 2026 (answered item by item in docs/reviews/2026-10-22-qa-ux-audit.md). Scenarios written before building. Checklist: these are fixes to existing screens; each keeps keyboard, phone and both-theme behaviour, checked by the existing suites.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S20-01 | A click made right after closing a dialog, sheet, menu or popover reaches the page; the first click is never lost while the closing animation runs (B1). | E | covered (`qa-round1.spec.ts`) |
+| S20-02 | New project with an empty name says "Enter a project name." on the field and keeps the dialog open (B6). | E | covered (`qa-round1.spec.ts`) |
+| S20-03 | Form dialogs open near the top of the window and grow downwards, so an error never makes them jump; the key error spans the full width under the name and key (B7). | E | covered (`qa-round1.spec.ts`) |
+| S20-04 | In quick add, Shift+Enter creates the task and opens it in the drawer; Enter still creates and stays for the next one (B5). | E | covered (`qa-round1.spec.ts`) |
+| S20-05 | Deleting a task shows "Task deleted" with Undo; Undo brings the task and its subtasks back where they were, and its history says it was restored (B9). | E, U | covered (`qa-round1.spec.ts`, `restore-task.test.ts`) |
+| S20-06 | The browser tab names the page: a project and its view, the open task, Settings and the project list (B10). | E | covered (`qa-round1.spec.ts`) |
+| S20-07 | A filter with one choice shows it ("Priority: High"); with more, the first and "+N" (B11). | E | covered (`qa-round1.spec.ts`) |
+| S20-08 | The task drawer's due date reads like dates elsewhere ("24 Oct 2026") or "Add a due date", and becomes the date field when used (B12). | E | covered (`qa-round1.spec.ts`) |
+| S20-09 | Project settings show "Unsaved changes" beside Save while there are edits; Save with nothing changed says "No changes to save." instead of saving. The button stays enabled (DESIGN.md 9: buttons are disabled only once a request starts) (B13). | E | covered (`qa-round1.spec.ts`) |
+| S20-10 | The project key's help text uses the project's own key (B14). | E | covered (`qa-round1.spec.ts`) |
+| S20-11 | A board card's title that is cut off shows in full on hover (B15). | E | covered (`qa-round1.spec.ts`) |
+| S20-12 | A board card's menu also has Open, Copy link and Delete task (with the usual confirmation) (B16). | E | covered (`qa-round1.spec.ts`) |
+| S20-13 | Priority icons are 16 px and in the text colour, so Low and Medium are easy to see (V5). | E | covered (`qa-round1.spec.ts`) |
+| S20-14 | Board columns share the width (at least 280 px each) instead of leaving empty space, and the board's sideways scrollbar sits at the bottom of the window, not under the cards (B4, V6). | E | covered (`qa-round1.spec.ts`) |
+| S20-15 | An empty board column says "No tasks" at the top, under its header (V7). | E | covered (`qa-round1.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

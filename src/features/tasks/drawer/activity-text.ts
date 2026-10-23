@@ -61,6 +61,8 @@ export function activityLines(entry: Activity, ctx: Context): string[] {
       return [t("history.created")];
     case "task.deleted":
       return [t("history.deleted")];
+    case "task.restored":
+      return [t("history.restored")];
     case "task.moved": {
       const names = { from: payload.fromStatus.name, to: payload.toStatus.name };
       return [

@@ -7,6 +7,8 @@ import { useMe } from "@/client/session";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { formatCalendarDate } from "@/lib/format";
+import { useNavigation } from "@/lib/nav/context";
+import { listStateToSearch, parseListState } from "@/lib/nav/list-state";
 import { t } from "@/lib/i18n";
 import { useToday } from "@/lib/use-today";
 import { parseQuickAdd, type QuickAddResult } from "@/shared/domain/quick-add";
@@ -55,6 +57,9 @@ export function QuickAdd({
   const preview = describe(parsed, labels, today);
   const [announcement, setAnnouncement] = useState("");
   const busy = useRef(false);
+  // Shift+Enter: create, then open the new task (S20-04).
+  const openAfter = useRef(false);
+  const navigation = useNavigation();
   const input = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const noteId = useId();
@@ -83,10 +88,17 @@ export function QuickAdd({
       });
       setTitle("");
       setAnnouncement(t("quickAdd.added", { key: task.key }));
+      if (openAfter.current) {
+        const state = parseListState(navigation.search);
+        navigation.navigate(navigation.route, {
+          search: listStateToSearch({ ...state, task: task.key }),
+        });
+      }
     } catch (error) {
       toast({ title: t(errorMessageKey(error)), tone: "danger" });
     } finally {
       busy.current = false;
+      openAfter.current = false;
     }
   }
 
@@ -110,6 +122,7 @@ export function QuickAdd({
           setTitleNeeded(false);
         }}
         onKeyDown={(event) => {
+          if (event.key === "Enter") openAfter.current = event.shiftKey;
           if (event.key === "Escape") {
             event.preventDefault();
             setTitle("");
