@@ -556,6 +556,8 @@ In `multi` mode, setup creates the *platform admin* user and the first workspace
 
 ### 4.4 Task service
 
+**Built in M2 (step 5, ahead of sign-in)**: `services/task.service.ts` over `data/queries/tasks.ts`. Choices the text leaves open: list pages use an offset cursor (`parseOffsetCursor`, shared with the browser store) with a stable order ending in the id, not keyset cursors yet, so a task added between two page loads can shift a page by one; keyset cursors for the sorts that need them stay on the list for the performance step with the EXPLAIN checks (R25). A task's labels keep their chosen order (`task_label.ordinal`, migration 0002). Until members exist, the only valid assignee is the actor, as in the demo. `"today"` for due filters is the caller's, else the server's local date, until workspaces have a time zone. `Undo` of a delete is `restoreTask`. Moves lock the task row, then the source and target columns in id order, which is what keeps opposite moves from deadlocking (S23-02).
+
 **Create** (`POST /tasks`):
 
 1. Load the project scoped by `workspace_id` (must exist, not archived). The numbering `UPDATE` in step 4 takes its row lock.

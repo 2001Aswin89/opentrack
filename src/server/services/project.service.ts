@@ -1,4 +1,6 @@
 import type { ProjectWithStatuses } from "@/client/repositories";
+import { clampPageSize, DEFAULT_BOARD_COLUMN_SIZE } from "@/shared/pagination";
+import type { Board, TaskFilter } from "@/shared/schemas/task";
 import { suggestProjectKey } from "@/shared/domain/project-key";
 import { buildDefaultStatuses } from "@/shared/domain/statuses";
 import { AppError } from "@/shared/errors";
@@ -22,9 +24,10 @@ import {
   updateProject as writeProject,
 } from "../data/queries/projects";
 import { insertStatuses, listStatuses } from "../data/queries/statuses";
+import { countBy, listTasks as selectTasks } from "../data/queries/tasks";
 import { withWorkspaceTx, type Db } from "../data/tx";
 
-import { isUniqueViolation, isUuid, notFound, type ServiceContext } from "./context";
+import { isUniqueViolation, isUuid, notFound, queryContext, type ServiceContext } from "./context";
 
 /** Projects (LLD-backend 4.3). */
 
@@ -184,3 +187,40 @@ export async function setProjectArchived(
 
 const versionConflict = (stored: number, given: number) =>
   new AppError("version_conflict", `Expected project version ${stored}, got ${given}`);
+
+/**
+ * Every status column with its count and first tasks, under the filter (LLD-backend 4.4, R31).
+ * The columns follow the statuses' order; each holds up to `perColumn` tasks in board order.
+ */
+export async function board(
+  ctx: ServiceContext,
+  projectIdOrKey: string,
+  filter: Omit<TaskFilter, "projectId"> = {},
+  perColumn = DEFAULT_BOARD_COLUMN_SIZE,
+): Promise<Board> {
+  const limit = clampPageSize(perColumn);
+  return withWorkspaceTx(ctx.pool, ctx.workspaceId, async (db) => {
+    const project = await requireProject(db, ctx, projectIdOrKey);
+    const statuses = await listStatuses(db, ctx.workspaceId, project.id);
+    const query = queryContext(ctx);
+    const inProject = { ...filter, projectId: project.id };
+    const counts = await countBy(db, inProject, query, "status");
+    const columns = [];
+    for (const status of statuses) {
+      // One more than a page, to know whether "Show more" has anything behind it.
+      const found = await selectTasks(
+        db,
+        { ...inProject, statusId: status.id, sort: "board" },
+        query,
+        { limit: limit + 1, offset: 0 },
+      );
+      columns.push({
+        statusId: status.id,
+        count: counts[status.id] ?? 0,
+        tasks: found.slice(0, limit),
+        nextCursor: found.length > limit ? String(limit) : null,
+      });
+    }
+    return { columns };
+  });
+}
