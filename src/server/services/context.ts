@@ -1,0 +1,36 @@
+import type { MessageKey } from "@/lib/i18n";
+import { AppError } from "@/shared/errors";
+
+import type { Pool } from "../data/client";
+
+/**
+ * What every service call needs (LLD-backend 1): the database pool, the workspace the request is
+ * for, and the clock and id source, injected so tests can control them. The sign-in step adds
+ * the person making the request; until then `actorId` is whatever the caller says.
+ */
+export type ServiceContext = {
+  pool: Pool;
+  workspaceId: string;
+  now: () => Date;
+  newId: () => string;
+  /** Turns a message key into the instance's language, for the default status names. */
+  translate: (key: MessageKey) => string;
+  actorId: string | null;
+};
+
+export const notFound = (what: string) => new AppError("not_found", `No ${what}`);
+
+export const invalid = (path: string, message: string) =>
+  new AppError("validation_failed", `Invalid ${path}`, [{ path, message }]);
+
+/** Postgres error codes the services translate into application errors. */
+export const UNIQUE_VIOLATION = "23505";
+
+/** Whether `error` is a unique-constraint violation of the constraint named `constraint`. */
+export function isUniqueViolation(error: unknown, constraint: string): boolean {
+  const { code, constraint: name } = (error ?? {}) as { code?: string; constraint?: string };
+  return code === UNIQUE_VIOLATION && name === constraint;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (value: string) => UUID.test(value);

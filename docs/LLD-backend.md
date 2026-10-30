@@ -545,6 +545,8 @@ In `multi` mode, setup creates the *platform admin* user and the first workspace
 
 ### 4.3 Project service
 
+**Built in M2 (step 4, ahead of sign-in)**: `services/project.service.ts`, `status.service.ts` and `label.service.ts` over `data/queries/*`, taking a `ServiceContext` (pool, workspace, clock, id source, translate, actor). Notes where the build made a choice the text leaves open: project creation takes a per-workspace advisory lock, because the key and colour are chosen by looking at the others (S22-06); lists sort by `lower(name)`, which is case-insensitive but not locale-aware; the `activity.payload` column holds the whole entry as the shared schema defines it (the `type` column repeats `payload.type`); `src/test/conformance/` holds the behaviour suite that the browser store and these services both pass.
+
 - `create`: validate `key` uniqueness (catch unique violation -> `409 key_taken`); insert project; create default statuses `Backlog(todo) / To Do(todo) / In Progress(active) / Done(done)` with generated positions (`a0`, `a1`, `a2`, `a3` via `generateNKeysBetween(null, null, 4)`); emit nothing to activity (activity is task-scoped).
 - `update`: name/description/color/key. **Changing `key` is disallowed after creation** in v0.1 (task identifiers `KEY-n` are shown and linked; avoiding redirects/aliases). `409` on version mismatch.
 - `archive/unarchive`: sets `archived_at`; archived projects are read-only: all task/status mutations in them throw `409 project_archived`.

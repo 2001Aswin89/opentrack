@@ -481,6 +481,20 @@ From LLD-backend 3 and 14 (sequence step 2). Built ahead of sign-in: user column
 | S21-07 | A workspace transaction sets `app.workspace_id` for that transaction only, rolls back everything on an error, and a connection reused afterwards has no workspace set. | I | covered (`schema.int.test.ts`) |
 | S21-08 | Database settings are read and checked in one place: a missing or malformed address, a pool size outside 1 to 100 or a pooled address without a direct migration address is refused with one message listing every problem. | U | covered (`database.test.ts`) |
 
+### M2 steps 4 and 6 (part): Projects, statuses and labels on Postgres (done)
+
+From LLD-backend 4.3, 4.5, 4.6 and 14. Built ahead of sign-in. Scenarios written before building. One conformance suite runs against both the browser store and the Postgres services, so the demo never promises what the server will not do. Checklist: errors and limits are in the shared suite; concurrency and tasks-dependent rules are below.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S22-01 | The project, status and label behaviours (create, key suggestion, colours, lists, archive, version checks, unique names, the 20-status limit, reorder, delete and move, label rename and delete) pass identically on the browser store and on Postgres. | U, I | covered (`catalog.conformance.test.ts`, `catalog.conformance.int.test.ts`) |
+| S22-02 | Deleting a status on Postgres moves its tasks, deleted ones too, to the end of the chosen status in their order, completes or reopens them by the target's category, records "moved because the status was deleted" for live tasks only, and leaves deleted tasks' updated time alone. | I | covered (`catalog.int.test.ts`) |
+| S22-03 | Changing a status's category sets or clears completion on its tasks; a task already completed keeps its time when the status stays done. | I | covered (`catalog.int.test.ts`) |
+| S22-04 | Deleting a status with more than 1,000 live tasks is refused and nothing moves. | I | covered (`catalog.int.test.ts`) |
+| S22-05 | Creating many statuses at once never passes the 20 limit and gives every one its own position. | I | covered (`catalog.int.test.ts`) |
+| S22-06 | Several projects created at once with the same name each get a different key (a lost race on a suggested key is retried); two asking for the same chosen key give exactly one `key_taken`. | I | covered (`catalog.int.test.ts`) |
+| S22-07 | One workspace's projects, statuses and labels are invisible to another's, by id and by key. | I | covered (`catalog.int.test.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.
