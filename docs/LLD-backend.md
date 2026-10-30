@@ -918,7 +918,7 @@ Multi-arch via `docker buildx`. Image labels: OCI source/version/license (Apache
 | Backend work | Node 22 + any Postgres 15+ | Set `DATABASE_URL`, then `npm run db:migrate && npm run dev` |
 | Integration tests | Postgres 15+ reachable as `TEST_DATABASE_URL` (a role allowed to create databases), **or** Docker | `npm run test:int`: global setup creates `pm_test_<random>`, migrates it, runs the suites, and drops it. If `TEST_DATABASE_URL` is unset and Docker is available, Testcontainers starts Postgres instead; if neither, the suite fails fast with instructions. |
 
-How to get Postgres: Docker Desktop (`npm run db:up`) or the native installer for your OS. The owner uses **Docker Desktop** (decided; on Windows it needs WSL 2 and hardware virtualisation enabled). CI uses a Postgres service container and sets `TEST_DATABASE_URL`.
+How to get Postgres: Docker Desktop (`npm run db:up`, which starts the `db` service of `docker-compose.yml`: Postgres 17, user, password and database `opentrack`, bound to 127.0.0.1:5432 only; `npm run db:down` stops it, `docker compose down -v` also deletes its data) or the native installer for your OS. The owner uses **Docker Desktop** (decided; on Windows it needs WSL 2 and hardware virtualisation enabled). CI uses a Postgres service container and sets `TEST_DATABASE_URL`.
 
 ### 10.5 Deploys and version skew (R32)
 

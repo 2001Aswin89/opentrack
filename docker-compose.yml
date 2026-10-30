@@ -1,0 +1,25 @@
+# Local Postgres for development and integration tests (docs/LLD-backend.md section 10).
+# `npm run db:up` starts it, `npm run db:down` stops it; the data stays in the volume until
+# `docker compose down -v`. This file is for developers: the release compose file, with the app
+# itself, comes in M3.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      # A development-only password; the service is reachable from this computer only (below).
+      POSTGRES_USER: opentrack
+      POSTGRES_PASSWORD: opentrack
+      POSTGRES_DB: opentrack
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - opentrack-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opentrack -d opentrack"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  opentrack-db:
