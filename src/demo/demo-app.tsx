@@ -59,7 +59,11 @@ export function DemoApp() {
       parseSimulation(typeof window === "undefined" ? "" : window.location.search),
     ),
   );
-  const [me] = useState<Me>(() => ({ id: DEMO_USER_ID, name: t("userMenu.demoUser") }));
+  const [me] = useState<Me>(() => ({
+    id: DEMO_USER_ID,
+    name: t("userMenu.demoUser"),
+    workspaceName: t("shell.workspaceName"),
+  }));
   const [demoControls] = useState<DemoControls>(() => ({ resetData: async () => reset() }));
 
   useEffect(() => {

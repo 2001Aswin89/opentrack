@@ -13,11 +13,13 @@ export const SINGLE_USER_ID = "00000000-0000-7000-8000-000000000001";
 export function singleUserAuthenticator(options: {
   pool: Pool;
   newId: () => string;
+  /** What to call the one person, in the instance's language. */
+  name?: string;
 }): () => Promise<Caller> {
   let workspaceId: string | undefined;
   return async () => {
     workspaceId ??= await findOrCreateWorkspace(options.pool, options.newId);
-    return { workspaceId, actorId: SINGLE_USER_ID };
+    return { workspaceId, actorId: SINGLE_USER_ID, name: options.name };
   };
 }
 

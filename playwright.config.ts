@@ -6,6 +6,10 @@ const GOLDEN_PATH = /golden-path\.spec\.ts$/;
 /** Timing checks run only when asked (npm run test:perf, docs/PERFORMANCE.md). */
 const PERFORMANCE = /performance\.spec\.ts$/;
 const measurePerformance = Boolean(process.env.OPENTRACK_PERF);
+/** The app on the server, with its database: opt-in (npm run test:server), needs Postgres. */
+const SERVER_APP = /server-app\.spec\.ts$/;
+const testServerApp = Boolean(process.env.OPENTRACK_SERVER_E2E);
+const SERVER_PORT = 3400;
 /**
  * The tests build the site under a path, as GitHub Pages serves a project site
  * (https://<owner>.github.io/<repository>/), so every test also proves the base path works (S8-05).
@@ -27,23 +31,50 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: PERFORMANCE },
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+      testIgnore: [PERFORMANCE, SERVER_APP],
+    },
     // Other engines run the golden path only (S7-09); Chromium runs everything.
     { name: "firefox", use: { ...devices["Desktop Firefox"] }, testMatch: GOLDEN_PATH },
     { name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: GOLDEN_PATH },
+    ...(testServerApp
+      ? [
+          {
+            name: "server",
+            use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SERVER_PORT}` },
+            testMatch: SERVER_APP,
+          },
+        ]
+      : []),
     ...(measurePerformance
       ? [{ name: "performance", use: { ...devices["Desktop Chrome"] }, testMatch: PERFORMANCE }]
       : []),
   ],
-  webServer: {
-    command: `npm run build:demo && node scripts/serve-static.mjs dist-e2e ${DEMO_PORT} ${BASE_PATH}`,
-    env: {
-      OPENTRACK_BASE_PATH: BASE_PATH,
-      OPENTRACK_SITE_URL: SITE_URL,
-      OPENTRACK_DEMO_DIST: "dist-e2e",
+  webServer: [
+    {
+      command: `npm run build:demo && node scripts/serve-static.mjs dist-e2e ${DEMO_PORT} ${BASE_PATH}`,
+      env: {
+        OPENTRACK_BASE_PATH: BASE_PATH,
+        OPENTRACK_SITE_URL: SITE_URL,
+        OPENTRACK_DEMO_DIST: "dist-e2e",
+      },
+      url: `${SITE_URL}/`,
+      reuseExistingServer: !isCI,
+      timeout: 240_000,
     },
-    url: `${SITE_URL}/`,
-    reuseExistingServer: !isCI,
-    timeout: 240_000,
-  },
+    ...(testServerApp
+      ? [
+          {
+            // The built app and a fresh database (scripts/serve-e2e-server.mts).
+            command: `npm run build && node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/serve-e2e-server.mts`,
+            env: { SERVER_E2E_PORT: String(SERVER_PORT) },
+            url: `http://localhost:${SERVER_PORT}/api/v1/healthz`,
+            reuseExistingServer: false,
+            timeout: 300_000,
+          },
+        ]
+      : []),
+  ],
 });
