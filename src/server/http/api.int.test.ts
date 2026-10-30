@@ -9,6 +9,7 @@ import { addWorkspace, scratchDatabase, testPool } from "../data/testing/databas
 import { SINGLE_USER_ID, singleUserAuthenticator } from "../tenancy/single-user";
 
 import { createApi, type ApiDeps } from "./api";
+import { createTokenBucketLimiter } from "./rate-limit";
 
 /** The HTTP API called directly, without a server (docs/TEST-PLAN.md S24-02 to S24-09). */
 
@@ -45,6 +46,25 @@ async function api(overrides: Partial<ApiDeps> = {}) {
 }
 
 const json = async (response: Response) => (await response.json()) as Record<string, unknown>;
+
+describe("S26-02 rate limits", () => {
+  it("refuses changes past the limit with Retry-After, while reads and the health check pass", async () => {
+    const rateLimiter = createTokenBucketLimiter({ now: () => 0, maxKeys: 10, idleMs: 60_000 });
+    const { send } = await api({
+      rateLimiter,
+      rateLimits: { readPerMinute: 0, writePerMinute: 2 },
+    });
+    const create = (name: string) => send("POST", "/projects", { body: { name } });
+    expect((await create("One")).status).toBe(201);
+    expect((await create("Two")).status).toBe(201);
+    const refused = await create("Three");
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get("retry-after")).toBe("30");
+    expect(await json(refused)).toMatchObject({ code: "rate_limited", retryAfter: 30 });
+    expect((await send("GET", "/projects")).status).toBe(200);
+    expect((await send("GET", "/healthz")).status).toBe(200);
+  });
+});
 
 describe("S24-02 failures are problem+json", () => {
   it("says what went wrong in the error model's terms", async () => {

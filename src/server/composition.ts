@@ -4,9 +4,11 @@ import { newId } from "@/shared/ids";
 import pkg from "../../package.json";
 
 import { loadDatabaseSettings } from "./config/database";
+import { loadRateLimitSettings } from "./config/rate-limits";
 import { loadServerSettings } from "./config/server";
 import { createPool, type Pool } from "./data/client";
 import { createApi } from "./http/api";
+import { createTokenBucketLimiter } from "./http/rate-limit";
 import { singleUserAuthenticator } from "./tenancy/single-user";
 
 /**
@@ -15,12 +17,16 @@ import { singleUserAuthenticator } from "./tenancy/single-user";
  * new pool on every edit, so they are kept on `globalThis`.
  */
 
+const RATE_LIMIT_MAX_KEYS = 50_000;
+const RATE_LIMIT_IDLE_MS = 15 * 60_000;
+
 type Running = { pool: Pool; handle: (request: Request) => Promise<Response> };
 const store = globalThis as typeof globalThis & { __opentrack?: Running };
 
 function start(): Running {
   const database = loadDatabaseSettings();
   const server = loadServerSettings();
+  const rateLimits = loadRateLimitSettings();
   const pool = createPool(database);
   const handle = createApi({
     pool,
@@ -29,6 +35,12 @@ function start(): Running {
     newId,
     translate: t,
     trustProxy: server.trustProxy,
+    rateLimits,
+    rateLimiter: createTokenBucketLimiter({
+      now: Date.now,
+      maxKeys: RATE_LIMIT_MAX_KEYS,
+      idleMs: RATE_LIMIT_IDLE_MS,
+    }),
     version: pkg.version,
     onError: (error, requestId) => console.error(`[${requestId}]`, error),
   });

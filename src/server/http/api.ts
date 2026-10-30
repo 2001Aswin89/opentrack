@@ -36,6 +36,7 @@ import {
 import type { ServiceContext } from "../services/context";
 
 import { problemResponse } from "./problem";
+import type { RateLimiter } from "./rate-limit";
 import { findRoute, type Route } from "./router";
 
 /**
@@ -67,6 +68,10 @@ export type ApiDeps = {
   /** Behind a reverse proxy, the original host is in `x-forwarded-host`. */
   trustProxy: boolean;
   version: string;
+  /** Without one, requests are not limited. */
+  rateLimiter?: RateLimiter;
+  /** Per person per minute; 0 turns a limit off. */
+  rateLimits?: { readPerMinute: number; writePerMinute: number };
   /** Called for requests that failed unexpectedly, so the host can log them. */
   onError?: (error: unknown, requestId: string) => void;
 };
@@ -365,6 +370,22 @@ async function readBody(request: Request): Promise<unknown> {
   }
 }
 
+const MINUTE_MS = 60_000;
+
+function limit(deps: ApiDeps, kind: "read" | "write", caller: Caller) {
+  if (!deps.rateLimiter || !deps.rateLimits) return;
+  const perMinute =
+    kind === "read" ? deps.rateLimits.readPerMinute : deps.rateLimits.writePerMinute;
+  if (perMinute === 0) return;
+  const result = deps.rateLimiter.take(`${kind}:${caller.workspaceId}:${caller.actorId ?? ""}`, {
+    limit: perMinute,
+    perMs: MINUTE_MS,
+  });
+  if (!result.allowed) {
+    throw new AppError("rate_limited", "Too many requests", [], result.retryAfterSeconds);
+  }
+}
+
 /** The API as one function: a request in, a response out. */
 export function createApi(deps: ApiDeps): (request: Request) => Promise<Response> {
   return async (request) => {
@@ -391,6 +412,7 @@ export function createApi(deps: ApiDeps): (request: Request) => Promise<Response
       const caller = match.route.isPublic
         ? { workspaceId: "", actorId: null }
         : await deps.authenticate(request);
+      if (!match.route.isPublic) limit(deps, changes ? "write" : "read", caller);
       const ctx: ServiceContext = {
         pool: deps.pool,
         workspaceId: caller.workspaceId,

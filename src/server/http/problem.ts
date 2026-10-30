@@ -57,12 +57,16 @@ export function problemResponse(
     code,
     requestId,
     ...(known && known.fieldErrors.length > 0 ? { errors: known.fieldErrors } : {}),
+    ...(known?.retryAfterSeconds === undefined ? {} : { retryAfter: known.retryAfterSeconds }),
   };
   const headers = new Headers({
     "content-type": "application/problem+json",
     "x-request-id": requestId,
     "cache-control": "no-store",
   });
+  if (known?.retryAfterSeconds !== undefined) {
+    headers.set("retry-after", String(known.retryAfterSeconds));
+  }
   return {
     response: new Response(JSON.stringify(body), { status: STATUS[code], headers }),
     unexpected: known === undefined || code === "internal_error",
