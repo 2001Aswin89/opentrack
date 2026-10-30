@@ -5,6 +5,8 @@
 
 export const ERROR_CODES = [
   "validation_failed",
+  "bad_request",
+  "payload_too_large",
   "not_found",
   "conflict",
   "key_taken",

@@ -6,6 +6,7 @@ import {
   diffFields,
   parseTaskKey,
 } from "@/shared/domain/tasks";
+import { AppError } from "@/shared/errors";
 import { clampPageSize, DEFAULT_PAGE_SIZE, parseOffsetCursor } from "@/shared/pagination";
 import type { Activity, ActivityPayload } from "@/shared/schemas/activity";
 import {
@@ -99,7 +100,7 @@ export async function listTasks(
 ): Promise<Page<Task>> {
   const parsed = parseOrThrow(TaskFilterSchema, filter);
   const offset = parseOffsetCursor(options?.cursor);
-  if (offset === null) throw invalid("cursor", "invalid_cursor");
+  if (offset === null) throw new AppError("bad_request", "Invalid cursor");
   const limit = clampPageSize(options?.limit ?? DEFAULT_PAGE_SIZE);
   return withWorkspaceTx(ctx.pool, ctx.workspaceId, async (db) => {
     await requireProjectById(db, ctx, parsed.projectId);

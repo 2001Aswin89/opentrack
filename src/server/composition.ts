@@ -1,0 +1,57 @@
+import { t } from "@/lib/i18n";
+import { newId } from "@/shared/ids";
+
+import pkg from "../../package.json";
+
+import { loadDatabaseSettings } from "./config/database";
+import { loadServerSettings } from "./config/server";
+import { createPool, type Pool } from "./data/client";
+import { createApi } from "./http/api";
+import { singleUserAuthenticator } from "./tenancy/single-user";
+
+/**
+ * The composition root (LLD-backend 1.3): reads the settings once, makes the pool and the API,
+ * and keeps them for the life of the process. In development, hot reload would otherwise open a
+ * new pool on every edit, so they are kept on `globalThis`.
+ */
+
+type Running = { pool: Pool; handle: (request: Request) => Promise<Response> };
+const store = globalThis as typeof globalThis & { __opentrack?: Running };
+
+function start(): Running {
+  const database = loadDatabaseSettings();
+  const server = loadServerSettings();
+  const pool = createPool(database);
+  const handle = createApi({
+    pool,
+    authenticate: singleUserAuthenticator({ pool, newId }),
+    now: () => new Date(),
+    newId,
+    translate: t,
+    trustProxy: server.trustProxy,
+    version: pkg.version,
+    onError: (error, requestId) => console.error(`[${requestId}]`, error),
+  });
+  return { pool, handle };
+}
+
+/** Answers an API request; a missing or malformed setting is a clear 503, not a crash. */
+export async function handleApi(request: Request): Promise<Response> {
+  try {
+    store.__opentrack ??= start();
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return new Response(
+      JSON.stringify({
+        code: "internal_error",
+        title: "The server is not configured",
+        detail: reason,
+      }),
+      {
+        status: 503,
+        headers: { "content-type": "application/problem+json", "cache-control": "no-store" },
+      },
+    );
+  }
+  return store.__opentrack.handle(request);
+}

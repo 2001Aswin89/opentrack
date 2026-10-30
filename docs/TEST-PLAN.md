@@ -508,6 +508,22 @@ From LLD-backend 4.4, 4.7 and 14. Built ahead of sign-in. Scenarios written befo
 | S23-05 | Two edits of the same task at once both apply or one is refused: a title edit based on a stale text version is never merged in silently. | I | covered (`tasks.int.test.ts`) |
 | S23-06 | One workspace never sees or changes another's tasks, by id, key or list. | I | covered (`tasks.int.test.ts`) |
 
+### M2 step 6: The HTTP API (done)
+
+From LLD-backend 1.2, 5.3, 6 and 14. Built ahead of sign-in: a single-user stand-in decides who is calling, and sign-in will replace only that. The handler works on standard `Request` and `Response`, so these tests call it directly against Postgres. Scenarios written after the first code, the one slip against the rule (noted in the pull request). Checklist: errors, malformed input, size, sites, health and ids are below; rate limits wait for sign-in.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S24-01 | Through the HTTP repository, the API and Postgres together, the same project, status, label and task behaviours pass as on the browser store (the two conformance suites). | I | covered (`http-repositories.conformance.int.test.ts`) |
+| S24-02 | A failure comes as `application/problem+json` with the status and code of the error model, the request id, and field errors for invalid input; an unexpected failure says nothing about its cause and is reported to the host. | I | covered (`api.int.test.ts`) |
+| S24-03 | A request that changes something with an Origin from another site is refused; the same site, and requests with no Origin (tools), are accepted; `x-forwarded-host` counts only when the proxy is trusted. | I | covered (`api.int.test.ts`) |
+| S24-04 | A body that is not JSON is `bad_request`, one over 1 MB is `payload_too_large`, an unknown path or method is `not_found`. | I | covered (`api.int.test.ts`) |
+| S24-05 | A paging number or cursor that cannot be read, and an unknown `by` for counts, are `bad_request`. | I | covered (`api.int.test.ts`) |
+| S24-06 | `/healthz`, `/readyz` and `/version` answer without a caller; `/readyz` fails with a plain error when the database does not answer. | I | covered (`api.int.test.ts`) |
+| S24-07 | A task filter written to a query string and read back is the same filter, for every field. | U | covered (`task-query.test.ts`) |
+| S24-08 | The single-user stand-in makes exactly one workspace, even when the first requests arrive together, and uses the demo's user id. | I | covered (`api.int.test.ts`) |
+| S24-09 | Every response carries a request id (a valid one sent in is kept), `Cache-Control: no-store` and the API stability header. | I | covered (`api.int.test.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.
