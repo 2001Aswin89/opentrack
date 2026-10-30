@@ -14,23 +14,36 @@ import { renderWithApp, TEST_ME } from "@/test/render-with-app";
 
 import { TaskDetails } from "./task-details";
 
-async function setup(options: { failUpdates?: boolean } = {}) {
+type Local = ReturnType<typeof setupLocal>;
+
+async function setup(
+  options: {
+    failUpdates?: boolean;
+    labels?: string[];
+    /** Replaces saving a task's fields, so a test can decide when each save finishes. */
+    update?: (local: Local) => Repositories["tasks"]["update"];
+    /** Replaces creating a label. */
+    createLabel?: (local: Local) => Repositories["labels"]["create"];
+  } = {},
+) {
   const local = setupLocal();
   const project = await local.projects.create({ name: "Website", key: "WEB" });
   await local.tasks.create({ projectId: project.id, title: "Design the home page" });
+  for (const name of options.labels ?? []) await local.labels.create({ name });
   const withStatuses = await local.projects.get("WEB");
+  const update = options.failUpdates
+    ? () => Promise.reject(new Error("offline"))
+    : (options.update?.(local) ?? local.tasks.update);
   const repositories: Repositories = {
     projects: local.projects,
     statuses: local.statuses,
-    labels: local.labels,
-    tasks: options.failUpdates
-      ? { ...local.tasks, update: () => Promise.reject(new Error("offline")) }
-      : local.tasks,
+    labels: { ...local.labels, create: options.createLabel?.(local) ?? local.labels.create },
+    tasks: { ...local.tasks, update },
   };
   const onClose = vi.fn();
   const closeRequestRef = createRef<() => void>() as RefObject<() => void>;
   closeRequestRef.current = onClose;
-  renderWithApp(
+  const app = renderWithApp(
     <TaskDetails
       project={withStatuses}
       taskKey="WEB-1"
@@ -42,10 +55,45 @@ async function setup(options: { failUpdates?: boolean } = {}) {
     { repositories, route: { name: "project", key: "WEB", view: "list" } },
   );
   await screen.findByDisplayValue("Design the home page");
-  return { local, onClose, closeRequestRef, user: userEvent.setup() };
+  return { local, onClose, closeRequestRef, queryClient: app.queryClient, user: userEvent.setup() };
 }
 
 const description = () => screen.getByLabelText("Description");
+
+/** Saves that wait until the test lets them finish, oldest first. */
+function heldSaves() {
+  const held: { finish: () => void; fail: () => void }[] = [];
+  const update =
+    (local: Local): Repositories["tasks"]["update"] =>
+    (id, input) =>
+      new Promise((resolve, reject) => {
+        held.push({
+          finish: () => resolve(local.tasks.update(id, input)),
+          fail: () => reject(new Error("offline")),
+        });
+      });
+  return { held, update };
+}
+
+/** Every value the labels field shows, in order, including ones gone by the next paint. */
+function watchLabelsField() {
+  const shown: string[] = [];
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      const name = (record.target as Element).getAttribute("aria-label") ?? "";
+      if (name.startsWith("Labels:")) shown.push(name);
+    }
+  });
+  observer.observe(document.body, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["aria-label"],
+  });
+  return { shown, stop: () => observer.disconnect() };
+}
+
+const labelNames = async (local: Local) =>
+  (await local.tasks.getByKey("WEB-1")).labels.map((label) => label.name);
 
 describe("task drawer text editing", () => {
   afterEach(() => cleanup());
@@ -173,6 +221,77 @@ describe("task drawer text editing", () => {
     await user.click(await screen.findByRole("menuitemradio", { name: "Me" }));
     await waitFor(async () =>
       expect((await local.tasks.getByKey("WEB-1")).assigneeId).toBe(TEST_ME.id),
+    );
+  });
+});
+
+describe("task drawer field edits", () => {
+  afterEach(() => cleanup());
+
+  it("S4-16 a changed label stays on screen until the saved task has replaced it", async () => {
+    const { local, user } = await setup({ labels: ["Admin"] });
+    const field = watchLabelsField();
+    await user.click(screen.getByRole("button", { name: /^Labels:/ }));
+    await user.click(await screen.findByRole("checkbox", { name: "Admin" }));
+    await waitFor(async () => expect(await labelNames(local)).toEqual(["Admin"]));
+    // Long enough for every update of this save to reach the screen.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    field.stop();
+    const afterTheClick = field.shown.slice(field.shown.indexOf("Labels: Admin"));
+    expect(new Set(afterTheClick)).toEqual(new Set(["Labels: Admin"]));
+  });
+
+  it("S4-16 a label ticked while another is being created is kept", async () => {
+    let finishCreating: () => void = () => undefined;
+    const { local, user } = await setup({
+      labels: ["Admin"],
+      createLabel: (l) => (input) =>
+        new Promise((resolve) => {
+          finishCreating = () => resolve(l.labels.create(input));
+        }),
+    });
+    await user.click(screen.getByRole("button", { name: /^Labels:/ }));
+    await user.type(await screen.findByLabelText("Find or create a label"), "Ad");
+    await user.click(screen.getByRole("button", { name: "Create label “Ad”" }));
+    await user.click(screen.getByRole("checkbox", { name: "Admin" }));
+    await waitFor(async () => expect(await labelNames(local)).toEqual(["Admin"]));
+
+    finishCreating();
+    await waitFor(async () => expect(await labelNames(local)).toEqual(["Admin", "Ad"]));
+  });
+
+  it("S4-07 an older save that fails says so and keeps the newest edit on screen", async () => {
+    const saves = heldSaves();
+    const { user } = await setup({ labels: ["Admin", "Photos"], update: saves.update });
+    await user.click(screen.getByRole("button", { name: /^Labels:/ }));
+    await user.click(await screen.findByRole("checkbox", { name: "Admin" }));
+    await user.click(screen.getByRole("checkbox", { name: "Photos" }));
+
+    saves.held[0]!.fail();
+    expect(await screen.findAllByText("Something went wrong. Try again.")).not.toHaveLength(0);
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Admin" }).checked).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Photos" }).checked).toBe(true);
+  });
+
+  it("S4-07 an edit to a second field does not leave the first stuck on its old edit", async () => {
+    const saves = heldSaves();
+    const { local, queryClient, user } = await setup({ update: saves.update });
+    await user.click(screen.getByRole("button", { name: /^Priority:/ }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "High" }));
+    await user.click(screen.getByRole("button", { name: /^Assignee:/ }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Me" }));
+    saves.held[0]!.finish();
+    saves.held[1]!.finish();
+    await waitFor(async () =>
+      expect((await local.tasks.getByKey("WEB-1")).assigneeId).toBe(TEST_ME.id),
+    );
+
+    // Another tab sets the priority back: the drawer follows the saved task, not the old edit.
+    const task = await local.tasks.getByKey("WEB-1");
+    await local.tasks.update(task.id, { priority: 0 });
+    await queryClient.invalidateQueries();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^Priority: No priority/ })).toBeTruthy(),
     );
   });
 });

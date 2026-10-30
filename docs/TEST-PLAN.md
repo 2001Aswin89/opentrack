@@ -188,7 +188,7 @@ Delivers LLD-frontend 4.3 and 4.5: a table grouped by status, sorting, inline ed
 | S4-04 | Undated tasks sort last; ties keep board order. | U | covered (`local-task-query.test.ts`) |
 | S4-05 | Inline status change moves the task to its new group at once; completion date follows the rule. | E | covered (`step4-list-drawer.spec.ts`) |
 | S4-06 | Inline priority and due date changes save at once and survive a reload. | E | covered (`task-row.test.tsx`, `step4-list-drawer.spec.ts`) |
-| S4-07 | A failed inline change rolls back and shows an error notification. | C | covered (`task-row.test.tsx`) |
+| S4-07 | A failed inline change rolls back and shows an error notification; an older save finishing never disturbs a newer edit. | C | covered (`task-row.test.tsx`, `task-details.test.tsx`) |
 | S4-08 | The task title is a real link (`?task=KEY-n`); Ctrl/Cmd+click opens the task in a new tab. | E | covered (`step4-list-drawer.spec.ts`) |
 | S4-09 | Opening a task by link on first load shows the drawer; back closes it; the URL updates. | E | covered (`step4-list-drawer.spec.ts`) |
 | S4-10 | An unknown or deleted task key in the URL shows a "not found" message in the drawer. | E | covered (`step4-list-drawer.spec.ts`) |
@@ -197,7 +197,7 @@ Delivers LLD-frontend 4.3 and 4.5: a table grouped by status, sorting, inline ed
 | S4-13 | A title save and a description save made back to back never conflict with each other (save queue). | C | covered (`text-save-queue.test.ts`) |
 | S4-14 | A text edit that conflicts with a change from another tab shows "Updated elsewhere" with Reload and Keep my change; both work. | C, E | covered (`task-details.test.tsx`, `step4-list-drawer.spec.ts`) |
 | S4-15 | Leaving or closing the tab with an unsaved or failed text save asks first. | C | covered (`task-details.test.tsx`) |
-| S4-16 | Labels: pick existing ones, create one inline, remove one; duplicates by case are refused. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-16 | Labels: pick existing ones, create one inline, remove one; duplicates by case are refused. A change stays on screen until the saved task replaces it, and a label ticked during a create is kept. | C, E | covered (`task-details.test.tsx`, `step4-list-drawer.spec.ts`) |
 | S4-17 | Subtasks: add inline, check off (moves to Done), progress updates on the parent row and card. | E | covered (`step4-list-drawer.spec.ts`) |
 | S4-18 | History lists created, moved and changed entries, newest first, and loads when expanded. | E | covered (`step4-list-drawer.spec.ts`) |
 | S4-19 | Deleting a task asks for confirmation, closes the drawer, removes it from the list and shows a notification. | E | covered (`step4-list-drawer.spec.ts`) |

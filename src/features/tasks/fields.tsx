@@ -411,6 +411,11 @@ export function LabelsField({
   const { toast } = useToast();
   const [query, setQuery] = useState("");
   const inputId = useId();
+  // Creating waits for the save; labels ticked meanwhile must not be lost when it finishes.
+  const latestValue = useRef(value);
+  useEffect(() => {
+    latestValue.current = value;
+  });
   const all = labels.data ?? [];
   const selected = all.filter((item) => value.includes(item.id));
   const wanted = query.trim();
@@ -425,7 +430,7 @@ export function LabelsField({
   async function createLabel() {
     try {
       const created = await create.mutateAsync({ name: wanted });
-      onChange([...value, created.id]);
+      onChange([...latestValue.current, created.id]);
       setQuery("");
     } catch (error) {
       toast({ title: t(errorMessageKey(error)), tone: "danger" });
