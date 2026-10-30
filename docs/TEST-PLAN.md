@@ -466,6 +466,21 @@ From the tester's QA, UI and UX audit of 22 Oct 2026 (answered item by item in d
 | S20-14 | Board columns share the width (at least 280 px each) instead of leaving empty space, and the board's sideways scrollbar sits at the bottom of the window, not under the cards (B4, V6). | E | covered (`qa-round1.spec.ts`) |
 | S20-15 | An empty board column says "No tasks" at the top, under its header (V7). | E | covered (`qa-round1.spec.ts`) |
 
+### M2 step 2: Database foundation (done)
+
+From LLD-backend 3 and 14 (sequence step 2). Built ahead of sign-in: user columns are plain text ids until the auth decision. Scenarios written before building. Integration tests (`*.int.test.ts`) run with `npm run test:int` against Postgres (`TEST_DATABASE_URL`, or `npm run db:up`); each run makes its own database and drops it. Checklist: no UI in this step; failure paths (bad settings, a failing migration) and concurrency (two runners) are below.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S21-01 | Migrations apply to an empty database in order, each is recorded once, and running them again changes nothing. | I | covered (`migrate.int.test.ts`) |
+| S21-02 | A migration that fails changes nothing (its transaction rolls back), stops the run, and the migrations before it stay applied. | I | covered (`migrate.int.test.ts`) |
+| S21-03 | Two runners started together apply every migration exactly once (the advisory lock). | I | covered (`migrate.int.test.ts`) |
+| S21-04 | The schema refuses what the design forbids: a task pointing at another project's status; a task number used twice in a project; a project key, status name or label name used twice in a workspace (labels ignoring case); a priority outside 0 to 4; a project key that is not 2 to 10 capitals and digits. | I | covered (`schema.int.test.ts`) |
+| S21-05 | The same names are allowed in another workspace, and nothing a workspace holds is visible through another's id. | I | covered (`schema.int.test.ts`) |
+| S21-06 | Deleting a project removes its statuses, tasks, task labels and activity; deleting a label removes its task labels; a status that still has tasks, deleted ones included, cannot be deleted. | I | covered (`schema.int.test.ts`) |
+| S21-07 | A workspace transaction sets `app.workspace_id` for that transaction only, rolls back everything on an error, and a connection reused afterwards has no workspace set. | I | covered (`schema.int.test.ts`) |
+| S21-08 | Database settings are read and checked in one place: a missing or malformed address, a pool size outside 1 to 100 or a pooled address without a direct migration address is refused with one message listing every problem. | U | covered (`database.test.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.
