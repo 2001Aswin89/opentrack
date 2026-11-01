@@ -4,11 +4,14 @@ import { newId } from "@/shared/ids";
 import pkg from "../../package.json";
 
 import { loadDatabaseSettings } from "./config/database";
+import { loadMaintenanceSettings } from "./config/maintenance";
 import { loadRateLimitSettings } from "./config/rate-limits";
 import { loadServerSettings } from "./config/server";
 import { createPool, type Pool } from "./data/client";
 import { createApi } from "./http/api";
 import { createTokenBucketLimiter } from "./http/rate-limit";
+import { runMaintenance } from "./maintenance/runner";
+import { startMaintenanceTimer } from "./maintenance/timer";
 import { singleUserAuthenticator } from "./tenancy/single-user";
 
 /**
@@ -27,7 +30,16 @@ function start(): Running {
   const database = loadDatabaseSettings();
   const server = loadServerSettings();
   const rateLimits = loadRateLimitSettings();
+  const maintenance = loadMaintenanceSettings();
   const pool = createPool(database);
+  if (maintenance.enabled) {
+    startMaintenanceTimer({
+      run: () => runMaintenance({ pool, settings: maintenance, now: () => new Date() }),
+      intervalMs: maintenance.intervalMinutes * 60_000,
+      log: (line) => console.log(line),
+      onError: (error) => console.error("Maintenance failed:", error),
+    });
+  }
   const handle = createApi({
     pool,
     authenticate: singleUserAuthenticator({ pool, newId, name: t("userMenu.you") }),

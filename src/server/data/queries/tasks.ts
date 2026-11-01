@@ -5,6 +5,8 @@ import type { Task, TaskCountGroup, TaskCounts, TaskFilter, TaskSort } from "@/s
 
 import type { Db } from "../tx";
 
+import { setTaskPositions } from "./columns";
+
 /**
  * Task queries (LLD-backend 3.2, 4.4). Every one leads with `workspace_id`. Filtering, sorting and
  * the Task view mirror the browser store (`local-task-query.ts`, `local-task-view.ts`), and the
@@ -245,31 +247,7 @@ export async function nextTaskNumber(
   return Number(rows[0]?.number);
 }
 
-/** The live tasks of a column in board order, leaving one out; for placing a task among them. */
-export async function columnTasks(
-  db: Db,
-  workspaceId: string,
-  statusId: string,
-  excludeId?: string,
-): Promise<{ id: string; position: string }[]> {
-  const { rows } = await db.query(
-    `select id, position from task
-     where workspace_id = $1 and status_id = $2 and deleted_at is null
-       and ($3::uuid is null or id <> $3)
-     order by position, id`,
-    [workspaceId, statusId, excludeId ?? null],
-  );
-  return rows.map((row) => ({ id: String(row.id), position: String(row.position) }));
-}
-
-/** Locks the columns for the rest of the transaction, in a fixed order so moves cannot deadlock. */
-export async function lockColumns(db: Db, workspaceId: string, statusIds: string[]): Promise<void> {
-  for (const id of [...new Set(statusIds)].sort()) {
-    await db.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [
-      `column:${workspaceId}:${id}`,
-    ]);
-  }
-}
+export { columnTasks, lockColumns } from "./columns";
 
 export type NewTask = {
   id: string;
@@ -380,13 +358,7 @@ export async function placeTask(
       where workspace_id = $1 and id = $2`,
     [workspaceId, id, placement.statusId, placement.position, placement.completedAt, placement.at],
   );
-  if (renumbered.size === 0) return;
-  await db.query(
-    `update task t set position = v.position
-       from unnest($2::uuid[], $3::text[]) as v(id, position)
-      where t.workspace_id = $1 and t.id = v.id`,
-    [workspaceId, [...renumbered.keys()], [...renumbered.values()]],
-  );
+  await setTaskPositions(db, workspaceId, renumbered);
 }
 
 /** Soft delete: the task and its live subtasks leave every list but keep their numbers. */

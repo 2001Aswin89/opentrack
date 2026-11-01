@@ -545,6 +545,21 @@ From LLD-backend 5.4. In-process token buckets per person for reads and for chan
 | S26-02 | The API answers 429 `rate_limited` with a `Retry-After` header once a person has used up their changes, while reads still pass; the health check is never limited. | K | covered |
 | S26-03 | Rate limit settings default to 600 reads and 120 changes a minute, read from the environment, and reject bad values. | U | covered |
 
+### M2 step 9: Maintenance runner and CLI
+
+From LLD-backend 8 and 12. A runner takes one advisory lock per tick, so only one replica works; it purges tasks deleted long ago, prunes old activity when asked to, and re-keys columns whose positions grew long. `npm run cli -- maintenance:run [--task <name>]` does the same once, for cron. The `sessions` task comes with sign-in. Scenarios written before building.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S27-01 | Maintenance settings default to on, every 15 minutes, 30 days for deleted tasks and keeping all activity; they are read from the environment and bad values are all reported together. | U | covered (`maintenance.test.ts`) |
+| S27-02 | Purging removes tasks (and their subtasks, labels and history) deleted longer ago than the retention, in batches, and keeps newer deleted tasks and every live task, in every workspace. | I | covered (`maintenance.int.test.ts`) |
+| S27-03 | With activity retention at 0 nothing is pruned; with a number of days, only older history goes and newer stays. | I | covered (`maintenance.int.test.ts`) |
+| S27-04 | A column with a long position key is re-keyed in the same order with short keys; a column with short keys, and a deleted task's key, are left alone. | I | covered (`maintenance.int.test.ts`) |
+| S27-05 | While one runner holds the lock, another run does nothing and says it skipped; once the lock is released the next run does the work. | I | covered (`maintenance.int.test.ts`) |
+| S27-06 | A run can be limited to one task; the time budget stops a run between batches and the next run continues. | I | covered (`maintenance.int.test.ts`) |
+| S27-07 | The timer runs at its interval, never starts a run while one is going, keeps going after a failed run, logs a summary line, and stops when told. | U | covered (`timer.test.ts`) |
+| S27-08 | `maintenance:run` runs once and prints what each task did; `--task` limits it; an unknown task, a missing task name, an unknown command and a missing `DATABASE_URL` exit with a message and a non-zero code; the real script starts under plain Node. | U | covered (`cli.test.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.
