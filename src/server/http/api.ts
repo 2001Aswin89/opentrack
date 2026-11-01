@@ -35,6 +35,8 @@ import {
 } from "../services/task.service";
 import type { ServiceContext } from "../services/context";
 
+import { API_DOCS, API_SCHEMAS } from "./api-docs";
+import { buildOpenApi } from "./openapi";
 import { problemResponse } from "./problem";
 import type { RateLimiter } from "./rate-limit";
 import { findRoute, type Route } from "./router";
@@ -121,6 +123,8 @@ function countGroup(query: URLSearchParams): TaskCountGroup {
 const object = <T>(body: unknown): T =>
   (body !== null && typeof body === "object" && !Array.isArray(body) ? body : {}) as T;
 
+export const API_TITLE = "OpenTrack API";
+
 const routes: Route<Handler>[] = [
   // ----- health (public)
   { method: "GET", pattern: "/healthz", isPublic: true, handler: async () => ok({ status: "ok" }) },
@@ -138,6 +142,22 @@ const routes: Route<Handler>[] = [
     pattern: "/version",
     isPublic: true,
     handler: async (_input, deps) => ok({ version: deps.version }),
+  },
+  {
+    method: "GET",
+    pattern: "/openapi.json",
+    isPublic: true,
+    handler: async (_input, deps) =>
+      ok(
+        buildOpenApi({
+          title: API_TITLE,
+          version: deps.version,
+          routes,
+          docs: API_DOCS,
+          schemas: API_SCHEMAS,
+          prefix: API_PREFIX,
+        }),
+      ),
   },
 
   // ----- who is calling
@@ -342,6 +362,9 @@ const routes: Route<Handler>[] = [
     },
   },
 ];
+
+/** The routes, for the OpenAPI document and its tests. */
+export const apiRoutes: readonly Route<Handler>[] = routes;
 
 /** A request that changes something must come from this site (LLD-backend 5.3). */
 function sameOrigin(request: Request, trustProxy: boolean): boolean {

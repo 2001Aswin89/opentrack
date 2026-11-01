@@ -560,6 +560,19 @@ From LLD-backend 8 and 12. A runner takes one advisory lock per tick, so only on
 | S27-07 | The timer runs at its interval, never starts a run while one is going, keeps going after a failed run, logs a summary line, and stops when told. | U | covered (`timer.test.ts`) |
 | S27-08 | `maintenance:run` runs once and prints what each task did; `--task` limits it; an unknown task, a missing task name, an unknown command and a missing `DATABASE_URL` exit with a message and a non-zero code; the real script starts under plain Node. | U | covered (`cli.test.ts`) |
 
+### M2 step 10: OpenAPI document
+
+From LLD-backend 6.4. The API is described as OpenAPI 3.1 from the route table and the schemas the services validate with; a committed copy in `docs/api/openapi.json` is checked against what the code produces, and `npm run openapi` updates it.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S28-01 | Every route has a description and every description has a route; each route appears once, under its path with `{name}` parameters. | U | covered (`api-docs.test.ts`) |
+| S28-02 | Operation ids are unique; path parameters are declared; a route with a body declares it and one without does not; a task filter is described as query parameters with the project required. | U | covered (`api-docs.test.ts`) |
+| S28-03 | Each operation uses the status its handler returns, every `$ref` points at something defined, errors are described everywhere and the rate limit on every route that has one. | U | covered (`api-docs.test.ts`) |
+| S28-04 | Limits in the document come from the schemas: the title length and the strict body of a create-task request. | U | covered (`api-docs.test.ts`) |
+| S28-05 | The committed `docs/api/openapi.json` equals the generated document. | U | covered (`api-docs.test.ts`) |
+| S28-06 | `GET /api/v1/openapi.json` answers without a caller, with the running version. | U | covered (`api-docs.test.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.
