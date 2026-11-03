@@ -9,18 +9,22 @@ Free, self-hosted project tracking for freelancers and small businesses.
 ```bash
 git clone https://github.com/2001Aswin89/opentrack.git
 cd opentrack/docker
-cp .env.example .env   # set POSTGRES_PASSWORD
-docker compose up -d   # then open http://localhost:3000
+cp .env.example .env           # set POSTGRES_PASSWORD
+docker compose up -d --build   # then open http://localhost:3000/app
 ```
 
-[`docker/README.md`](docker/README.md) covers your own domain with HTTPS, backups, moving data with an export, upgrades and every setting.
+There is no sign-in yet, so it opens to your own computer only; reach a server through an SSH
+tunnel until a release with accounts is out. Step by step:
+[on a 1 GB server](docker/guides/vps.md) or [on your own computer](docker/guides/own-computer.md).
+[`docker/README.md`](docker/README.md) covers your own domain with HTTPS, backups, moving data with
+an export (the demo can download one too), upgrades and every setting.
 
 ## Why OpenTrack
 
 - **Free and open source** under the Apache 2.0 licence. Anyone may run it, change it and offer it to others.
 - **Your data stays with you.** It runs on your own server, or on your own computer; nothing is sent anywhere else.
 - **Small and simple.** One container and a Postgres database, sized to run on the cheapest servers.
-- **Built for real work.** Projects, tasks, list and board views, labels, and (in v0.1) invite links, roles and comments for small teams.
+- **Built for real work.** Projects, tasks, list and board views, labels and comments, and (in v0.1) invite links and roles for small teams.
 
 ## Documentation
 

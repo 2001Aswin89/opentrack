@@ -72,7 +72,8 @@ describe("S39-01 the settings tables match what is read", () => {
 describe("S39-02 what the guides mention exists", () => {
   const scripts = JSON.parse(read("package.json")).scripts;
 
-  for (const guide of guides) {
+  // The repository's README carries the short version of the install steps too.
+  for (const guide of [...guides, "README.md"]) {
     it(`${guide}: files, folders, links and npm scripts`, () => {
       const text = read(guide);
       const missing = [];

@@ -692,7 +692,7 @@ From PLAN.md M3 (docs and the non-expert install path). A guide for a 1 GB virtu
 | ID | Scenario | Level | Status |
 |---|---|---|---|
 | S39-01 | Every setting the server reads appears in the settings table of `docker/README.md`, and the table names none that it does not read. | U | covered (`install-docs.test.mjs`) |
-| S39-02 | Every file, folder and `npm run` script the guides mention exists. | U | covered (`install-docs.test.mjs`) |
+| S39-02 | Every file, folder and `npm run` script the guides (and the repository's README) mention exists. | U | covered (`install-docs.test.mjs`) |
 | S39-03 | Each guide says before its first command that there is no sign-in yet, and how to keep the instance private until there is. | U | covered (`install-docs.test.mjs`) |
 
 ### M4 step 1: Dependency updates and contribution templates
