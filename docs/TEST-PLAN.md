@@ -744,7 +744,7 @@ Found by trying the demo by hand on 2026-11-04 (desktop, keyboard). Each finding
 | ID | Scenario | Level | Status |
 |---|---|---|---|
 | S44-01 | Escape in quick add, in the list or on the board, puts focus back on that group's or column's add button, so the keyboard keeps its place instead of starting again at the top of the page. | E | covered (`exploratory-1.spec.ts`) |
-| S44-02 | `^monday` to `^sunday` (or `^mon` to `^sun`) set the due date to the coming such day, today included; the preview says so before the task is created. | U, E | covered (`quick-add.test.ts`, `exploratory-1.spec.ts`) |
+| S44-02 | `^monday` to `^sunday` (or `^mon` to `^sun`) set the due date to the coming such day, today included; the preview says so before the task is created, and the keyboard shortcuts list names the forms. | U, E | covered (`quick-add.test.ts`, `exploratory-1.spec.ts`) |
 | S44-03 | `/projects`, the address every project's address starts with, shows the project list instead of "Page not found". | U, E | covered (`routes.test.ts`, `exploratory-1.spec.ts`) |
 | S44-04 | A page that does not exist, and a project that does not exist, name the browser tab after themselves instead of keeping the previous page's name. | E | covered (`exploratory-1.spec.ts`) |
 | S44-05 | A project that does not exist offers a way back to the project list, as the page-not-found screen does. | E | covered (`exploratory-1.spec.ts`) |

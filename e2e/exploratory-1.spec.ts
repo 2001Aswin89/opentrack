@@ -139,3 +139,10 @@ test("S44-08 the browser's Back button closes the palette", async ({ page }) => 
   await page.keyboard.press("ControlOrMeta+k");
   await expect(palette).toBeVisible();
 });
+
+test("S44-02 the shortcuts list names the due date forms", async ({ page }) => {
+  await open(page, "list");
+  await main(page).getByRole("heading", { level: 1 }).click();
+  await page.keyboard.press("?");
+  await expect(page.getByText(/a weekday such as \^fri/)).toBeVisible();
+});

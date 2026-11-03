@@ -541,7 +541,7 @@
   "quickAdd.titleNeeded": "Type a title as well.",
   "shortcuts.groupQuickAdd": "While adding a task",
   "shortcuts.tokenPriority": "Set the priority",
-  "shortcuts.tokenDue": "Set the due date",
+  "shortcuts.tokenDue": "Set the due date: ^today, ^tomorrow, a weekday such as ^fri, or a date such as ^2026-11-20",
   "shortcuts.tokenLabel": "Add a label",
   "shortcuts.tokenMe": "Assign it to you",
   "keys.priorityToken": "!high",
