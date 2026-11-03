@@ -13,6 +13,12 @@ import {
   setProjectArchived,
   updateProject,
 } from "../services/project.service";
+import {
+  createComment,
+  deleteComment,
+  listComments,
+  updateComment,
+} from "../services/comment.service";
 import { createLabel, deleteLabel, listLabels, updateLabel } from "../services/label.service";
 import {
   createStatus,
@@ -319,6 +325,20 @@ const routes: Route<Handler>[] = [
     handler: async ({ ctx, params }) => page(await taskActivity(ctx, params.id ?? "")),
   },
   {
+    method: "GET",
+    pattern: "/tasks/:id/comments",
+    handler: async ({ ctx, params, query }) => {
+      const { limit, cursor } = listing(query);
+      return ok(await listComments(ctx, params.id ?? "", { limit, cursor }));
+    },
+  },
+  {
+    method: "POST",
+    pattern: "/tasks/:id/comments",
+    handler: async ({ ctx, params, body }) =>
+      ok(await createComment(ctx, params.id ?? "", object(body)), 201),
+  },
+  {
     method: "POST",
     pattern: "/tasks/:id/move",
     handler: async ({ ctx, params, body }) =>
@@ -358,6 +378,22 @@ const routes: Route<Handler>[] = [
     pattern: "/tasks/:id",
     handler: async ({ ctx, params }) => {
       await removeTask(ctx, params.id ?? "");
+      return noContent;
+    },
+  },
+
+  // ----- comments
+  {
+    method: "PATCH",
+    pattern: "/comments/:id",
+    handler: async ({ ctx, params, body }) =>
+      ok(await updateComment(ctx, params.id ?? "", object(body))),
+  },
+  {
+    method: "DELETE",
+    pattern: "/comments/:id",
+    handler: async ({ ctx, params }) => {
+      await deleteComment(ctx, params.id ?? "");
       return noContent;
     },
   },

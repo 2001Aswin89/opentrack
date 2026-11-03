@@ -1,6 +1,7 @@
 import * as z from "zod/mini";
 
 import { ActivitySchema } from "@/shared/schemas/activity";
+import { CommentInputSchema, CommentSchema } from "@/shared/schemas/comment";
 import {
   CreateLabelInputSchema,
   LabelSchema,
@@ -40,6 +41,7 @@ export const API_SCHEMAS = {
   Label: LabelSchema,
   Task: TaskSchema,
   Activity: ActivitySchema,
+  Comment: CommentSchema,
 } as const;
 
 const created = 201;
@@ -281,6 +283,31 @@ const docs: Record<string, RouteDoc> = {
     response: ref("Task"),
   },
   "DELETE /tasks/:id": { tag: "Tasks", summary: "Delete a task", status: noContent },
+
+  "GET /tasks/:id/comments": {
+    tag: "Comments",
+    summary: "A task's comments, oldest first; deleted ones stay as markers without their text",
+    query: { params: PAGE_PARAMS },
+    response: listOf(ref("Comment")),
+  },
+  "POST /tasks/:id/comments": {
+    tag: "Comments",
+    summary: "Comment on a task",
+    body: CommentInputSchema,
+    status: created,
+    response: ref("Comment"),
+  },
+  "PATCH /comments/:id": {
+    tag: "Comments",
+    summary: "Change your own comment",
+    body: CommentInputSchema,
+    response: ref("Comment"),
+  },
+  "DELETE /comments/:id": {
+    tag: "Comments",
+    summary: "Delete your own comment",
+    status: noContent,
+  },
 
   "GET /labels": {
     tag: "Labels",

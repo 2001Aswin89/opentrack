@@ -8,7 +8,7 @@
 export const EXPORT_SCHEMA_VERSION = 1;
 
 export type ExportSection =
-  "projects" | "statuses" | "labels" | "tasks" | "taskLabels" | "activity";
+  "projects" | "statuses" | "labels" | "tasks" | "taskLabels" | "activity" | "comments";
 
 export type TableSpec = {
   section: ExportSection;
@@ -100,6 +100,13 @@ export const EXPORT_TABLES: readonly TableSpec[] = [
     columns: ["id", "task_id", "actor_id", "type", "payload", "created_at"],
     key: ["id"],
     json: ["payload"],
+  },
+  {
+    // Added within schema version 1: an older export simply has none.
+    section: "comments",
+    table: "comment",
+    columns: ["id", "task_id", "author_id", "body", "created_at", "updated_at", "deleted_at"],
+    key: ["id"],
   },
 ];
 

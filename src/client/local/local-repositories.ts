@@ -41,5 +41,11 @@ export function createRepositoriesFromCommands(commands: LocalCommands): Reposit
       update: async (id, input) => commands.updateLabel(id, input),
       remove: async (id) => commands.deleteLabel(id),
     },
+    comments: {
+      list: async (taskId, options) => commands.listComments(taskId, options),
+      create: async (taskId, input) => commands.createComment(taskId, input),
+      update: async (id, input) => commands.updateComment(id, input),
+      remove: async (id) => commands.deleteComment(id),
+    },
   };
 }

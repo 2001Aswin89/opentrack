@@ -629,6 +629,22 @@ From HLD 7 and LLD-backend 3.5. Migrations run at start on people's own servers 
 | S33-02 | Migration files are named `NNNN_words.sql` and numbered from 0001 without gaps or repeats. | U | covered (`lint-migrations.test.mjs`) |
 | S33-03 | The project's own migrations pass. | U | covered (`lint-migrations.test.mjs`) |
 
+### M2.5 step 3: Comments
+
+From LLD-backend 4.10 and LLD-frontend 4.5. Comments on a task, oldest first, with the same rules on the browser store, the Postgres services and the HTTP API (one conformance suite). Built ahead of members and sign-in: the author is the person using the app, shown as "You"; others show as "Someone" until members exist.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S34-01 | Comments are added oldest first, by the person, with the text trimmed, and page without gaps. | K | covered (`comments.conformance.ts`) |
+| S34-02 | An empty or too long comment, one on a missing or deleted task, and any new comment or edit in an archived project are refused. | K | covered (`comments.conformance.ts`) |
+| S34-03 | Editing a comment changes its text and marks it edited; an empty edit is refused. | K | covered (`comments.conformance.ts`) |
+| S34-04 | Deleting a comment leaves a marker without its text; a deleted or unknown comment cannot be changed or deleted again. | K | covered (`comments.conformance.ts`) |
+| S34-05 | Another person cannot edit or delete a comment; a comment in another workspace is not found. | I | covered (`comments.int.test.ts`) |
+| S34-06 | Comments are purged with a task deleted long ago, and are part of the export (S29-01, S29-03) and the query-plan check (S32-01). | I | covered (`comments.int.test.ts`) |
+| S34-07 | In the drawer: the composer sends with its button or Ctrl+Enter and clears; Edit focuses the text and saving marks it edited; Delete asks first and leaves "Comment deleted"; a failed send keeps the text and says so. | C | covered (`comments-section.test.tsx`) |
+| S34-08 | In an archived project comments show without the composer or the actions. | C | covered (`comments-section.test.tsx`) |
+| S34-09 | In the demo a comment written in the drawer, with markdown, is kept across a reload. | E | covered (`comments.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

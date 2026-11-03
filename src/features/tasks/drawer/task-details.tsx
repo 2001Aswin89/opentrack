@@ -23,6 +23,7 @@ import { useTask } from "../queries";
 import { useDeleteTask } from "../use-delete-task";
 import { DrawerSkeleton } from "../task-skeletons";
 import { useTaskEdit } from "../use-task-edit";
+import { CommentsSection } from "../comments/comments-section";
 
 import { DescriptionField } from "./description-field";
 import { History } from "./history";
@@ -305,6 +306,8 @@ function LoadedTask(props: DetailsProps & { task: Task }) {
         {task.parentId === null ? (
           <Subtasks project={project} task={task} view={view} state={state} readOnly={readOnly} />
         ) : null}
+
+        <CommentsSection task={task} readOnly={readOnly} />
 
         <History task={task} today={today} />
 

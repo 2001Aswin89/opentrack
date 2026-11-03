@@ -125,5 +125,14 @@ export function createHttpRepositories(options: HttpOptions): Repositories {
       update: (labelId, input) => call("PATCH", `/labels/${id(labelId)}`, { body: input }),
       remove: (labelId) => call("DELETE", `/labels/${id(labelId)}`),
     },
+    comments: {
+      list: (taskId, listOptions) =>
+        call("GET", `/tasks/${id(taskId)}/comments`, {
+          query: { limit: listOptions?.limit, cursor: listOptions?.cursor },
+        }),
+      create: (taskId, input) => call("POST", `/tasks/${id(taskId)}/comments`, { body: input }),
+      update: (commentId, input) => call("PATCH", `/comments/${id(commentId)}`, { body: input }),
+      remove: (commentId) => call("DELETE", `/comments/${id(commentId)}`),
+    },
   };
 }

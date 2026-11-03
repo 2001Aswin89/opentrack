@@ -7,6 +7,7 @@ import { newId } from "@/shared/ids";
 import { addWorkspace, testPool } from "@/server/data/testing/database";
 import { createApi } from "@/server/http/api";
 import { describeCatalogConformance } from "@/test/conformance/catalog.conformance";
+import { describeCommentsConformance } from "@/test/conformance/comments.conformance";
 import { describeTasksConformance } from "@/test/conformance/tasks.conformance";
 
 import { createHttpRepositories } from "./http-repositories";
@@ -40,3 +41,4 @@ async function overHttp() {
 
 describeCatalogConformance("HTTP + Postgres", overHttp);
 describeTasksConformance("HTTP + Postgres", overHttp);
+describeCommentsConformance("HTTP + Postgres", overHttp);

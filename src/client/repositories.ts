@@ -1,4 +1,5 @@
 import type { Activity } from "@/shared/schemas/activity";
+import type { Comment, CommentInput } from "@/shared/schemas/comment";
 import type {
   CreateLabelInput,
   Label,
@@ -102,9 +103,24 @@ export interface LabelRepository {
   remove(id: string): Promise<void>;
 }
 
+export interface CommentRepository {
+  /**
+   * Oldest first, one page at a time; deleted comments stay as markers without their text.
+   * Rejects with "not_found" for a task that does not exist or was deleted.
+   */
+  list(taskId: string, options?: { cursor?: string; limit?: number }): Promise<Page<Comment>>;
+  /** Rejects with "validation_failed" (empty or too long) or "project_archived". */
+  create(taskId: string, input: CommentInput): Promise<Comment>;
+  /** The author's own comment only ("forbidden" otherwise); last write wins. */
+  update(id: string, input: CommentInput): Promise<Comment>;
+  /** The author's own comment only; it stays in the timeline as deleted. */
+  remove(id: string): Promise<void>;
+}
+
 export interface Repositories {
   projects: ProjectRepository;
   statuses: StatusRepository;
   tasks: TaskRepository;
   labels: LabelRepository;
+  comments: CommentRepository;
 }

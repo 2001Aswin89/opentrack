@@ -1,6 +1,7 @@
 import type { MessageKey } from "@/lib/i18n";
 import { buildDefaultStatuses } from "@/shared/domain/statuses";
 import type { Activity } from "@/shared/schemas/activity";
+import type { Comment } from "@/shared/schemas/comment";
 import type { Label } from "@/shared/schemas/label";
 import type { Project } from "@/shared/schemas/project";
 import type { Status } from "@/shared/schemas/status";
@@ -11,7 +12,7 @@ import type { Task } from "@/shared/schemas/task";
  * subtask counts) are computed when reading, like the server's queries do.
  */
 
-export const DEMO_SCHEMA_VERSION = 2;
+export const DEMO_SCHEMA_VERSION = 3;
 
 /** The demo has no accounts; its single user has this fixed id (docs/LLD-frontend.md 2). */
 export const DEMO_USER_ID = "00000000-0000-7000-8000-000000000001";
@@ -28,6 +29,7 @@ export type DemoData = {
   tasks: StoredTask[];
   labels: Label[];
   activity: Activity[];
+  comments: Comment[];
 };
 
 export function emptyDemoData(): DemoData {
@@ -38,6 +40,7 @@ export function emptyDemoData(): DemoData {
     tasks: [],
     labels: [],
     activity: [],
+    comments: [],
   };
 }
 
@@ -67,14 +70,23 @@ export function upgradeDemoData(raw: unknown, deps: UpgradeDeps): DemoData | nul
     };
   }
 
-  if (
-    data.schemaVersion === DEMO_SCHEMA_VERSION &&
+  const hasVersion2Shape =
     isArray(data.projects) &&
     isArray(data.statuses) &&
     isArray(data.tasks) &&
     isArray(data.labels) &&
-    isArray(data.activity)
-  ) {
+    isArray(data.activity);
+
+  // Version 3 added comments; everything else is as it was.
+  if (data.schemaVersion === 2 && hasVersion2Shape) {
+    return {
+      ...(data as Omit<DemoData, "schemaVersion" | "comments">),
+      schemaVersion: DEMO_SCHEMA_VERSION,
+      comments: [],
+    };
+  }
+
+  if (data.schemaVersion === DEMO_SCHEMA_VERSION && hasVersion2Shape && isArray(data.comments)) {
     return data as DemoData;
   }
 

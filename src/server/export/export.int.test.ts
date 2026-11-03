@@ -70,6 +70,9 @@ async function filledWorkspace() {
     await send("POST", "/tasks", { projectId: project?.id, title: `Task ${i}` });
   }
   await send("PATCH", `/tasks/${parent?.id}`, { title: "Launch v2", textVersion: 1 });
+  await send("POST", `/tasks/${parent?.id}/comments`, { body: "Looks good" });
+  const gone = await send("POST", `/tasks/${parent?.id}/comments`, { body: "Typo" });
+  await send("DELETE", `/comments/${gone?.id}`);
   return { workspaceId, project, parent, child };
 }
 
@@ -110,6 +113,7 @@ describe("S29-01 export", () => {
       labels: 2,
       tasks: 8,
       taskLabels: 2,
+      comments: 2,
       activity: document.activity.length,
     });
     expect(document.statuses.length).toBeGreaterThan(0);

@@ -8,6 +8,7 @@ import { newId } from "@/shared/ids";
 
 import { loadDatabaseSettings } from "../config/database";
 import type { ServiceContext } from "../services/context";
+import { createComment, listComments } from "../services/comment.service";
 import { board, createProject } from "../services/project.service";
 import { countTasks, getTaskByKey, listTasks, taskActivity } from "../services/task.service";
 
@@ -26,7 +27,7 @@ import { withTx } from "./tx";
 const MIGRATIONS_DIR = fileURLToPath(new URL("../../../migrations", import.meta.url));
 const OTHER_TASKS = 20_000;
 const OWN_TASKS = 300;
-const BIG_TABLES = ["task", "activity", "task_label"];
+const BIG_TABLES = ["task", "activity", "task_label", "comment"];
 
 let pool: Pool;
 let drop: () => Promise<void>;
@@ -79,6 +80,13 @@ async function seed(workspaceId: string, project: string, tasks: number) {
             jsonb_build_object('type', 'task.created', 'title', title),
             now() - (number % 400) * interval '1 day'
        from task where workspace_id = $1`,
+    [workspaceId],
+  );
+  await pool.query(
+    `insert into comment (id, workspace_id, task_id, author_id, body, created_at)
+     select gen_random_uuid(), workspace_id, id, 'someone', 'A comment on ' || title,
+            now() - (number % 100) * interval '1 hour'
+       from task, generate_series(1, 2) where workspace_id = $1 and number % 2 = 0`,
     [workspaceId],
   );
   const labels = [newId(), newId()];
@@ -195,6 +203,8 @@ describe("S32-01 the app's reads use indexes on a shared instance", () => {
     await expectIndexed(() => getTaskByKey(ctx, "WEB-17"));
     const task = await getTaskByKey(ctx, "WEB-17");
     await expectIndexed(() => taskActivity(ctx, task.id));
+    await createComment(ctx, task.id, { body: "A note" });
+    await expectIndexed(() => listComments(ctx, task.id));
   });
 });
 

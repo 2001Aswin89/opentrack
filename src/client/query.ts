@@ -17,6 +17,8 @@ export const qk = {
   /** A few tasks matching a search (the command palette); refreshed with the other task queries. */
   taskSearch: (filter: Record<string, unknown>) => ["tasks", "search", filter] as const,
   activity: (taskId: string) => ["activity", taskId] as const,
+  /** A task's comments, oldest first, page by page. */
+  comments: (taskId: string) => ["comments", taskId] as const,
   /** Labels, with how many tasks use each when `counts` (the labels manager). */
   labels: (counts = false) => ["labels", { counts }] as const,
 };
