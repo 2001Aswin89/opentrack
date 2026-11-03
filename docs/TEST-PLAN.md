@@ -645,6 +645,14 @@ From LLD-backend 4.10 and LLD-frontend 4.5. Comments on a task, oldest first, wi
 | S34-08 | In an archived project comments show without the composer or the actions. | C | covered (`comments-section.test.tsx`) |
 | S34-09 | In the demo a comment written in the drawer, with markdown, is kept across a reload. | E | covered (`comments.spec.ts`) |
 
+### Fix: a lost database connection
+
+Found by CI: when Postgres ended an idle pooled connection (a restart, an administrator, a dropped test database), the driver's error had no listener and ended the Node process.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S35-01 | A pooled connection ended by the server while idle is reported and replaced, and the pool keeps answering. | I | covered (`pool.int.test.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.
