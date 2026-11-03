@@ -5,6 +5,7 @@
   "app.titleSeparator": " · ",
   "app.demoTitle": "OpenTrack demo",
   "app.demoNotice": "Demo: everything you create stays in this browser.",
+  "app.demoNoticeNotSaving": "Demo: this browser is not saving it, so what you create lasts until you close the page.",
   "home.paletteHeading": "Label colours",
   "palette.gray": "Gray",
   "palette.red": "Red",

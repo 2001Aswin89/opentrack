@@ -48,3 +48,49 @@ for (const theme of ["light", "dark"] as const) {
     expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
   });
 }
+
+test.describe("S47-01 when this browser cannot keep the demo", () => {
+  test("blocked storage: the notice says changes last until the page is closed", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", {
+        get() {
+          throw new DOMException("Storage is disabled", "SecurityError");
+        },
+      });
+    });
+    await page.goto("./");
+    await expect(page.getByText(/this browser is not saving it/)).toBeVisible();
+    await expect(page.getByText("Demo: everything you create stays in this browser.")).toHaveCount(
+      0,
+    );
+  });
+
+  test("a save that fails later switches the notice", async ({ page }) => {
+    await page.goto("./");
+    await expect(
+      page.getByText("Demo: everything you create stays in this browser."),
+    ).toBeVisible();
+    await page.evaluate(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException("Quota exceeded", "QuotaExceededError");
+      };
+    });
+    await main(page).getByRole("button", { name: "New project" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "New project" });
+    await dialog.getByLabel("Project name").fill("Too much");
+    await dialog.getByRole("button", { name: "Create project" }).click();
+    await expect(page.getByText(/this browser is not saving it/)).toBeVisible();
+  });
+});
+
+test("S47-02 the demo and the landing page load without uncaught errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  for (const path of ["../", "./", "./#/projects/MBW/board", "./#/settings"]) {
+    await page.goto(path);
+    await expect(page.locator("h1").first()).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});

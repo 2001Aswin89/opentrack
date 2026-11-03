@@ -20,6 +20,8 @@ export type LocalStoreOptions = {
   writes?: "immediate" | "batched";
   /** Upgrades stored data from older schema versions; null when unreadable. */
   upgrade?: (raw: unknown) => DemoData | null;
+  /** Told when a save fails (storage full or blocked), so the demo can say it is not saving. */
+  onSaveFailed?: () => void;
 };
 
 export class LocalStore {
@@ -64,7 +66,8 @@ export class LocalStore {
     try {
       this.options.storage?.setItem(DEMO_STORAGE_KEY, JSON.stringify(this.data));
     } catch {
-      // Storage full or blocked (private mode): the demo keeps working in memory.
+      // Storage full or blocked (private mode): the demo keeps working in memory, and says so.
+      this.options.onSaveFailed?.();
     }
   }
 

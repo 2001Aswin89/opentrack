@@ -1,7 +1,7 @@
 "use client";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { createLocalRepositories } from "@/client/local";
 import { DEMO_STORAGE_KEY } from "@/client/local/local-store";
@@ -45,9 +45,17 @@ function browserStorage() {
  */
 export function DemoApp() {
   const navigation = useHashNavigation();
+  // Whether this browser keeps the demo's data: not when storage is blocked, nor after a save
+  // fails, as when storage is full (S47-01). The notice then says changes last until closing.
+  // The prerendered page and the first render assume saving, so hydration matches; the browser's
+  // real answer follows straight after.
+  const [storage] = useState(browserStorage);
+  const [saveStatus] = useState(() => createSaveStatus(storage !== null));
+  const saving = useSyncExternalStore(saveStatus.subscribe, saveStatus.get, () => true);
   const [{ repositories, store, reset }] = useState(() =>
     createLocalRepositories({
-      storage: browserStorage(),
+      storage,
+      onSaveFailed: saveStatus.fail,
       writes: "batched",
       translate: t,
       // Sample projects on a first visit; never while prerendering the page, which has no storage.
@@ -111,7 +119,7 @@ export function DemoApp() {
                 <ToastProvider>
                   <TooltipProvider>
                     <CommandsProvider>
-                      <AppShell notice={<DemoNotice />}>
+                      <AppShell notice={<DemoNotice saving={saving} />}>
                         <ErrorBoundary
                           resetKey={navigation.ready ? routeToPath(navigation.route) : "loading"}
                           onReset={() => queryClient.resetQueries()}
@@ -135,10 +143,28 @@ export function DemoApp() {
  * The sidebar note in the demo, with the way back to the landing page (S8-10). The demo always
  * lives in the site's demo/ folder, so the landing page is one level up, whatever the base path.
  */
-function DemoNotice() {
+/** Whether the demo's data is being kept, for useSyncExternalStore; it only ever turns false. */
+function createSaveStatus(initial: boolean) {
+  let saving = initial;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => saving,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    fail: () => {
+      if (!saving) return;
+      saving = false;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+function DemoNotice({ saving }: { saving: boolean }) {
   return (
     <p className="flex flex-col items-start gap-1">
-      {t("app.demoNotice")}
+      {t(saving ? "app.demoNotice" : "app.demoNoticeNotSaving")}
       <a
         href="../"
         className="text-fg-secondary underline underline-offset-2 transition-feedback hover:text-fg"

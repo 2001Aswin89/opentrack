@@ -768,6 +768,8 @@ Found by trying the demo by hand on 2026-11-04 (first steps in a new project).
 
 | ID | Scenario | Level | Status |
 |---|---|---|---|
+| S47-01 | When this browser cannot keep the demo's data (storage blocked from the start, or a save that fails later, such as when storage is full), the demo's notice says changes last only until the page is closed, instead of saying they stay in this browser. | U, E | covered (`local-store.test.ts`, `exploratory-3.spec.ts`) |
+| S47-02 | The demo and the landing page load without an uncaught error, so the prerendered page is kept as it is (a hydration mismatch makes React render it again and drops what the prerender set, such as the content security policy). | E | covered (`exploratory-3.spec.ts`) |
 | S46-01 | A project with no tasks shows "No tasks yet" with New task above its board's columns, as the list does; New task opens quick add in the first column; the message goes once there is a task, and with filters on the columns' own empty text stays. | E | covered (`exploratory-3.spec.ts`) |
 
 ### Later milestones

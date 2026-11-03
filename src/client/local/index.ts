@@ -22,6 +22,8 @@ export type LocalRepositoriesOptions = {
   /** "sample" adds sample projects when storage holds no usable data. */
   /** "large": a big project in memory only (storage is ignored), for checking scale. */
   seed?: "sample" | "large" | "none";
+  /** Told when saving to storage fails (S47-01). */
+  onSaveFailed?: () => void;
 };
 
 /** Composition root for the in-browser data source (demo mode and UI tests). */
@@ -42,6 +44,7 @@ export function createLocalRepositories(options: LocalRepositoriesOptions): {
     storage: large ? null : options.storage,
     writes: options.writes,
     upgrade: (raw) => upgradeDemoData(raw, { newId, translate }),
+    onSaveFailed: options.onSaveFailed,
   });
   const commands = createLocalCommands({ store, clock, newId, translate, currentUserId });
 

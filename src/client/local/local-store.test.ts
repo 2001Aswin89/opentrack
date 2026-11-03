@@ -67,3 +67,23 @@ describe("LocalStore", () => {
     expect(store.read().projects).toHaveLength(1);
   });
 });
+
+describe("S47-01 a failed save is reported", () => {
+  it("tells its owner when storage refuses a write, and keeps the data in memory", () => {
+    const full = {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException("Quota exceeded", "QuotaExceededError");
+      },
+    };
+    let failures = 0;
+    const store = new LocalStore({
+      storage: full,
+      writes: "immediate",
+      onSaveFailed: () => failures++,
+    });
+    store.update((data) => ({ ...data, labels: [] }));
+    expect(failures).toBe(1);
+    expect(store.read().labels).toEqual([]);
+  });
+});
