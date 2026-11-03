@@ -139,3 +139,21 @@ test("S31-03 screens have addresses without #, and old # links still land on the
   await page.goto("/app/projects/PATH/list");
   await expect(page.getByRole("heading", { level: 1, name: "Paths" })).toBeVisible();
 });
+
+test("S36-02 the app on the server has no WCAG 2.1 AA violations", async ({ page }) => {
+  const AxeBuilder = (await import("@axe-core/playwright")).default;
+  const audit = async () =>
+    (
+      await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze()
+    ).violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`);
+
+  await page.goto("/app");
+  await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+  expect(await audit()).toEqual([]);
+
+  await page.goto("/app/settings");
+  await expect(page.getByRole("link", { name: "Download export" })).toBeVisible();
+  expect(await audit()).toEqual([]);
+});

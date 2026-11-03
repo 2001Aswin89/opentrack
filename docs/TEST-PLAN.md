@@ -653,6 +653,15 @@ Found by CI: when Postgres ended an idle pooled connection (a restart, an admini
 |---|---|---|
 | S35-01 | A pooled connection ended by the server while idle is reported and replaced, and the pool keeps answering. | I | covered (`pool.int.test.ts`) |
 
+### M2.5 step 4: Accessibility of the new screens
+
+From LLD-frontend 9 and the M2.5 audit. The axe sweep (S1-19, S2-23, S3-19, S4-24, S7-02) covers the demo's screens; these add what came after it.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S36-01 | The drawer with comments, and a comment being edited, have no WCAG 2.1 AA violations in either theme. | E | covered (`comments.spec.ts`) |
+| S36-02 | The app on the server (projects, and settings with Your data) has no WCAG 2.1 AA violations. | E | covered (`server-app.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

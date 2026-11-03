@@ -24,3 +24,28 @@ test("S34-09 a comment written in the drawer is kept across a reload", async ({ 
     drawer(page).getByRole("region", { name: "Comments" }).getByText("Use the new logo"),
   ).toBeVisible();
 });
+
+for (const theme of ["light", "dark"]) {
+  test(`S36-01 comments, and a comment being edited, have no WCAG 2.1 AA violations (${theme} theme)`, async ({
+    page,
+  }) => {
+    const AxeBuilder = (await import("@axe-core/playwright")).default;
+    const audit = async () =>
+      (
+        await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze()
+      ).violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`);
+
+    await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+    await page.goto("./#/projects/MBW/list?task=MBW-1");
+    const comments = drawer(page).getByRole("region", { name: "Comments" });
+    await comments.getByLabel("Add a comment").fill("A note");
+    await comments.getByRole("button", { name: "Comment" }).click();
+    await expect(comments.getByText("A note")).toBeVisible();
+    expect(await audit()).toEqual([]);
+    await comments.getByRole("button", { name: "Edit comment" }).click();
+    await expect(comments.getByLabel("Edit your comment")).toBeFocused();
+    expect(await audit()).toEqual([]);
+  });
+}
