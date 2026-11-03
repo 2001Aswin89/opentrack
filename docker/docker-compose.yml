@@ -1,0 +1,67 @@
+# OpenTrack with its database (docs: docker/README.md). From this folder:
+#
+#   cp .env.example .env      # then set POSTGRES_PASSWORD (and DOMAIN for HTTPS)
+#   docker compose up -d      # http://localhost:3000
+#   docker compose --profile https up -d    # with Caddy and automatic HTTPS on DOMAIN
+#
+# The data lives in the opentrack-data volume; back it up with docker/README.md's commands.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    # POSTGRES_PASSWORD comes from docker/.env; without it Postgres refuses to start and says so.
+    env_file: .env
+    environment:
+      POSTGRES_USER: opentrack
+      POSTGRES_DB: opentrack
+    volumes:
+      - opentrack-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opentrack -d opentrack"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # Small machines: a 1 GB VPS runs the app and the database together (HLD footprint).
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=50"]
+
+  app:
+    image: ${OPENTRACK_IMAGE:-ghcr.io/2001aswin89/opentrack:latest}
+    build:
+      context: ..
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://opentrack:${POSTGRES_PASSWORD}@db:5432/opentrack
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      MAINTENANCE_ENABLED: ${MAINTENANCE_ENABLED:-true}
+      SOFT_DELETE_RETENTION_DAYS: ${SOFT_DELETE_RETENTION_DAYS:-30}
+      ACTIVITY_RETENTION_DAYS: ${ACTIVITY_RETENTION_DAYS:-0}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  opentrack-data:
+  caddy-data:
+  caddy-config:

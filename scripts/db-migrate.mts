@@ -7,8 +7,7 @@
 import { fileURLToPath } from "node:url";
 
 import { loadDatabaseSettings } from "../src/server/config/database.ts";
-import { connectDirect } from "../src/server/data/client.ts";
-import { migrate, readMigrations } from "../src/server/data/migrate.ts";
+import { runMigrations } from "../src/server/data/run-migrations.ts";
 
 const settings = loadDatabaseSettings();
 if (!settings.migrateUrl) {
@@ -16,15 +15,9 @@ if (!settings.migrateUrl) {
   process.exit(1);
 }
 
-const migrations = await readMigrations(fileURLToPath(new URL("../migrations", import.meta.url)));
-const client = await connectDirect(settings.migrateUrl);
-try {
-  const applied = await migrate(client, migrations);
-  console.log(
-    applied.length === 0
-      ? `Database is up to date (${migrations.length} migrations).`
-      : `Applied ${applied.length}: ${applied.join(", ")}.`,
-  );
-} finally {
-  await client.end();
-}
+console.log(
+  await runMigrations(
+    settings.migrateUrl,
+    fileURLToPath(new URL("../migrations", import.meta.url)),
+  ),
+);

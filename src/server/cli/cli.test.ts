@@ -10,10 +10,30 @@ import { runCli, type CliDeps } from "./cli";
 
 const NOW = new Date("2026-11-01T10:00:00Z");
 
-function setup(options: { env?: Record<string, string>; result?: MaintenanceResult } = {}) {
+const COUNTS = { projects: 1, statuses: 3, labels: 0, tasks: 2, taskLabels: 0, activity: 2 };
+
+function setup(
+  options: {
+    env?: Record<string, string>;
+    result?: MaintenanceResult;
+    workspaces?: { id: string; slug: string }[];
+    file?: string;
+  } = {},
+) {
   const out: string[] = [];
   const err: string[] = [];
   const end = vi.fn().mockResolvedValue(undefined);
+  const query = vi.fn().mockResolvedValue({
+    rows: options.workspaces ?? [{ id: "ws-1", slug: "workspace" }],
+  });
+  const written: Record<string, string> = {};
+  const exportWorkspace = vi.fn(async function* (run: { onDone?: (counts: object) => void }) {
+    yield '{"schemaVersion":1';
+    yield "}";
+    run.onDone?.(COUNTS);
+  });
+  const importWorkspace = vi.fn().mockResolvedValue(COUNTS);
+  const defaultWorkspace = vi.fn().mockResolvedValue("ws-default");
   const runMaintenance = vi
     .fn()
     .mockResolvedValue(options.result ?? { ran: true, counts: { "purge-deleted": 3 } });
@@ -22,10 +42,32 @@ function setup(options: { env?: Record<string, string>; result?: MaintenanceResu
     now: () => NOW,
     log: (line) => out.push(line),
     error: (line) => err.push(line),
-    createPool: () => ({ end }) as never,
+    createPool: () => ({ end, query }) as never,
     runMaintenance,
+    exportWorkspace: exportWorkspace as never,
+    importWorkspace,
+    defaultWorkspace,
+    readFile: async (path) => {
+      if (options.file === undefined) throw new Error(`ENOENT: no such file, open '${path}'`);
+      return options.file;
+    },
+    writeFile: async (path, chunks) => {
+      written[path] = "";
+      for await (const chunk of chunks) written[path] += chunk;
+    },
+    appVersion: "0.1.0",
   };
-  return { deps, out, err, end, runMaintenance };
+  return {
+    deps,
+    out,
+    err,
+    end,
+    runMaintenance,
+    exportWorkspace,
+    importWorkspace,
+    defaultWorkspace,
+    written,
+  };
 }
 
 describe("S27-08 maintenance:run", () => {
@@ -119,4 +161,85 @@ describe("S27-08 maintenance:run", () => {
     expect(unknown.status).toBe(1);
     expect(unknown.stderr).toContain("Unknown command nonsense.");
   }, 30_000);
+});
+
+describe("S29-08 workspace:export and workspace:import", () => {
+  it("exports the only workspace to the named file and says what it wrote", async () => {
+    const { deps, out, written, exportWorkspace, end } = setup();
+    expect(await runCli(["workspace:export", "--file", "backup.json"], deps)).toBe(0);
+    expect(written["backup.json"]).toBe('{"schemaVersion":1}');
+    expect(exportWorkspace.mock.calls[0]?.[0]).toMatchObject({
+      workspaceId: "ws-1",
+      appVersion: "0.1.0",
+    });
+    expect(out).toEqual([
+      "Exported to backup.json: projects 1, statuses 3, labels 0, tasks 2, taskLabels 0, activity 2.",
+    ]);
+    expect(end).toHaveBeenCalledTimes(1);
+  });
+
+  it("picks the workspace by id or slug, and asks for one when there are several", async () => {
+    const workspaces = [
+      { id: "ws-1", slug: "studio" },
+      { id: "ws-2", slug: "home" },
+    ];
+    const named = setup({ workspaces });
+    expect(
+      await runCli(["workspace:export", "--file=a.json", "--workspace", "home"], named.deps),
+    ).toBe(0);
+    expect(named.exportWorkspace.mock.calls[0]?.[0]).toMatchObject({ workspaceId: "ws-2" });
+
+    const unnamed = setup({ workspaces });
+    expect(await runCli(["workspace:export", "--file", "a.json"], unnamed.deps)).toBe(1);
+    expect(unnamed.err[0]).toBe(
+      "There are 2 workspaces; name one with --workspace (studio, home).",
+    );
+
+    const missing = setup({ workspaces });
+    expect(
+      await runCli(["workspace:export", "--file", "a.json", "--workspace", "x"], missing.deps),
+    ).toBe(1);
+    expect(missing.err[0]).toBe("No workspace x.");
+  });
+
+  it("imports a file into the app's workspace, or the one named", async () => {
+    const file = JSON.stringify({ schemaVersion: 1 });
+    const plain = setup({ file });
+    expect(await runCli(["workspace:import", "--file", "backup.json"], plain.deps)).toBe(0);
+    expect(plain.importWorkspace.mock.calls[0]?.[0]).toMatchObject({
+      workspaceId: "ws-default",
+      document: { schemaVersion: 1 },
+    });
+    expect(plain.out[0]).toMatch(/^Imported backup.json: projects 1/);
+
+    const named = setup({ file });
+    await runCli(["workspace:import", "--file", "b.json", "--workspace", "ws-1"], named.deps);
+    expect(named.importWorkspace.mock.calls[0]?.[0]).toMatchObject({ workspaceId: "ws-1" });
+    expect(named.defaultWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("refuses a missing file option, an unreadable file or one that is not JSON", async () => {
+    const cases: [string[], string | undefined, RegExp][] = [
+      [["workspace:export"], undefined, /--file is required/],
+      [["workspace:import"], undefined, /--file is required/],
+      [["workspace:import", "--file"], undefined, /--file needs a file path/],
+      [["workspace:import", "--file", "gone.json"], undefined, /Could not read gone.json: ENOENT/],
+      [["workspace:import", "--file", "bad.json"], "{not json", /Could not read bad.json/],
+    ];
+    for (const [argv, file, message] of cases) {
+      const { deps, err, importWorkspace, exportWorkspace } = setup({ file });
+      expect(await runCli(argv, deps), argv.join(" ")).toBe(1);
+      expect(err.join("\n"), argv.join(" ")).toMatch(message);
+      expect(importWorkspace).not.toHaveBeenCalled();
+      expect(exportWorkspace).not.toHaveBeenCalled();
+    }
+  });
+
+  it("reports an import that failed, with a non-zero code", async () => {
+    const { deps, err, importWorkspace, end } = setup({ file: "{}" });
+    importWorkspace.mockRejectedValue(new Error("The workspace already has projects or labels"));
+    expect(await runCli(["workspace:import", "--file", "x.json"], deps)).toBe(1);
+    expect(err[0]).toMatch(/already has projects/);
+    expect(end).toHaveBeenCalledTimes(1);
+  });
 });

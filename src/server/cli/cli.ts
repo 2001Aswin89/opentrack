@@ -1,6 +1,9 @@
 import { loadDatabaseSettings, type DatabaseSettings } from "../config/database.ts";
 import { loadMaintenanceSettings } from "../config/maintenance.ts";
 import type { Pool } from "../data/client";
+import type { ExportOptions } from "../export/export.ts";
+import type { ExportCounts } from "../export/format.ts";
+import type { ImportOptions } from "../export/import.ts";
 import { describeRun, type MaintenanceResult, type MaintenanceRun } from "../maintenance/runner.ts";
 import { isTaskName, TASK_NAMES, type TaskName } from "../maintenance/tasks.ts";
 
@@ -17,6 +20,13 @@ export type CliDeps = {
   error: (line: string) => void;
   createPool: (settings: DatabaseSettings) => Pool;
   runMaintenance: (run: MaintenanceRun) => Promise<MaintenanceResult>;
+  exportWorkspace: (options: ExportOptions) => AsyncGenerator<string>;
+  importWorkspace: (options: ImportOptions) => Promise<ExportCounts>;
+  /** The workspace an import goes into when none is named: the app's one workspace. */
+  defaultWorkspace: (pool: Pool) => Promise<string>;
+  readFile: (path: string) => Promise<string>;
+  writeFile: (path: string, chunks: AsyncIterable<string>) => Promise<void>;
+  appVersion: string;
 };
 
 type Command = {
@@ -28,22 +38,29 @@ type Command = {
 /** A mistake in what was typed: said plainly, with the exit code 1, and no stack trace. */
 class UsageError extends Error {}
 
-/** `--task <name>` or `--task=<name>`; nothing else is accepted. */
-function readTask(args: string[]): TaskName | undefined {
-  let task: string | undefined;
+/**
+ * `--name <value>` or `--name=<value>` for each allowed name (with what its value is, for the
+ * message when it is missing); nothing else is accepted.
+ */
+function readOptions(args: string[], allowed: Record<string, string>): Record<string, string> {
+  const options: Record<string, string> = {};
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i] ?? "";
-    if (arg === "--task") {
-      task = args[(i += 1)];
-      if (task === undefined || task.startsWith("--")) {
-        throw new UsageError("--task needs a task name.");
-      }
-    } else if (arg.startsWith("--task=")) {
-      task = arg.slice("--task=".length);
-    } else {
-      throw new UsageError(`Unknown option ${arg}.`);
+    const [flag = "", inline] = arg.startsWith("--") ? arg.slice(2).split(/=(.*)/s) : [""];
+    const what = allowed[flag];
+    if (what === undefined) throw new UsageError(`Unknown option ${arg}.`);
+    const value = inline ?? args[(i += 1)];
+    if (value === undefined || value === "" || value.startsWith("--")) {
+      throw new UsageError(`--${flag} needs ${what}.`);
     }
+    options[flag] = value;
   }
+  return options;
+}
+
+/** `--task <name>`, checked against the maintenance tasks. */
+function readTask(args: string[]): TaskName | undefined {
+  const { task } = readOptions(args, { task: "a task name" });
   if (task === undefined) return undefined;
   if (!isTaskName(task)) {
     throw new UsageError(`Unknown task ${task}. The tasks are ${TASK_NAMES.join(", ")}.`);
@@ -69,7 +86,97 @@ const maintenanceRun: Command = {
   },
 };
 
-const COMMANDS: Record<string, Command> = { "maintenance:run": maintenanceRun };
+function connect(deps: CliDeps): Pool {
+  const database = loadDatabaseSettings(deps.env);
+  if (!database.url) throw new UsageError("DATABASE_URL is not set.");
+  return deps.createPool(database);
+}
+
+/** The workspace named by id or slug, or the only one there is. */
+async function findWorkspace(pool: Pool, named: string | undefined): Promise<string> {
+  const { rows } = await pool.query<{ id: string; slug: string }>(
+    "select id, slug::text as slug from workspace order by created_at, id",
+  );
+  if (named !== undefined) {
+    const found = rows.find((row) => row.id === named || row.slug === named);
+    if (!found) throw new UsageError(`No workspace ${named}.`);
+    return found.id;
+  }
+  if (rows.length === 1 && rows[0]) return rows[0].id;
+  if (rows.length === 0) throw new UsageError("There is no workspace yet.");
+  throw new UsageError(
+    `There are ${rows.length} workspaces; name one with --workspace (${rows.map((row) => row.slug).join(", ")}).`,
+  );
+}
+
+const describeCounts = (counts: ExportCounts) =>
+  Object.entries(counts)
+    .map(([section, count]) => `${section} ${count}`)
+    .join(", ");
+
+const workspaceExport: Command = {
+  usage: "workspace:export --file <path> [--workspace <id or slug>]",
+  summary: "Writes the workspace as an export file (a consistent snapshot; nothing is changed).",
+  async run(args, deps) {
+    const options = readOptions(args, { file: "a file path", workspace: "a workspace id or slug" });
+    if (!options.file) throw new UsageError("--file is required.");
+    const pool = connect(deps);
+    try {
+      const workspaceId = await findWorkspace(pool, options.workspace);
+      let counts: ExportCounts | undefined;
+      await deps.writeFile(
+        options.file,
+        deps.exportWorkspace({
+          pool,
+          workspaceId,
+          now: deps.now,
+          appVersion: deps.appVersion,
+          onDone: (done) => (counts = done),
+        }),
+      );
+      deps.log(`Exported to ${options.file}: ${counts ? describeCounts(counts) : "nothing"}.`);
+    } finally {
+      await pool.end();
+    }
+    return 0;
+  },
+};
+
+const workspaceImport: Command = {
+  usage: "workspace:import --file <path> [--workspace <id or slug>]",
+  summary:
+    "Loads an export file into an empty workspace (the app's own one by default), all or nothing.",
+  async run(args, deps) {
+    const options = readOptions(args, { file: "a file path", workspace: "a workspace id or slug" });
+    if (!options.file) throw new UsageError("--file is required.");
+    let document: unknown;
+    try {
+      document = JSON.parse(await deps.readFile(options.file));
+    } catch (error) {
+      throw new UsageError(
+        `Could not read ${options.file}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    const pool = connect(deps);
+    try {
+      const workspaceId =
+        options.workspace === undefined
+          ? await deps.defaultWorkspace(pool)
+          : await findWorkspace(pool, options.workspace);
+      const counts = await deps.importWorkspace({ pool, workspaceId, document });
+      deps.log(`Imported ${options.file}: ${describeCounts(counts)}.`);
+    } finally {
+      await pool.end();
+    }
+    return 0;
+  },
+};
+
+const COMMANDS: Record<string, Command> = {
+  "maintenance:run": maintenanceRun,
+  "workspace:export": workspaceExport,
+  "workspace:import": workspaceImport,
+};
 
 function usage(): string[] {
   return [

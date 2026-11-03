@@ -96,6 +96,19 @@ const docs: Record<string, RouteDoc> = {
     },
   },
 
+  "GET /export": {
+    tag: "Export",
+    summary: "The whole workspace as one JSON file (schemaVersion 1), for backups and moving",
+    response: {
+      type: "object",
+      required: ["schemaVersion", "exportedAt", "app", "workspace", "projects", "tasks"],
+      properties: {
+        schemaVersion: { type: "integer" },
+        exportedAt: { type: "string", format: "date-time" },
+      },
+    },
+  },
+
   "GET /projects": {
     tag: "Projects",
     summary: "List projects",

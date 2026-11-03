@@ -12,7 +12,7 @@ test.skip(
 );
 
 test("S25-01 the app opens on the server, knows the workspace and the person", async ({ page }) => {
-  await page.goto("/app#/");
+  await page.goto("/app");
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
   await expect(page.getByText("OpenTrack", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Account and theme" }).click();
@@ -20,7 +20,7 @@ test("S25-01 the app opens on the server, knows the workspace and the person", a
   // The demo's own notes and controls are not here.
   await page.keyboard.press("Escape");
   await expect(page.getByText("Demo: everything you create stays in this browser.")).toHaveCount(0);
-  await page.goto("/app#/settings");
+  await page.goto("/app/settings");
   await expect(page.getByRole("button", { name: "Reset demo data…" })).toHaveCount(0);
 });
 
@@ -29,7 +29,7 @@ test("S25-02 what is created is kept on the server, across a reload and for anot
   browser,
   request,
 }) => {
-  await page.goto("/app#/");
+  await page.goto("/app");
   await page.getByRole("main").getByRole("button", { name: "New project" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByLabel("Project name").fill("Server check");
@@ -60,12 +60,12 @@ test("S25-02 what is created is kept on the server, across a reload and for anot
 
   // Another browser, with nothing stored, sees the same work.
   const other = await (await browser.newContext()).newPage();
-  await other.goto("/app#/");
+  await other.goto("/app");
   await expect(other.getByRole("link", { name: /Server check/ }).first()).toBeVisible();
 });
 
 test("S25-03 editing, moving and deleting work on the server, with Undo", async ({ page }) => {
-  await page.goto("/app#/");
+  await page.goto("/app");
   await page.getByRole("main").getByRole("button", { name: "New project" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByLabel("Project name").fill("Edits");
@@ -94,4 +94,48 @@ test("S25-03 editing, moving and deleting work on the server, with Undo", async 
   await expect(page.getByRole("link", { name: "Changed on the server" })).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("link", { name: "Changed on the server" })).toBeVisible();
+});
+
+test("S29-10 settings download the workspace as an export file", async ({ page }) => {
+  await page.goto("/app/settings");
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download export" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^opentrack-export-\d{4}-\d{2}-\d{2}\.json$/);
+  const path = await file.path();
+  const { readFile } = await import("node:fs/promises");
+  const document = JSON.parse(await readFile(path, "utf8")) as {
+    schemaVersion: number;
+    projects: { name: string }[];
+  };
+  expect(document.schemaVersion).toBe(1);
+  expect(Array.isArray(document.projects)).toBe(true);
+});
+
+test("S31-03 screens have addresses without #, and old # links still land on them", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/app$/);
+  await page.getByRole("main").getByRole("button", { name: "New project" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New project" });
+  await dialog.getByLabel("Project name").fill("Paths");
+  await dialog.getByLabel("Key").fill("PATH");
+  await dialog.getByRole("button", { name: "Create project" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Paths" })).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/projects\/PATH(\/board|\/list)?$/);
+
+  await page.getByRole("link", { name: "List" }).click();
+  await expect(page).toHaveURL(/\/app\/projects\/PATH\/list$/);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Paths" })).toBeVisible();
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/list$/);
+
+  await page.goto("/app#/settings");
+  await expect(page).toHaveURL(/\/app\/settings$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+
+  await page.goto("/app/projects/PATH/list");
+  await expect(page.getByRole("heading", { level: 1, name: "Paths" })).toBeVisible();
 });

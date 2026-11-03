@@ -34,6 +34,7 @@ import {
   updateTask,
 } from "../services/task.service";
 import type { ServiceContext } from "../services/context";
+import { exportWorkspace } from "../export/export";
 
 import { API_DOCS, API_SCHEMAS } from "./api-docs";
 import { buildOpenApi } from "./openapi";
@@ -73,7 +74,7 @@ export type ApiDeps = {
   /** Without one, requests are not limited. */
   rateLimiter?: RateLimiter;
   /** Per person per minute; 0 turns a limit off. */
-  rateLimits?: { readPerMinute: number; writePerMinute: number };
+  rateLimits?: { readPerMinute: number; writePerMinute: number; exportPerMinute?: number };
   /** Called for requests that failed unexpectedly, so the host can log them. */
   onError?: (error: unknown, requestId: string) => void;
 };
@@ -85,7 +86,12 @@ type Input = {
   query: URLSearchParams;
   body: unknown;
 };
-type Result = { status?: number; body?: unknown };
+/** A JSON body, or a file the browser saves, written as it is read. */
+type Result = {
+  status?: number;
+  body?: unknown;
+  download?: { filename: string; chunks: AsyncGenerator<string> };
+};
 type Handler = (input: Input, deps: ApiDeps) => Promise<Result | undefined>;
 
 const MAX_BODY_BYTES = 1_000_000;
@@ -174,6 +180,27 @@ const routes: Route<Handler>[] = [
         // Roles arrive with members (M2.5); until then the one person owns the workspace.
         role: "owner",
       });
+    },
+  },
+
+  // ----- export (LLD-backend 4.8); owners and admins once roles exist, the one person until then
+  {
+    method: "GET",
+    pattern: "/export",
+    handler: async ({ caller, ctx }, deps) => {
+      limit(deps, "export", caller);
+      const day = deps.now().toISOString().slice(0, 10);
+      return {
+        download: {
+          filename: `opentrack-export-${day}.json`,
+          chunks: exportWorkspace({
+            pool: deps.pool,
+            workspaceId: ctx.workspaceId,
+            now: deps.now,
+            appVersion: deps.version,
+          }),
+        },
+      };
     },
   },
 
@@ -395,18 +422,53 @@ async function readBody(request: Request): Promise<unknown> {
 
 const MINUTE_MS = 60_000;
 
-function limit(deps: ApiDeps, kind: "read" | "write", caller: Caller) {
+function limit(deps: ApiDeps, kind: "read" | "write" | "export", caller: Caller) {
   if (!deps.rateLimiter || !deps.rateLimits) return;
-  const perMinute =
-    kind === "read" ? deps.rateLimits.readPerMinute : deps.rateLimits.writePerMinute;
+  const perMinute = {
+    read: deps.rateLimits.readPerMinute,
+    write: deps.rateLimits.writePerMinute,
+    export: deps.rateLimits.exportPerMinute ?? 0,
+  }[kind];
   if (perMinute === 0) return;
-  const result = deps.rateLimiter.take(`${kind}:${caller.workspaceId}:${caller.actorId ?? ""}`, {
+  // An export reads the whole workspace, so its limit is the workspace's, not one person's.
+  const who = kind === "export" ? "" : (caller.actorId ?? "");
+  const result = deps.rateLimiter.take(`${kind}:${caller.workspaceId}:${who}`, {
     limit: perMinute,
     perMs: MINUTE_MS,
   });
   if (!result.allowed) {
     throw new AppError("rate_limited", "Too many requests", [], result.retryAfterSeconds);
   }
+}
+
+/**
+ * A file to save, streamed as it is produced. The first chunk is read before answering, so a
+ * failure at the start (no database) is still an error response rather than a broken file.
+ */
+async function downloadResponse(
+  download: NonNullable<Result["download"]>,
+  headers: Headers,
+): Promise<Response> {
+  const { chunks } = download;
+  const first = await chunks.next();
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      if (first.done) controller.close();
+      else controller.enqueue(encoder.encode(first.value));
+    },
+    async pull(controller) {
+      const next = await chunks.next();
+      if (next.done) controller.close();
+      else controller.enqueue(encoder.encode(next.value));
+    },
+    async cancel() {
+      await chunks.return(undefined);
+    },
+  });
+  headers.set("content-type", "application/json");
+  headers.set("content-disposition", `attachment; filename="${download.filename}"`);
+  return new Response(stream, { status: 200, headers });
 }
 
 /** The API as one function: a request in, a response out. */
@@ -454,6 +516,7 @@ export function createApi(deps: ApiDeps): (request: Request) => Promise<Response
         "cache-control": "no-store",
         "x-api-stability": "unstable",
       });
+      if (result?.download) return await downloadResponse(result.download, headers);
       if (result?.body === undefined) {
         return new Response(null, { status: result?.status ?? 204, headers });
       }

@@ -87,3 +87,38 @@ jobs:
           name: playwright-report
           path: test-results/
           retention-days: 7
+
+  image:
+    name: Container image (build and start)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: opentrack
+          POSTGRES_PASSWORD: opentrack
+          POSTGRES_DB: opentrack
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U opentrack"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t opentrack:ci .
+      # The image starts, applies the migrations and answers on the host's Postgres.
+      - run: |
+          docker run -d --name app --network host --read-only --tmpfs /tmp --tmpfs /app/.next/cache \
+            -e DATABASE_URL=postgres://opentrack:opentrack@127.0.0.1:5432/opentrack opentrack:ci
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/api/v1/readyz; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:3000/api/v1/readyz
+          curl -fsS -o /dev/null http://127.0.0.1:3000/app
+          docker exec app node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/cli.mts --help
+      - if: failure()
+        run: docker logs app

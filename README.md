@@ -2,7 +2,18 @@
 
 Free, self-hosted project tracking for freelancers and small businesses.
 
-> **Status: preview.** The whole interface works as a demo in your browser, with sample projects; nothing you type leaves your computer. The self-hosted release is being built next. The plan and the design are public in [`PLAN.md`](PLAN.md) and [`docs/`](docs/).
+> **Status: preview.** The whole interface works as a demo in your browser, with sample projects; nothing you type leaves your computer. It also runs on your own server with Postgres, for one person until sign-in and teams arrive in v0.1. The plan and the design are public in [`PLAN.md`](PLAN.md) and [`docs/`](docs/).
+
+## Run it on your own server
+
+```bash
+git clone https://github.com/2001Aswin89/opentrack.git
+cd opentrack/docker
+cp .env.example .env   # set POSTGRES_PASSWORD
+docker compose up -d   # then open http://localhost:3000
+```
+
+[`docker/README.md`](docker/README.md) covers your own domain with HTTPS, backups, moving data with an export, upgrades and every setting.
 
 ## Why OpenTrack
 
@@ -22,6 +33,8 @@ Free, self-hosted project tracking for freelancers and small businesses.
 | [`docs/DESIGN.md`](docs/DESIGN.md) | Design system: colours, type, components, writing style |
 | [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md) | Test scenarios for every step |
 | [`docs/PUBLISHING.md`](docs/PUBLISHING.md) | Publishing the demo site, screenshots and brand files |
+| [`docker/README.md`](docker/README.md) | Self-hosting: install, HTTPS, backups, export and import, upgrades, settings |
+| [`docs/api/openapi.json`](docs/api/openapi.json) | The HTTP API (OpenAPI 3.1), also served at `/api/v1/openapi.json` |
 
 ## Changing the look
 
@@ -36,7 +49,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. Other scripts: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run check` to run all checks.
+The app needs Postgres (`npm run db:up` starts one with Docker; set `DATABASE_URL` and run `npm run db:migrate`), then open http://localhost:3000. `npm run dev:demo` runs the demo without a database. Other scripts: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:int` (Postgres), `npm run cli -- --help` (admin commands), and `npm run check` to run all checks.
 
 The demo site (a landing page and the demo, all static) builds with `npm run build:demo` into `dist-demo`; serve it with `npm run serve:demo` and open http://localhost:4173. End-to-end tests: `npx playwright test`. Publishing it: [`docs/PUBLISHING.md`](docs/PUBLISHING.md).
 

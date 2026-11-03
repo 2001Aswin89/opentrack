@@ -3,8 +3,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useId } from "react";
 
+import { useDataExport } from "@/client/data-export";
 import { useDemoControls } from "@/client/demo-controls";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ThemeSelect } from "@/components/ui/theme-select";
 import { useToast } from "@/components/ui/toast";
@@ -15,7 +16,10 @@ import { useDocumentTitle } from "@/lib/use-document-title";
 
 import { LabelsSection } from "./labels-section";
 
-/** Workspace settings (LLD-frontend 4.8): theme, shortcuts, labels, and in the demo, resetting its data. */
+/**
+ * Workspace settings (LLD-frontend 4.8): theme, shortcuts, labels, then on the server downloading
+ * an export, and in the demo resetting its data.
+ */
 export function SettingsScreen() {
   useDocumentTitle([t("settings.title")]);
   const demo = useDemoControls();
@@ -40,6 +44,8 @@ export function SettingsScreen() {
       <ShortcutsSection />
 
       <LabelsSection />
+
+      <DataSection />
 
       {demo ? (
         <section
@@ -66,6 +72,26 @@ export function SettingsScreen() {
         </section>
       ) : null}
     </div>
+  );
+}
+
+function DataSection() {
+  const dataExport = useDataExport();
+  if (!dataExport) return null;
+  return (
+    <section
+      aria-labelledby="settings-data"
+      className="flex flex-col items-start gap-3 rounded-card border border-border bg-surface p-4 sm:p-6"
+    >
+      <h2 id="settings-data" className="text-lg font-semibold text-fg">
+        {t("settings.data")}
+      </h2>
+      <p className="max-w-(--width-reading) text-sm text-fg-secondary">{t("settings.dataBody")}</p>
+      {/* A plain link: the browser saves the file as it streams, with the server's file name. */}
+      <a href={dataExport.url} download className={buttonVariants({ variant: "secondary" })}>
+        {t("settings.export")}
+      </a>
+    </section>
   );
 }
 

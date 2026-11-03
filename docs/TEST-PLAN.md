@@ -573,6 +573,52 @@ From LLD-backend 6.4. The API is described as OpenAPI 3.1 from the route table a
 | S28-05 | The committed `docs/api/openapi.json` equals the generated document. | U | covered (`api-docs.test.ts`) |
 | S28-06 | `GET /api/v1/openapi.json` answers without a caller, with the running version. | U | covered (`api-docs.test.ts`) |
 
+### M3 step 1: Export and import
+
+From LLD-backend 4.8 and R16. A workspace is written as one versioned JSON document from a consistent snapshot, streamed, and loaded into an empty workspace all or nothing; the API, the command line and settings offer it.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S29-01 | The export has `schemaVersion`, the time, the app version, the workspace and every section (projects, statuses, labels, tasks with subtasks and deleted ones, task labels, history) without workspace ids; dates stay as written; small batches give the same document. | I | covered (`export.int.test.ts`) |
+| S29-02 | A task created while an export is being read is not in it; an export stopped early gives its connection back. | I | covered (`export.int.test.ts`) |
+| S29-03 | An export loads into an empty workspace and exporting that gives the same data, in one batch or many; numbering continues after the imported tasks. | I | covered (`export.int.test.ts`) |
+| S29-04 | Import into a workspace with projects or labels is refused and changes nothing. | I | covered (`export.int.test.ts`) |
+| S29-05 | One bad row rolls the whole import back; a file that is not an export, or has a section that is not a list, is refused. | I | covered (`export.int.test.ts`) |
+| S29-06 | An export from a newer version is refused with a message to upgrade; older ones go through each upgrade in turn, and a missing upgrade is refused. | U, I | covered (`import.test.ts`, `export.int.test.ts`) |
+| S29-07 | `GET /api/v1/export` downloads the document as an attachment, at most once a minute per workspace (`RATE_LIMIT_EXPORT_PER_MIN`). | I | covered (`export.int.test.ts`) |
+| S29-08 | `workspace:export --file` and `workspace:import --file` work on the only workspace or the one named by id or slug; several workspaces, an unknown one, a missing or unreadable file and a failed import end with a message and a non-zero code. | U | covered (`cli.test.ts`) |
+| S29-09 | Settings link to the export on the server, and say nothing about it in the demo. | C | covered (`settings-screen.test.tsx`) |
+| S29-10 | On the server, Download export in settings saves an `opentrack-export-<date>.json` file holding the export. | E | covered (`server-app.spec.ts`) |
+
+### M3 step 2: Container image and compose
+
+From LLD-backend 10.1 and HLD 7. One image (Next.js standalone, non-root, read-only root file system) that applies migrations at start and then serves; `docker/docker-compose.yml` runs it with Postgres and, with a profile, Caddy for HTTPS. CI builds the image and starts it against Postgres on every pull request; a version tag publishes it.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S30-01 | Server settings default to no proxy and migrations at start; true and false are read, and every bad value is listed together. | U | covered (`server.test.ts`) |
+| S30-02 | The start applies new migrations (and says so, or that the database is up to date) before handing over to the server; `MIGRATE_ON_BOOT=false` leaves them alone. | I | covered (`start-script.int.test.ts`) |
+| S30-03 | A missing `DATABASE_URL`, a bad setting or an unreachable database stops the start with one plain message and exit code 1. | I | covered (`start-script.int.test.ts`) |
+
+### M2 step 11: Addresses without #
+
+From LLD-frontend 2. On the server every screen is a path under `/app`, the server answers each with the app, and old `/app#/…` links become paths; the demo keeps `#`, which any static host serves.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S31-01 | Paths under `/app` give every screen and its query; an unknown path, or one outside `/app`, is not found; hrefs parse back to the same screen. | U | covered (`path-navigation.test.ts`) |
+| S31-02 | An old address with `#/` becomes the same address without it; other hashes are left alone. | U | covered (`path-navigation.test.ts`) |
+| S31-03 | `/` opens `/app`; creating a project and switching views change the path; reload and Back work; `/app#/settings` lands on `/app/settings`; a deep link opens its screen. | E | covered (`server-app.spec.ts`) |
+
+### M2 step 12: Query plans
+
+From LLD-backend 4 and the M2 exit. One small workspace among 20,000 tasks of others: every read the services send for the list, the board, the counts, a task and its history is explained, and none reads the task, activity or task label table in full. Migration 0003 adds the indexes the maintenance runner needs.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S32-01 | Listing (every sort, priority and due filters, a later page), the board, counts by status and priority, a task by key and its history use indexes, not full scans of the big tables. | I | covered (`query-plans.int.test.ts`) |
+| S32-02 | Purging deleted tasks and pruning history find the old rows through their own indexes, and still find them. | I | covered (`query-plans.int.test.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.
