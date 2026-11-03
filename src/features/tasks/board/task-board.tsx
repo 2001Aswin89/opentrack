@@ -22,7 +22,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { PlusIcon } from "@phosphor-icons/react";
+import { KanbanIcon, PlusIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
@@ -31,6 +31,7 @@ import { useRepositories } from "@/client/provider";
 import { qk, TASK_QUERY_ROOTS } from "@/client/query";
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
@@ -204,6 +205,10 @@ export function TaskBoard({ project, view, state }: BoardProps) {
     return <LoadError error={board.error} onRetry={() => board.refetch()} />;
   }
 
+  // A project with no tasks at all says so and offers the first one (S46-01); the columns stay
+  // below it, so the board's shape is already there.
+  const projectEmpty = !filtered && board.data.columns.every((column) => column.count === 0);
+
   // Cards as loaded, then pending moves on top (optimistic), then the drag preview.
   const loaded: Record<string, Task[]> = {};
   const loadedCounts: Record<string, number> = {};
@@ -360,6 +365,21 @@ export function TaskBoard({ project, view, state }: BoardProps) {
     <div className="flex flex-1 flex-col gap-3">
       {filtered && !readOnly ? (
         <p className="text-xs text-fg-muted">{t("board.filteredHint")}</p>
+      ) : null}
+      {projectEmpty ? (
+        <EmptyState
+          icon={<KanbanIcon />}
+          heading={t("list.emptyHeading")}
+          body={t(readOnly ? "list.emptyBodyReadOnly" : "board.emptyBody")}
+          actions={
+            readOnly || !firstStatus ? undefined : (
+              <Button onClick={() => startAdding(firstStatus.id)}>
+                <PlusIcon aria-hidden className="size-4" />
+                {t("quickAdd.newTask")}
+              </Button>
+            )
+          }
+        />
       ) : null}
       {phone ? (
         <ColumnSwitcher

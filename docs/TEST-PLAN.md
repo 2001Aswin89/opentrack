@@ -762,6 +762,14 @@ Found in round 2: someone who tries the demo and then installs OpenTrack cannot 
 | S45-02 | A demo export loads with `workspace:import` into an empty workspace on the server, and exporting that workspace again gives the same projects, statuses, labels, tasks and comments. | I | covered (`demo-export.int.test.ts`) |
 | S45-03 | In the demo, Settings offers Download export, which builds the file only when asked and saves `opentrack-export-<date>.json`, and says the file can be loaded into your own OpenTrack; on the server the download is the server's own, as before. | C, E | covered (`settings-screen.test.tsx`, `exploratory-2.spec.ts`) |
 
+### Exploratory round 3
+
+Found by trying the demo by hand on 2026-11-04 (first steps in a new project).
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S46-01 | A project with no tasks shows "No tasks yet" with New task above its board's columns, as the list does; New task opens quick add in the first column; the message goes once there is a task, and with filters on the columns' own empty text stays. | E | covered (`exploratory-3.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

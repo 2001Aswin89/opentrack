@@ -292,6 +292,7 @@
   "list.showMore": "Show more tasks",
   "list.emptyHeading": "No tasks yet",
   "list.emptyBody": "Add the first one with New task, or press C.",
+  "board.emptyBody": "Add the first one with New task, the + at the top of a column, or press C.",
   "list.sortedBy": "Sorted by {sort}, {direction}",
   "list.ascending": "ascending",
   "list.descending": "descending",

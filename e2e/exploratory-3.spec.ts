@@ -1,0 +1,30 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** Exploratory round 3 (docs/TEST-PLAN.md S46-01): first steps in a new project. */
+
+const main = (page: Page) => page.getByRole("main");
+
+test("S46-01 a new project's board says it has no tasks and offers the first", async ({ page }) => {
+  await page.goto("./");
+  await main(page).getByRole("button", { name: "New project" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New project" });
+  await dialog.getByLabel("Project name").fill("Garden club newsletter");
+  await dialog.getByRole("button", { name: "Create project" }).click();
+  await page.goto("./#/projects/GCN/board");
+
+  const empty = main(page).getByText("No tasks yet");
+  await expect(empty).toBeVisible();
+  // The columns are still there, below it.
+  await expect(main(page).getByRole("heading", { name: /^Backlog/ })).toBeVisible();
+  await main(page).getByRole("button", { name: "New task" }).last().click();
+  const input = page.getByRole("textbox", { name: "Add a task to Backlog" }).first();
+  await expect(input).toBeFocused();
+  await input.fill("Collect member stories");
+  await input.press("Enter");
+  await expect(main(page).getByRole("link", { name: /Collect member stories/ })).toBeVisible();
+  await expect(empty).toHaveCount(0);
+
+  // With a filter that matches nothing, it is the filter that empties the board, not the project.
+  await page.goto("./#/projects/GCN/board?q=nothing-like-this");
+  await expect(main(page).getByText("No tasks yet")).toHaveCount(0);
+});
