@@ -619,6 +619,16 @@ From LLD-backend 4 and the M2 exit. One small workspace among 20,000 tasks of ot
 | S32-01 | Listing (every sort, priority and due filters, a later page), the board, counts by status and priority, a task by key and its history use indexes, not full scans of the big tables. | I | covered (`query-plans.int.test.ts`) |
 | S32-02 | Purging deleted tasks and pruning history find the old rows through their own indexes, and still find them. | I | covered (`query-plans.int.test.ts`) |
 
+### M3 step 3: Migration lint
+
+From HLD 7 and LLD-backend 3.5. Migrations run at start on people's own servers and only move forward, so a statement that removes or rewrites data, or breaks the running version, fails `npm run lint:migrations` (part of `npm run check` and CI) unless the file says why it is safe.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S33-01 | Drops, renames, column type changes, new required columns, truncates, deletes and bulk updates are flagged with a message saying how to mark them reviewed; additions and words in comments pass; a review note needs a reason. | U | covered (`lint-migrations.test.mjs`) |
+| S33-02 | Migration files are named `NNNN_words.sql` and numbered from 0001 without gaps or repeats. | U | covered (`lint-migrations.test.mjs`) |
+| S33-03 | The project's own migrations pass. | U | covered (`lint-migrations.test.mjs`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.
