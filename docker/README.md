@@ -3,6 +3,15 @@
 OpenTrack is one container and a Postgres database. These steps run both with Docker Compose on
 any machine with Docker: a 1 GB virtual server, a home server or your own computer.
 
+Step by step from nothing: [on a 1 GB virtual server](guides/vps.md) or
+[on your own computer](guides/own-computer.md).
+
+> **There is no sign-in yet.** Anyone who can open OpenTrack can read and change everything in
+> it. Until sign-in arrives, keep it private: Compose opens the app to this computer only, and you
+> reach a server through an SSH tunnel (`ssh -L 3000:localhost:3000 you@your-server`) or a private
+> network such as Tailscale or WireGuard. Do not set `APP_BIND=0.0.0.0` or start the `https`
+> profile on a machine the internet can reach.
+
 ## 1. Start it
 
 ```bash
@@ -15,14 +24,16 @@ Open `.env` and set `POSTGRES_PASSWORD` to a long random value (for example the 
 `openssl rand -hex 24`). Then:
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
-The first start builds the image, creates the database and applies the migrations. Open
-<http://localhost:3000/app> (or the server's address). `docker compose logs -f app` shows what it
-is doing.
+The first start builds the image from this checkout, creates the database and applies the
+migrations (with a published image in `OPENTRACK_IMAGE`, leave out `--build`). Open
+<http://localhost:3000/app>. `docker compose logs -f app` shows what it is doing.
 
 ## 2. Your own domain with HTTPS
+
+For when sign-in exists, or for a domain only your private network can reach.
 
 1. Point your domain's DNS (an `A` record) at the server.
 2. In `.env`, set `DOMAIN=tracker.example.com` and `TRUST_PROXY=true`.
@@ -32,8 +43,45 @@ is doing.
 docker compose --profile https up -d
 ```
 
-Ports 80 and 443 must be open. With another proxy (nginx, Traefik), forward to port 3000, pass
-the `Host` header or set `X-Forwarded-Host`, and set `TRUST_PROXY=true`.
+Ports 80 and 443 must be open.
+
+### Other reverse proxies
+
+Any proxy works if it forwards to port 3000 and passes the original host; set
+`TRUST_PROXY=true` so the app believes it. With the proxy on the same machine, the app's port can
+stay closed to the network.
+
+nginx:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name tracker.example.com;
+    # ssl_certificate and ssl_certificate_key as for any site
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+Traefik (labels on the `app` service, in a `docker-compose.override.yml` next to the compose
+file):
+
+```yaml
+services:
+  app:
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.opentrack.rule=Host(`tracker.example.com`)
+      - traefik.http.routers.opentrack.tls.certresolver=letsencrypt
+      - traefik.http.services.opentrack.loadbalancer.server.port=3000
+```
+
+Traefik passes the host by itself.
 
 ## 3. Backups
 
@@ -43,11 +91,11 @@ Back up before every upgrade. A database dump holds everything:
 docker compose exec -T db pg_dump -U opentrack -Fc opentrack > opentrack-$(date +%F).dump
 ```
 
-To restore it into a fresh installation:
+To restore it into a fresh installation (start only the database, restore, then start the rest):
 
 ```bash
-docker compose up -d db
-docker compose exec -T db pg_restore -U opentrack -d opentrack --clean --if-exists < opentrack-2026-11-03.dump
+docker compose up -d --wait db
+docker compose exec -T db pg_restore -U opentrack -d opentrack --no-owner < opentrack-2026-11-03.dump
 docker compose up -d
 ```
 
@@ -55,16 +103,19 @@ An **export** is the portable alternative: one JSON file that any OpenTrack serv
 a newer version can load. Download it in Settings (Your data), or:
 
 ```bash
-docker compose exec app node --experimental-strip-types scripts/cli.mts workspace:export --file /tmp/export.json
-docker compose cp app:/tmp/export.json ./export.json
+docker compose exec -T app node --experimental-strip-types scripts/cli.mts workspace:export --file /tmp/export.json
+docker compose exec -T app cat /tmp/export.json > export.json
 ```
 
 To load it into a new, empty installation:
 
 ```bash
-docker compose cp ./export.json app:/tmp/export.json
-docker compose exec app node --experimental-strip-types scripts/cli.mts workspace:import --file /tmp/export.json
+docker compose exec -T app sh -c 'cat > /tmp/export.json' < export.json
+docker compose exec -T app node --experimental-strip-types scripts/cli.mts workspace:import --file /tmp/export.json
 ```
+
+(The container's files are read-only apart from `/tmp`, so the file goes in and out through the
+command's input and output rather than `docker compose cp`.)
 
 ## 4. Upgrading
 
@@ -74,19 +125,39 @@ git pull
 docker compose up -d --build
 ```
 
-New migrations are applied when the app starts. They only move forward; if an upgrade goes
-wrong, restore the dump with the previous version.
+With a published image (`OPENTRACK_IMAGE`) use `docker compose pull` and `docker compose up -d`
+instead of `--build`. New migrations are applied when the app starts. They only move forward; if
+an upgrade goes wrong, restore the dump with the previous version.
+
+### Several app containers and rolling upgrades
+
+The app keeps no state of its own, so you can run more than one container against one database
+(behind a proxy that spreads requests across them). During a rolling upgrade old and new
+containers run side by side: migrations add before they remove, so both versions keep working,
+and a release whose migrations need downtime says so in its notes. Let one container (or
+`scripts/db-migrate.mts` as a separate step, with `MIGRATE_ON_BOOT=false` on the others) apply
+migrations; the migration lock keeps two from running at once. Housekeeping takes a lock too, so
+only one container does each run.
+
+### Connection budget
+
+Each app container opens up to `DB_POOL_MAX` connections (10). Keep containers × `DB_POOL_MAX`,
+plus a few for migrations and the command line, below Postgres's `max_connections` minus 10. The
+compose file sets `max_connections=50`, enough for three containers. Beyond about eight, put
+PgBouncer in transaction mode in front of Postgres, set `DB_POOLED=true`, and give
+`DATABASE_URL_MIGRATE` a direct (not pooled) address for migrations.
 
 ## 5. Settings
 
-Set these in `docker/.env` (Compose passes them on) or in the container's environment.
+Set these in `docker/.env`; Compose passes every one of them to the app.
 
 | Setting | Default | What it does |
 |---|---|---|
 | `DATABASE_URL` | set by Compose | The Postgres address the app uses. |
 | `DATABASE_URL_MIGRATE` | `DATABASE_URL` | A direct (not pooled) address for migrations; required with `DB_POOLED=true`. |
-| `DB_POOL_MAX` | 10 | Connections per app container. Keep replicas × this below Postgres `max_connections` minus 10. |
+| `DB_POOL_MAX` | 10 | Connections per app container (see the connection budget). |
 | `DB_POOLED` | false | True when `DATABASE_URL` points at PgBouncer in transaction mode. |
+| `IDLE_TX_TIMEOUT_MS` | 30000 | Postgres ends a connection left idle inside a transaction after this many milliseconds. |
 | `MIGRATE_ON_BOOT` | true | False when migrations run as a separate step (`scripts/db-migrate.mts`). |
 | `TRUST_PROXY` | false | True behind a reverse proxy that sets `X-Forwarded-Host`. |
 | `RATE_LIMIT_READ_PER_MIN` | 600 | Reads per person per minute; 0 turns the limit off. |
@@ -97,6 +168,16 @@ Set these in `docker/.env` (Compose passes them on) or in the container's enviro
 | `SOFT_DELETE_RETENTION_DAYS` | 30 | Deleted tasks are removed for good after this many days. |
 | `ACTIVITY_RETENTION_DAYS` | 0 | Task history older than this is removed; 0 keeps it all. |
 | `PORT` | 3000 | The port inside the container. |
+
+These ones are read by Compose itself:
+
+| Compose setting | Default | What it does |
+|---|---|---|
+| `POSTGRES_PASSWORD` | none (required) | The database password. |
+| `APP_PORT` | 3000 | The port the app is published on. |
+| `APP_BIND` | 127.0.0.1 | Where that port is open: this computer only, or `0.0.0.0` for every network. |
+| `OPENTRACK_IMAGE` | `ghcr.io/2001aswin89/opentrack:latest` | The image to run; `docker compose up --build` builds it from this checkout instead. |
+| `DOMAIN` | localhost | The domain Caddy serves with the `https` profile. |
 
 ## 6. Running without Docker
 
@@ -115,3 +196,10 @@ DATABASE_URL=postgres://user:password@localhost:5432/opentrack node .next/standa
 `node --experimental-strip-types scripts/cli.mts --help` inside the container (or
 `npm run cli -- --help` in a checkout) lists the admin commands: `maintenance:run`,
 `workspace:export` and `workspace:import`.
+
+## 8. Checking a release
+
+`npm run release:check` runs this compose file in throwaway projects the way these steps do:
+start, settings, restart and upgrade, a backup and an export restored into fresh installations.
+`RELEASE_CHECK_FROM_IMAGE=ghcr.io/2001aswin89/opentrack:<version>` starts from a published release,
+so the upgrade is real.

@@ -29,6 +29,8 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run lint:migrations
+      # Known high or critical advisories in what the image ships (S38-03).
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
@@ -90,36 +92,24 @@ jobs:
           retention-days: 7
 
   image:
-    name: Container image (build and start)
+    name: Container image (build, scan and release check)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: opentrack
-          POSTGRES_PASSWORD: opentrack
-          POSTGRES_DB: opentrack
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U opentrack"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
       - run: docker build -t opentrack:ci .
-      # The image starts, applies the migrations and answers on the host's Postgres.
-      - run: |
-          docker run -d --name app --network host --read-only --tmpfs /tmp --tmpfs /app/.next/cache \
-            -e DATABASE_URL=postgres://opentrack:opentrack@127.0.0.1:5432/opentrack opentrack:ci
-          for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:3000/api/v1/readyz; then break; fi
-            sleep 2
-          done
-          curl -fsS http://127.0.0.1:3000/api/v1/readyz
-          curl -fsS -o /dev/null http://127.0.0.1:3000/app
-          docker exec app node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/cli.mts --help
-      - if: failure()
-        run: docker logs app
+      # A high or critical vulnerability with a fix available fails the build (S38-03).
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: opentrack:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      # docker/docker-compose.yml as a stranger runs it: start, settings, restart and upgrade,
+      # backup and export into fresh installations (S37-01 to S37-05).
+      - run: npm run release:check
+        env:
+          RELEASE_CHECK_IMAGE: opentrack:ci

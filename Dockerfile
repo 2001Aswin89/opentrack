@@ -31,6 +31,10 @@ LABEL org.opencontainers.image.title="OpenTrack" \
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 RUN addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app
+# The server and its command line run with node alone; the package managers that come with the
+# base image are not needed and carry vulnerabilities of their own (docs/TEST-PLAN.md S38-03).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn* \
+  /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 COPY --from=build /app/.next/standalone ./
 COPY --from=prod-deps /app/node_modules ./node_modules

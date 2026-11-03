@@ -42,6 +42,7 @@ Every user-facing step is checked against these angles. A scenario list that ski
 | **A** Accessibility | Playwright + axe | `e2e/accessibility.spec.ts` | Every screen and every open dialog or menu, light and dark. |
 | **I** Integration (M2+) | Vitest + real Postgres | `src/server/**/*.int.test.ts` | Services, SQL, concurrency, migrations. |
 | **K** Contract (M2+) | Vitest | `src/client/conformance.test.ts` | The same scenarios against the browser store and the HTTP API. |
+| **R** Release (M3+) | Docker Compose, driven by `scripts/release-check.mts` | CI job `release-check` | The shipped compose file on a clean machine: start, upgrade, backup, export. |
 | **M** Manual | A person | Step's pull request | Visual review, real devices, screen reader speech. |
 
 ## 4. Gate commands (run before every pull request)
@@ -661,6 +662,38 @@ From LLD-frontend 9 and the M2.5 audit. The axe sweep (S1-19, S2-23, S3-19, S4-2
 |---|---|---|
 | S36-01 | The drawer with comments, and a comment being edited, have no WCAG 2.1 AA violations in either theme. | E | covered (`comments.spec.ts`) |
 | S36-02 | The app on the server (projects, and settings with Your data) has no WCAG 2.1 AA violations. | E | covered (`server-app.spec.ts`) |
+
+### M3 step 4: Release checks with Compose
+
+From the M3 exit and section 5's M3 row. `scripts/release-check.mts` runs the shipped `docker/docker-compose.yml` in a throwaway project, as a stranger would, and CI runs it on every pull request.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S37-01 | With only `POSTGRES_PASSWORD` in `docker/.env`, `docker compose up` starts the database and the app, applies the migrations and answers `/api/v1/readyz` and `/app`; the app's port is open to this computer only. | R | covered (`release-check.mts`) |
+| S37-02 | Settings written in `docker/.env` reach the app, not only the six the compose file names. | R | covered (`release-check.mts`) |
+| S37-03 | Projects and tasks created through the API are still there after the stack is stopped and started, and after the app is recreated from the image being released; with `RELEASE_CHECK_FROM_IMAGE` (a published release) the data is created on that image first, so this is a real upgrade. | R | covered (`release-check.mts`) |
+| S37-04 | A `pg_dump` backup restored into a fresh installation gives the same projects and tasks. | R | covered (`release-check.mts`) |
+| S37-05 | An export from one installation, loaded with `workspace:import` into a fresh one, gives the same projects and tasks. | R | covered (`release-check.mts`) |
+
+### M3 step 5: Dependency, licence and image scans
+
+From section 5's M3 row and HLD 7. What the image ships is checked for licences that would stop people using or sharing it, and for known vulnerabilities, in the package tree and in the built image.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S38-01 | The licence check passes a package whose licence is on the allowed list in `scripts/licences.json` (for `OR` one side, for `AND` both), and fails one that is not, or has none, naming the package, its version and its licence; exceptions are listed by name or prefix, each with a reason. | U | covered (`check-licences.test.mjs`) |
+| S38-02 | Every production dependency of the project passes the licence check. | U | covered (`check-licences.test.mjs`) |
+| S38-03 | CI fails on a high or critical advisory in the production dependencies (`npm audit --omit=dev`) and on a high or critical vulnerability with a fix in the built image (Trivy). | M | covered (manual: CI steps `npm audit` and Trivy in ci.yml; both passed locally on 2026-11-03) |
+
+### M3 step 6: Install guides and settings reference
+
+From PLAN.md M3 (docs and the non-expert install path). A guide for a 1 GB virtual server and one for your own computer, other reverse proxies, the connection budget and rolling upgrades, kept honest by tests that read them.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S39-01 | Every setting the server reads appears in the settings table of `docker/README.md`, and the table names none that it does not read. | U | covered (`install-docs.test.mjs`) |
+| S39-02 | Every file, folder and `npm run` script the guides mention exists. | U | covered (`install-docs.test.mjs`) |
+| S39-03 | Each guide says before its first command that there is no sign-in yet, and how to keep the instance private until there is. | U | covered (`install-docs.test.mjs`) |
 
 ### Later milestones
 
