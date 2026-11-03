@@ -386,6 +386,18 @@ export function describeTasksConformance(
       expect(await titles({ q: "100%" })).toEqual([]);
     });
 
+    it("S48-01 finds a task by its key or number as well as by its words", async () => {
+      const { titles, create } = await withTasks();
+      const numbered = await create("Numbered for search");
+      const key = `WEB-${numbered.number}`;
+      expect(await titles({ q: key })).toEqual(["Numbered for search"]);
+      expect(await titles({ q: key.toLowerCase() })).toEqual(["Numbered for search"]);
+      expect(await titles({ q: String(numbered.number) })).toContain("Numbered for search");
+      // Another project's key, or a number no task has, finds nothing.
+      expect(await titles({ q: `ABC-${numbered.number}` })).toEqual([]);
+      expect(await titles({ q: "WEB-9999" })).toEqual([]);
+    });
+
     it("filters by one status, or several", async () => {
       const { titles, status } = await withTasks();
       expect(await titles({ statusId: status.done })).toEqual(["Overdue but done"]);

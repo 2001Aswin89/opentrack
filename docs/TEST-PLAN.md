@@ -772,6 +772,14 @@ Found by trying the demo by hand on 2026-11-04 (first steps in a new project).
 | S47-02 | The demo and the landing page load without an uncaught error, so the prerendered page is kept as it is (a hydration mismatch makes React render it again and drops what the prerender set, such as the content security policy). | E | covered (`exploratory-3.spec.ts`) |
 | S46-01 | A project with no tasks shows "No tasks yet" with New task above its board's columns, as the list does; New task opens quick add in the first column; the message goes once there is a task, and with filters on the columns' own empty text stays. | E | covered (`exploratory-3.spec.ts`) |
 
+### Exploratory round 4
+
+Found by trying the demo by hand on 2026-11-04.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S48-01 | Searching a project's tasks for a key ("WEB-12", in any case) or a number ("12") finds that task as well as tasks whose words match, on the browser store and on the server alike; another project's key finds nothing. | U, K | covered (`task-reference.test.ts`, `tasks.conformance.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

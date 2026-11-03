@@ -1,4 +1,5 @@
 import { addDays } from "@/shared/dates";
+import { parseTaskReference } from "@/shared/domain/task-reference";
 import { defaultSortDirection } from "@/shared/domain/tasks";
 import type { Activity, ActivityPayload } from "@/shared/schemas/activity";
 import type { Task, TaskCountGroup, TaskCounts, TaskFilter, TaskSort } from "@/shared/schemas/task";
@@ -118,7 +119,17 @@ function conditions(filter: TaskFilter, ctx: TaskQueryContext) {
 
   const q = filter.q?.trim();
   if (q) {
-    where.push(`position(lower(${add(q)}) in lower(t.title || E'\\n' || t.description)) > 0`);
+    const text = `position(lower(${add(q)}) in lower(t.title || E'\\n' || t.description)) > 0`;
+    // "WEB-12" or "12" also finds the task with that number, in the project with that key (S48-01).
+    const reference = parseTaskReference(q);
+    const byNumber = reference
+      ? ` or (t.number = ${add(reference.number)}${
+          reference.key
+            ? ` and exists (select 1 from project p where p.workspace_id = t.workspace_id and p.id = t.project_id and p.key = ${add(reference.key)})`
+            : ""
+        })`
+      : "";
+    where.push(`(${text}${byNumber})`);
   }
   return { where: where.join(" and "), params };
 }
