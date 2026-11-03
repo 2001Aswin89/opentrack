@@ -102,12 +102,11 @@ jobs:
           node-version-file: .nvmrc
       - run: docker build -t opentrack:ci .
       # A high or critical vulnerability with a fix available fails the build (S38-03).
-      - uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: opentrack:ci
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
+      # Trivy's own image, pinned by digest (0.57.1), rather than an action whose tags can move.
+      - run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          aquasec/trivy@sha256:5c59e08f980b5d4d503329773480fcea2c9bdad7e381d846fbf9f2ecb8050f6b
+          image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 opentrack:ci
       # docker/docker-compose.yml as a stranger runs it: start, settings, restart and upgrade,
       # backup and export into fresh installations (S37-01 to S37-05).
       - run: npm run release:check
