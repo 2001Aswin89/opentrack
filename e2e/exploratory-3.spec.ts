@@ -88,7 +88,16 @@ test.describe("S47-01 when this browser cannot keep the demo", () => {
 test("S47-02 the demo and the landing page load without uncaught errors", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  for (const path of ["../", "./", "./#/projects/MBW/board", "./#/settings"]) {
+  for (const path of [
+    "../",
+    "../install/",
+    "./",
+    "./#/projects/MBW/board",
+    "./#/projects/MBW/list?task=MBW-1",
+    "./#/projects/MBW/settings",
+    "./#/settings",
+    "./#/no/such/page",
+  ]) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
   }
