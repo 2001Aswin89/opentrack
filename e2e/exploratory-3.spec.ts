@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /** Exploratory round 3 (docs/TEST-PLAN.md S46-01): first steps in a new project. */
@@ -28,3 +29,22 @@ test("S46-01 a new project's board says it has no tasks and offers the first", a
   await page.goto("./#/projects/GCN/board?q=nothing-like-this");
   await expect(main(page).getByText("No tasks yet")).toHaveCount(0);
 });
+
+for (const theme of ["light", "dark"] as const) {
+  test(`S46-01 the empty board has no WCAG 2.1 AA violations (${theme} theme)`, async ({
+    page,
+  }) => {
+    await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+    await page.goto("./");
+    await main(page).getByRole("button", { name: "New project" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "New project" });
+    await dialog.getByLabel("Project name").fill("Empty check");
+    await dialog.getByRole("button", { name: "Create project" }).click();
+    await page.goto("./#/projects/EC/board");
+    await expect(main(page).getByText("No tasks yet")).toBeVisible();
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+  });
+}
