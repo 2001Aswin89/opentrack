@@ -271,8 +271,8 @@ test("S7-07 keyboard only: the golden path with shortcuts turned off", async ({ 
   await page.keyboard.press("c");
   await expect(page.getByRole("textbox", { name: /^Add a task to/ })).toHaveCount(0);
 
-  // Add a task with the New task button.
-  await tabTo(page, page.getByRole("button", { name: "New task" }));
+  // Add a task with the top bar's New task button (the empty board offers one too, S46-01).
+  await tabTo(page, page.getByRole("banner").getByRole("button", { name: "New task" }));
   await page.keyboard.press("Enter");
   await expect(page.getByRole("textbox", { name: "Add a task to Backlog" })).toBeFocused();
   await page.keyboard.type("Write the brief");
