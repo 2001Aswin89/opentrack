@@ -724,6 +724,19 @@ From PLAN.md M4 and HLD 16. Drafts for the owner to confirm: how the project is 
 | S42-01 | GOVERNANCE.md covers roles, decisions, becoming and stepping down as a maintainer, releases and changes to itself, and links the maintainers list, the code of conduct, the security policy, the contribution guide and the name policy. | U | covered (`governance.test.mjs`) |
 | S42-02 | TRADEMARKS.md says what anyone may do with the name and logo and what needs permission, and the README and the contribution guide link both documents. | U | covered (`governance.test.mjs`) |
 
+### M4 step 4: The project website
+
+From DESIGN.md 12 and PLAN.md M4. The landing page grows into the site for the announcement: a way to self-host next to the demo, three steps to run it, an install page, a screenshot of a task, and the questions self-hosters ask. Still static, readable without JavaScript, and in both themes.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S43-01 | The hero's second button is "Self-host it" and opens the install page; the header and footer link the install page and the full self-hosting guide; the hero still fits the first screen (S8-06). | E | covered (`website.spec.ts`) |
+| S43-02 | "Run it in three steps" shows the commands to get, configure and start OpenTrack, each one exactly as the install guides write it, and leads to the install page. | U, E | covered (`website.test.ts`, `website.spec.ts`) |
+| S43-03 | The install page shows both guides from `docker/guides/` (the same text, so it cannot drift), each with its no-sign-in warning first, links to the rest of the documentation that open on GitHub, and code that scrolls inside its box rather than the page on a phone. | U, E | covered (`website.test.ts`, `website.spec.ts`) |
+| S43-04 | The questions answer what self-hosters ask: cost, where the data is, hosting today (without sign-in), working as a team, backups and moving, and tracking; each opens without JavaScript. | E | covered (`website.spec.ts`) |
+| S43-05 | The site shows a real capture of a task open in the demo, in the page's theme. | E | covered (`website.spec.ts`; captured by `scripts/capture-screenshots.mts`) |
+| S43-06 | The install page reads in full without JavaScript and has no WCAG 2.1 AA violations in either theme, or sideways scroll on a phone. | A, E | covered (`website.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

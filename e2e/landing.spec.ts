@@ -12,8 +12,9 @@ const HERO = "Project tracking you can host yourself";
 const SECTIONS = [
   HERO,
   "Made for people who run their own work",
+  "Run it in three steps",
   "What works today",
-  "Cost and your data",
+  "Common questions",
   "See it for yourself",
 ];
 
@@ -101,7 +102,7 @@ test.describe("without JavaScript", () => {
     }
     // The questions open without scripts (native details).
     await page.getByText("Where is my data?").click();
-    await expect(page.getByText(/^In this demo, only in your browser/)).toBeVisible();
+    await expect(page.getByText(/^In the demo, only in your browser/)).toBeVisible();
 
     const board = page.getByRole("img", { name: /board for a bakery website/ });
     await board.scrollIntoViewIfNeeded();

@@ -37,6 +37,14 @@ const SHOTS: Shot[] = [
     storage: { "opentrack.sidebar": "closed" },
   },
   {
+    // A task open on the board (S43-05); the subtask only shows once the drawer is open.
+    name: "task",
+    path: "/demo/#/projects/MBW/board?task=MBW-1",
+    ready: "Menu grid for phones",
+    context: { viewport: { width: 1200, height: 700 }, deviceScaleFactor: 2 },
+    storage: { "opentrack.sidebar": "closed" },
+  },
+  {
     name: "phone-list",
     path: "/demo/#/projects/MBW/list",
     ready: "Design the home page",
