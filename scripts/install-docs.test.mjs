@@ -85,10 +85,13 @@ describe("S39-02 what the guides mention exists", () => {
         ),
         ...[...text.matchAll(/\]\(((?!https?:)[^)#]+)(?:#[^)]*)?\)/g)].map((m) => m[1]),
       ];
+      // A file the reader makes from a committed example (docker/.env from .env.example) counts
+      // as existing; the file itself is git-ignored, so a fresh checkout never has it.
+      const exists = (path) => existsSync(path) || existsSync(`${path}.example`);
       for (const path of paths) {
         const fromRoot = join(root, path);
         const fromGuide = join(root, dirname(guide), path);
-        if (!existsSync(fromRoot) && !existsSync(fromGuide)) missing.push(path);
+        if (!exists(fromRoot) && !exists(fromGuide)) missing.push(path);
       }
       expect(missing).toEqual([]);
     });
