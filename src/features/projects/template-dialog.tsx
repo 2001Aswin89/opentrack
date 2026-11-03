@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/text-field";
 import { cn } from "@/lib/cn";
 import { t, tp } from "@/lib/i18n";
-import type { Project } from "@/shared/schemas/project";
+import { PROJECT_NAME_MAX_LENGTH, type Project } from "@/shared/schemas/project";
 import { PROJECT_TEMPLATES, type ProjectTemplate } from "@/shared/templates";
 
 import { useCreateProjectFromTemplate } from "./queries";
@@ -106,6 +106,7 @@ function TemplateForm({
         label={t("projects.nameLabel")}
         name="projectName"
         autoComplete="off"
+        maxLength={PROJECT_NAME_MAX_LENGTH}
         value={name}
         onChange={(event) => {
           setCustomName(event.target.value);

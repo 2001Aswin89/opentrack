@@ -1,13 +1,13 @@
 "use client";
 
 import { Dialog as DialogPrimitive, VisuallyHidden } from "radix-ui";
-import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { useReturnFocus } from "@/components/ui/return-focus";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useCommand } from "@/lib/commands/commands";
 import { t } from "@/lib/i18n";
+import { useRoute } from "@/lib/nav/context";
+import { routeToPath } from "@/lib/nav/routes";
 
 /**
  * The command palette (LLD-frontend 4.1; TEST-PLAN S10-01 to S10-06): Ctrl+K or Cmd+K, or the top
@@ -16,15 +16,36 @@ import { t } from "@/lib/i18n";
  */
 
 /**
- * The palette's contents load the first time it opens, not with the page (S17-03). `loading`
- * also gives it its own Suspense boundary; without one, loading would hide the page behind it.
+ * The palette's contents load the first time it opens, not with the page (S17-03). Until they
+ * arrive, the field is already there and keeps what is typed (S44-07), so the first letters typed
+ * straight after Ctrl+K are not lost on a slow connection or device.
  */
-const PaletteBody = dynamic(() => import("./palette-body").then((m) => m.PaletteBody), {
-  loading: () => <Skeleton className="m-3 h-8" />,
-});
+const PaletteBody = lazy(() => import("./palette-body").then((m) => ({ default: m.PaletteBody })));
+
+/** The palette's field while its contents load: the same look, holding the text typed so far. */
+function DraftField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <input
+      aria-label={t("palette.inputLabel")}
+      placeholder={t("palette.placeholder")}
+      autoComplete="off"
+      spellCheck={false}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="h-12 w-full shrink-0 border-b border-border bg-transparent px-4 text-md text-fg outline-none placeholder:text-fg-muted"
+    />
+  );
+}
 
 export function CommandPalette() {
-  const [open, setOpen] = useState(false);
+  // The page it was opened on: going to another page by other means, such as the browser's Back
+  // button, closes it (S44-08), so it never floats over a page it was not opened for.
+  const page = routeToPath(useRoute());
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === page;
+  const setOpen = (next: boolean) => setOpenOn(next ? page : null);
+  // Text typed before the contents have loaded; they start from it, then it is cleared.
+  const [draft, setDraft] = useState("");
   // The chosen item runs once the palette has closed and handed focus back.
   const pending = useRef<(() => void) | null>(null);
   const returnFocus = useReturnFocus();
@@ -36,11 +57,11 @@ export function CommandPalette() {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
       if (event.key.toLowerCase() !== "k") return;
       event.preventDefault();
-      setOpen((current) => !current);
+      setOpenOn((current) => (current === page ? null : page));
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [page]);
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
@@ -61,12 +82,16 @@ export function CommandPalette() {
           <VisuallyHidden.Root asChild>
             <DialogPrimitive.Title>{t("palette.title")}</DialogPrimitive.Title>
           </VisuallyHidden.Root>
-          <PaletteBody
-            onRun={(action) => {
-              pending.current = action;
-              setOpen(false);
-            }}
-          />
+          <Suspense fallback={<DraftField value={draft} onChange={setDraft} />}>
+            <PaletteBody
+              initialQuery={draft}
+              onDraftTaken={() => setDraft("")}
+              onRun={(action) => {
+                pending.current = action;
+                setOpen(false);
+              }}
+            />
+          </Suspense>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

@@ -48,6 +48,9 @@ export function pathToRoute(path: string): Route {
   if (segments.length === 0) return { name: "home" };
 
   const [first, second, third] = segments;
+  // Every project's address starts with /projects, so that address alone is the project list
+  // (S44-03), as people expect when they shorten one.
+  if (first === "projects" && segments.length === 1) return { name: "home" };
   if (first === "projects" && second && segments.length <= 3) {
     if (third === undefined) return { name: "project", key: second };
     if (isProjectView(third)) return { name: "project", key: second, view: third };

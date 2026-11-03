@@ -555,6 +555,8 @@ function BoardColumn({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status.id, data: { column: true } });
   const headingId = useId();
+  // Cancelling quick add returns focus to the column's add button (S44-01).
+  const addButton = useRef<HTMLButtonElement>(null);
   const done = status.category === "done";
   const cards = cardIds.flatMap((id) => {
     const task = byId.get(id);
@@ -587,6 +589,7 @@ function BoardColumn({
         </h2>
         {readOnly ? null : (
           <IconButton
+            ref={addButton}
             label={t("quickAdd.addTo", { status: status.name })}
             icon={<PlusIcon />}
             onClick={onAdd}
@@ -599,7 +602,10 @@ function BoardColumn({
           statusId={status.id}
           label={t("quickAdd.addTo", { status: status.name })}
           focusRequest={addRequest}
-          onCancel={onCancelAdd}
+          onCancel={() => {
+            onCancelAdd();
+            addButton.current?.focus();
+          }}
         />
       ) : null}
       {cards.length === 0 ? (

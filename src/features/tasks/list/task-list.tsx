@@ -123,6 +123,8 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
 
   // Which group shows quick add, and a counter that asks it to take focus.
   const [adding, setAdding] = useState<{ groupId: string; request: number } | null>(null);
+  // The empty list's New task button, where focus goes back after cancelling (S44-01).
+  const newTaskButton = useRef<HTMLButtonElement>(null);
   const startAdding = (groupId: string) => {
     if (state.collapsed.includes(groupId)) {
       onStateChange({ ...state, collapsed: state.collapsed.filter((id) => id !== groupId) });
@@ -178,6 +180,10 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
   }
   if (total === 0) {
     const first = defaultGroup;
+    const cancelFirst = () => {
+      setAdding(null);
+      newTaskButton.current?.focus();
+    };
     return (
       <div className="flex flex-col gap-3 pb-20 md:pb-0">
         <EmptyState
@@ -186,7 +192,7 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
           body={t(readOnly ? "list.emptyBodyReadOnly" : "list.emptyBody")}
           actions={
             readOnly || !first ? undefined : (
-              <Button onClick={() => startAdding(first.id)}>
+              <Button ref={newTaskButton} onClick={() => startAdding(first.id)}>
                 <PlusIcon aria-hidden className="size-4" />
                 {t("quickAdd.newTask")}
               </Button>
@@ -200,7 +206,7 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
             priority={first.add.priority}
             label={first.add.label}
             focusRequest={adding.request}
-            onCancel={() => setAdding(null)}
+            onCancel={cancelFirst}
           />
         ) : null}
         {bottomBar}
@@ -398,6 +404,8 @@ function TaskGroup({
 }) {
   const { count } = group;
   const collapsed = state.collapsed.includes(group.id);
+  // Cancelling quick add returns focus to the button beside it (S44-01).
+  const addButton = useRef<HTMLButtonElement>(null);
   const tasks = useStatusTasks(group.filter, !collapsed && count > 0);
   // Rows follow a new page or a new list state (a search, an opened task) in a render that gives
   // way to typing and scrolling, rather than in one long block (docs/PERFORMANCE.md, S15-02).
@@ -440,7 +448,7 @@ function TaskGroup({
           </button>
         </h2>
         {readOnly ? null : (
-          <IconButton label={group.add.label} icon={<PlusIcon />} onClick={onAdd} />
+          <IconButton ref={addButton} label={group.add.label} icon={<PlusIcon />} onClick={onAdd} />
         )}
       </div>
       {addRequest && !collapsed ? (
@@ -450,7 +458,10 @@ function TaskGroup({
           priority={group.add.priority}
           label={group.add.label}
           focusRequest={addRequest}
-          onCancel={onCancelAdd}
+          onCancel={() => {
+            onCancelAdd();
+            addButton.current?.focus();
+          }}
         />
       ) : null}
       {collapsed ? null : count === 0 ? (

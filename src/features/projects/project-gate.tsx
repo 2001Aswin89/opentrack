@@ -10,6 +10,8 @@ import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { t } from "@/lib/i18n";
+import { NavLink } from "@/lib/nav/context";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { isAppError } from "@/shared/errors";
 
 import { useProject, useSetProjectArchived } from "./queries";
@@ -26,18 +28,30 @@ export function ProjectGate({
   children: (project: ProjectWithStatuses) => ReactNode;
 }) {
   const project = useProject(projectKey);
+  const missing = project.isError && isAppError(project.error, "not_found");
+  // The loaded screens name the tab themselves; these states name it here (S44-04).
+  useDocumentTitle(
+    project.isError ? [t(missing ? "project.notFoundHeading" : "project.loadFailedHeading")] : [],
+  );
   if (project.isPending) {
     return <LoadingRegion label={t("project.loading")}>{fallback}</LoadingRegion>;
   }
   if (project.isError) {
     return (
       <div className="flex flex-col gap-2 px-4 py-6 sm:px-6 lg:px-8">
-        {isAppError(project.error, "not_found") ? (
+        {missing ? (
           <>
             <h1 className="text-xl font-semibold text-fg">{t("project.notFoundHeading")}</h1>
             <p className="text-sm text-fg-secondary">
               {t("project.notFoundBody", { key: projectKey })}
             </p>
+            {/* The way back, as on the page-not-found screen (S44-05). */}
+            <NavLink
+              to={{ name: "home" }}
+              className="self-start text-sm text-accent underline-offset-4 hover:underline"
+            >
+              {t("notFound.home")}
+            </NavLink>
           </>
         ) : (
           <>

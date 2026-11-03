@@ -23,6 +23,11 @@ describe("S1-05 routes", () => {
     expect(routeToPath({ name: "project", key: "WEB" })).toBe("/projects/WEB");
   });
 
+  it("S44-03 reads /projects alone as the project list", () => {
+    expect(pathToRoute("/projects")).toEqual({ name: "home" });
+    expect(pathToRoute("/projects/")).toEqual({ name: "home" });
+  });
+
   it("reports unknown paths as not found", () => {
     expect(pathToRoute("/projects/WEB/calendar")).toEqual({
       name: "not-found",

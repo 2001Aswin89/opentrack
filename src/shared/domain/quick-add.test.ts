@@ -29,6 +29,20 @@ describe("quick-add shortcuts", () => {
     expect(parse("Launch ^soon").dueDate).toBeUndefined();
   });
 
+  it("S44-02 sets the due date to the coming weekday, today included", () => {
+    // 2026-10-22 is a Thursday.
+    expect(parse("Call the printer ^friday")).toMatchObject({
+      title: "Call the printer",
+      dueDate: "2026-10-23",
+    });
+    expect(parse("Weekly review ^Thursday").dueDate).toBe(today);
+    expect(parse("Weekly review ^thu").dueDate).toBe(today);
+    expect(parse("Pay staff ^MON").dueDate).toBe("2026-10-26");
+    expect(parse("Plan ^wednesday").dueDate).toBe("2026-10-28");
+    expect(parse("Market ^sun").dueDate).toBe("2026-10-25");
+    expect(parse("Market ^sundays")).toMatchObject({ title: "Market ^sundays" });
+  });
+
   it("S12-03 adds existing labels ignoring case, once each; unknown words stay", () => {
     expect(parse("Banner #design #DESIGN")).toMatchObject({
       title: "Banner",

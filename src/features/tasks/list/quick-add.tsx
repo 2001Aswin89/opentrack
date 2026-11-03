@@ -13,7 +13,7 @@ import { t } from "@/lib/i18n";
 import { useToday } from "@/lib/use-today";
 import { parseQuickAdd, type QuickAddResult } from "@/shared/domain/quick-add";
 import type { Label } from "@/shared/schemas/label";
-import type { Priority } from "@/shared/schemas/task";
+import { TASK_TITLE_MAX_LENGTH, type Priority } from "@/shared/schemas/task";
 
 import { priorityName } from "../priority";
 import { useCreateTask, useLabels } from "../queries";
@@ -116,6 +116,8 @@ export function QuickAdd({
       <input
         ref={input}
         id={inputId}
+        // Shortcuts come out of the text, so the title is never longer than this (S44-06).
+        maxLength={TASK_TITLE_MAX_LENGTH}
         value={title}
         onChange={(event) => {
           setTitle(event.target.value);

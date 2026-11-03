@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
+import { TASK_DESCRIPTION_MAX_LENGTH } from "@/shared/schemas/task";
 
 /** The renderer loads the first time Preview opens, not with the page. */
 const MarkdownText = dynamic(() => import("@/components/markdown-text"), {
@@ -77,6 +78,7 @@ export function DescriptionField({
           id={`${id}-text`}
           name="description"
           rows={5}
+          maxLength={TASK_DESCRIPTION_MAX_LENGTH}
           value={value}
           readOnly={readOnly}
           placeholder={readOnly ? undefined : t("drawer.descriptionPlaceholder")}

@@ -16,7 +16,7 @@ import { t } from "@/lib/i18n";
 import { useCommand } from "@/lib/commands/commands";
 import { useToday } from "@/lib/use-today";
 import { isAppError } from "@/shared/errors";
-import type { Task } from "@/shared/schemas/task";
+import { TASK_TITLE_MAX_LENGTH, type Task } from "@/shared/schemas/task";
 
 import { AssigneeField, DueDateField, LabelsField, PriorityField, StatusField } from "../fields";
 import { useTask } from "../queries";
@@ -199,6 +199,7 @@ function LoadedTask(props: DetailsProps & { task: Task }) {
           <textarea
             id={`${fieldId}-title`}
             rows={1}
+            maxLength={TASK_TITLE_MAX_LENGTH}
             value={text.title}
             readOnly={readOnly}
             aria-invalid={titleError || undefined}
