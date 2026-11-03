@@ -59,9 +59,8 @@ src/server/
 │   ├── permissions.ts    can(ctx, action, resource?)
 │   └── csrf.ts           assertSameOrigin(req)
 ├── data/
-│   ├── client.ts         pg Pool + drizzle instance (only importer of the pool)
+│   ├── client.ts         pg Pool (only importer of the pool)
 │   ├── tx.ts             withWorkspaceTx(ctx, fn)
-│   ├── schema/           drizzle table definitions (mirror of SQL in section 3)
 │   ├── queries/          projects.ts, statuses.ts, tasks.ts, labels.ts, activity.ts
 │   ├── migrate.ts        advisory-locked migration runner
 │   └── maintenance.ts    maintenance runner (section 8)
@@ -98,7 +97,7 @@ app/api/**  ->  http/route  ->  services  ->  data/queries  ->  data/tx  ->  dat
                                    |-> events/bus
 services never import from http/ or app/.
 data/queries never import from services/.
-Only data/client.ts imports `pg`/the raw drizzle instance.
+Only data/client.ts imports `pg`.
 Only auth/auth.ts imports the auth library.
 Server components in src/app may call services directly via getRequestContext(); client modules never import src/server.
 src/shared/domain/*: pure rules (ordering, subtask depth, completed_at, text-version patch rules) used by BOTH services and LocalRepository.
@@ -251,7 +250,7 @@ Parsing of booleans uses an explicit `"true"|"1"` / `"false"|"0"` transform (z.c
 
 v0.1 to M4: a single role is acceptable (the docs still recommend a non-superuser). The migration role must own the database, because `pg_trgm` and `citext` are created by migrations (both are trusted extensions since Postgres 13, so database owners can create them). At M5 the two-role setup becomes mandatory for multi mode: the reference `docker/postgres/init.sql` creates both roles, `FORCE ROW LEVEL SECURITY` applies RLS to the table owner but never to superusers, and the boot guard (section 2) enforces it.
 
-### 3.2 Schema (SQL is the source of truth; Drizzle schema mirrors it)
+### 3.2 Schema (SQL is the source of truth)
 
 Conventions (R1): every tenant table has a **composite primary key `(workspace_id, id)`** (`id` is UUIDv7 generated in the app), so tables can later be natively partitioned or distributed by `workspace_id` (Postgres requires the partition key in every primary key and unique constraint). All other unique constraints on tenant tables also include `workspace_id`. Other tables reference `(workspace_id, id)` with composite foreign keys. `timestamptz` everywhere; `text` + `check` instead of Postgres enums (easier migrations).
 
@@ -467,7 +466,7 @@ Notes:
 
 ### 3.3 Row-level security (authored in M2, enabled at M5; R5)
 
-In M2 these policies are written and kept in `drizzle/rls/` but **not applied**. The application already sets `app.workspace_id` on every transaction, so enabling them at M5 is one migration plus the isolation test matrix. Until then, tenant scoping is enforced by the data-access layer (layer 2 in HLD 7.2).
+In M2 these policies are written and kept in `migrations/rls/` but **not applied**. The application already sets `app.workspace_id` on every transaction, so enabling them at M5 is one migration plus the isolation test matrix. Until then, tenant scoping is enforced by the data-access layer (layer 2 in HLD 7.2).
 
 Applied to: `project, status, task, label, task_label, activity, invitation, comment` (and `idempotency_key`).
 
@@ -897,7 +896,7 @@ FROM node:22-alpine AS deps      -> npm ci
 FROM deps AS build               -> npm run build (next build, standalone) ; npm run build:cli (esbuild bundle of src/server/cli)
 FROM node:22-alpine AS runtime
   RUN adduser -D -u 10001 app ; ENV NODE_ENV=production
-  COPY --from=build /app/.next/standalone ./ ; COPY .next/static ; COPY public ; COPY drizzle ; COPY dist/cli
+  COPY --from=build /app/.next/standalone ./ ; COPY .next/static ; COPY public ; COPY migrations ; COPY scripts
   USER app ; EXPOSE 3000
   HEALTHCHECK CMD wget -qO- http://127.0.0.1:3000/healthz || exit 1
   CMD ["node", "server.js"]

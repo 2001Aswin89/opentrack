@@ -695,6 +695,35 @@ From PLAN.md M3 (docs and the non-expert install path). A guide for a 1 GB virtu
 | S39-02 | Every file, folder and `npm run` script the guides mention exists. | U | covered (`install-docs.test.mjs`) |
 | S39-03 | Each guide says before its first command that there is no sign-in yet, and how to keep the instance private until there is. | U | covered (`install-docs.test.mjs`) |
 
+### M4 step 1: Dependency updates and contribution templates
+
+From PLAN.md M4 and HLD 16. Update pull requests arrive by themselves, and issues and pull requests ask for what a maintainer needs. Auto-merge of passing patch updates waits for the owner's decision and branch protection.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S40-01 | Dependabot proposes updates weekly for npm (minor and patch together in one pull request, majors one by one), for GitHub Actions and for the Dockerfile's base image, with Conventional Commit titles. | U | covered (`community-files.test.mjs`) |
+| S40-02 | A bug report asks for the version, how OpenTrack runs (demo, Docker, without Docker), the steps, and what was expected and seen; a feature request asks for the problem first; blank issues are off and security reports go to SECURITY.md. | U | covered (`community-files.test.mjs`) |
+| S40-03 | The pull request template lists every gate command AGENTS.md requires, the DCO sign-off and the scenario IDs the change covers. | U | covered (`community-files.test.mjs`) |
+
+### M4 step 2: Architecture decision records and map
+
+From HLD 16 and 17. Each decision in HLD section 17 has its own short record in `docs/adr/` saying what was decided, why, and whether the code has it yet, and `docs/ARCHITECTURE.md` is a contributor's map of the code.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S41-01 | Every decision in HLD section 17 has a file `docs/adr/NNNN-*.md` with the same number and title, a known status and a date; the index lists them all, and there are no others. | U | covered (`adr.test.mjs`) |
+| S41-02 | Every link in the records, the index and the map points at a file that exists and, with a `#`, at a heading in it. | U | covered (`adr.test.mjs`) |
+| S41-03 | Every folder and file the map names exists. | U | covered (`adr.test.mjs`) |
+
+### M4 step 3: Governance and name policy
+
+From PLAN.md M4 and HLD 16. Drafts for the owner to confirm: how the project is run and decided, and what forks may do with the name and logo.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S42-01 | GOVERNANCE.md covers roles, decisions, becoming and stepping down as a maintainer, releases and changes to itself, and links the maintainers list, the code of conduct, the security policy, the contribution guide and the name policy. | U | covered (`governance.test.mjs`) |
+| S42-02 | TRADEMARKS.md says what anyone may do with the name and logo and what needs permission, and the README and the contribution guide link both documents. | U | covered (`governance.test.mjs`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

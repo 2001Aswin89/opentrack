@@ -28,6 +28,8 @@ docker compose up -d   # then open http://localhost:3000
 |---|---|
 | [`PLAN.md`](PLAN.md) | Scope, milestones and decisions |
 | [`docs/HLD.md`](docs/HLD.md) | Architecture decisions |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | A map of the code for contributors |
+| [`docs/adr/`](docs/adr/README.md) | One record per architecture decision |
 | [`docs/LLD-backend.md`](docs/LLD-backend.md) | Data model, API, services, operations |
 | [`docs/LLD-frontend.md`](docs/LLD-frontend.md) | Screens, state, drag and drop |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | Design system: colours, type, components, writing style |
@@ -35,6 +37,8 @@ docker compose up -d   # then open http://localhost:3000
 | [`docs/PUBLISHING.md`](docs/PUBLISHING.md) | Publishing the demo site, screenshots and brand files |
 | [`docker/README.md`](docker/README.md) | Self-hosting: install, HTTPS, backups, export and import, upgrades, settings |
 | [`docs/api/openapi.json`](docs/api/openapi.json) | The HTTP API (OpenAPI 3.1), also served at `/api/v1/openapi.json` |
+| [`GOVERNANCE.md`](GOVERNANCE.md) | How the project is run and decided (draft) |
+| [`TRADEMARKS.md`](TRADEMARKS.md) | What you may do with the name and logo (draft) |
 
 ## Changing the look
 
