@@ -588,7 +588,7 @@ From LLD-backend 4.8 and R16. A workspace is written as one versioned JSON docum
 | S29-06 | An export from a newer version is refused with a message to upgrade; older ones go through each upgrade in turn, and a missing upgrade is refused. | U, I | covered (`import.test.ts`, `export.int.test.ts`) |
 | S29-07 | `GET /api/v1/export` downloads the document as an attachment, at most once a minute per workspace (`RATE_LIMIT_EXPORT_PER_MIN`). | I | covered (`export.int.test.ts`) |
 | S29-08 | `workspace:export --file` and `workspace:import --file` work on the only workspace or the one named by id or slug; several workspaces, an unknown one, a missing or unreadable file and a failed import end with a message and a non-zero code. | U | covered (`cli.test.ts`) |
-| S29-09 | Settings link to the export on the server, and say nothing about it in the demo. | C | covered (`settings-screen.test.tsx`) |
+| S29-09 | Settings link to the export on the server (the demo's own export: S45-03). | C | covered (`settings-screen.test.tsx`) |
 | S29-10 | On the server, Download export in settings saves an `opentrack-export-<date>.json` file holding the export. | E | covered (`server-app.spec.ts`) |
 
 ### M3 step 2: Container image and compose
@@ -751,6 +751,16 @@ Found by trying the demo by hand on 2026-11-04 (desktop, keyboard). Each finding
 | S44-06 | Text fields stop at the limits the shared schemas set (project name 100 and description 5,000; task title 500 and description 50,000; quick add and new subtasks), so a long name cannot end in "Check the highlighted fields" with nothing highlighted. | E | covered (`exploratory-1.spec.ts`) |
 | S44-07 | Letters typed straight after Ctrl+K, while the palette's code is still loading the first time, are kept in its field and filter the results once it has loaded; the next opening starts empty. | E | covered (`exploratory-1.spec.ts`) |
 | S44-08 | Going to another page without the palette, such as with the browser's Back button, closes it, so it never stays open over a page it was not opened on. | E | covered (`exploratory-1.spec.ts`) |
+
+### Export from the demo (exploratory round 2)
+
+Found in round 2: someone who tries the demo and then installs OpenTrack cannot take their projects along, because the demo keeps them in the browser and only the server can export. The demo now writes the same versioned export the server writes (M3 step 1), so `workspace:import` loads it. This replaces the demo half of S29-09.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S45-01 | The demo's data becomes an export of schema version 1 with every section and, in every row, every column the server's format lists: tasks with their number, subtasks and deleted ones, task labels in their order, history and comments; the project's next number follows its highest task. | U | covered (`demo-export.test.ts`) |
+| S45-02 | A demo export loads with `workspace:import` into an empty workspace on the server, and exporting that workspace again gives the same projects, statuses, labels, tasks and comments. | I | covered (`demo-export.int.test.ts`) |
+| S45-03 | In the demo, Settings offers Download export, which builds the file only when asked and saves `opentrack-export-<date>.json`, and says the file can be loaded into your own OpenTrack; on the server the download is the server's own, as before. | C, E | covered (`settings-screen.test.tsx`, `exploratory-2.spec.ts`) |
 
 ### Later milestones
 

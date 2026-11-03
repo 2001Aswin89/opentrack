@@ -5,7 +5,9 @@ import { useEffect, useState } from "react";
 
 import { createLocalRepositories } from "@/client/local";
 import { DEMO_STORAGE_KEY } from "@/client/local/local-store";
+import { DataExportProvider, type DataExport } from "@/client/data-export";
 import { DemoControlsProvider, type DemoControls } from "@/client/demo-controls";
+import { buildDemoExport } from "@/client/local/demo-export";
 import { DEMO_USER_ID } from "@/client/local/local-data";
 import { RepositoryProvider } from "@/client/provider";
 import { SessionProvider, type Me } from "@/client/session";
@@ -20,6 +22,8 @@ import { ToastProvider } from "@/components/ui/toast";
 import { useHashNavigation } from "@/lib/nav/hash-navigation";
 import { routeToPath } from "@/lib/nav/routes";
 import { t } from "@/lib/i18n";
+import { localIsoDate } from "@/shared/dates";
+import { newId } from "@/shared/ids";
 
 import { DemoOutlet } from "./demo-outlet";
 
@@ -65,6 +69,21 @@ export function DemoApp() {
     workspaceName: t("shell.workspaceName"),
   }));
   const [demoControls] = useState<DemoControls>(() => ({ resetData: async () => reset() }));
+  // Settings, Your data: the same export the server writes, so the demo's projects can move to
+  // someone's own OpenTrack (S45).
+  const [dataExport] = useState<DataExport>(() => ({
+    kind: "file",
+    create: () => {
+      const document = buildDemoExport(store.read(), {
+        now: new Date().toISOString(),
+        appVersion: "demo",
+        workspaceId: newId(),
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+      return new Blob([JSON.stringify(document, null, 2)], { type: "application/json" });
+    },
+    fileName: () => `opentrack-export-${localIsoDate(new Date())}.json`,
+  }));
 
   useEffect(() => {
     const flush = () => store.flush();
@@ -86,24 +105,26 @@ export function DemoApp() {
     <SessionProvider value={me}>
       <RepositoryProvider value={simulated}>
         <DemoControlsProvider value={demoControls}>
-          <QueryClientProvider client={queryClient}>
-            <LeaveGuardProvider navigation={navigation}>
-              <ToastProvider>
-                <TooltipProvider>
-                  <CommandsProvider>
-                    <AppShell notice={<DemoNotice />}>
-                      <ErrorBoundary
-                        resetKey={navigation.ready ? routeToPath(navigation.route) : "loading"}
-                        onReset={() => queryClient.resetQueries()}
-                      >
-                        <DemoOutlet />
-                      </ErrorBoundary>
-                    </AppShell>
-                  </CommandsProvider>
-                </TooltipProvider>
-              </ToastProvider>
-            </LeaveGuardProvider>
-          </QueryClientProvider>
+          <DataExportProvider value={dataExport}>
+            <QueryClientProvider client={queryClient}>
+              <LeaveGuardProvider navigation={navigation}>
+                <ToastProvider>
+                  <TooltipProvider>
+                    <CommandsProvider>
+                      <AppShell notice={<DemoNotice />}>
+                        <ErrorBoundary
+                          resetKey={navigation.ready ? routeToPath(navigation.route) : "loading"}
+                          onReset={() => queryClient.resetQueries()}
+                        >
+                          <DemoOutlet />
+                        </ErrorBoundary>
+                      </AppShell>
+                    </CommandsProvider>
+                  </TooltipProvider>
+                </ToastProvider>
+              </LeaveGuardProvider>
+            </QueryClientProvider>
+          </DataExportProvider>
         </DemoControlsProvider>
       </RepositoryProvider>
     </SessionProvider>

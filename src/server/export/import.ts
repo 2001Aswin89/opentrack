@@ -132,15 +132,15 @@ export async function importWorkspace(options: ImportOptions): Promise<ExportCou
   const batchSize = options.batchSize ?? DEFAULT_BATCH;
   return withWorkspaceTx(options.pool, options.workspaceId, async (db) => {
     await assertEmpty(db, options.workspaceId);
+    // Each is taken on its own: a demo export carries the time zone but no name, so the receiving
+    // workspace keeps its own name (S45-02).
     const workspace = document.workspace as { name?: unknown; timezone?: unknown } | undefined;
-    if (typeof workspace?.name === "string") {
+    const name = typeof workspace?.name === "string" ? workspace.name : null;
+    const timezone = typeof workspace?.timezone === "string" ? workspace.timezone : null;
+    if (name !== null || timezone !== null) {
       await db.query(
-        "update workspace set name = $2, timezone = coalesce($3, timezone), updated_at = now() where id = $1",
-        [
-          options.workspaceId,
-          workspace.name,
-          typeof workspace.timezone === "string" ? workspace.timezone : null,
-        ],
+        "update workspace set name = coalesce($2, name), timezone = coalesce($3, timezone), updated_at = now() where id = $1",
+        [options.workspaceId, name, timezone],
       );
     }
 

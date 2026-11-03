@@ -75,6 +75,17 @@ export function SettingsScreen() {
   );
 }
 
+/** Hands a file made in the browser to the browser's download (S45-03). */
+function saveFile(file: Blob, name: string) {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  // After the download has started; revoking at once can cancel it in some browsers.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 function DataSection() {
   const dataExport = useDataExport();
   if (!dataExport) return null;
@@ -86,11 +97,22 @@ function DataSection() {
       <h2 id="settings-data" className="text-lg font-semibold text-fg">
         {t("settings.data")}
       </h2>
-      <p className="max-w-(--width-reading) text-sm text-fg-secondary">{t("settings.dataBody")}</p>
-      {/* A plain link: the browser saves the file as it streams, with the server's file name. */}
-      <a href={dataExport.url} download className={buttonVariants({ variant: "secondary" })}>
-        {t("settings.export")}
-      </a>
+      <p className="max-w-(--width-reading) text-sm text-fg-secondary">
+        {t(dataExport.kind === "link" ? "settings.dataBody" : "settings.dataBodyDemo")}
+      </p>
+      {dataExport.kind === "link" ? (
+        // A plain link: the browser saves the file as it streams, with the server's file name.
+        <a href={dataExport.url} download className={buttonVariants({ variant: "secondary" })}>
+          {t("settings.export")}
+        </a>
+      ) : (
+        <Button
+          variant="secondary"
+          onClick={() => saveFile(dataExport.create(), dataExport.fileName())}
+        >
+          {t("settings.export")}
+        </Button>
+      )}
     </section>
   );
 }

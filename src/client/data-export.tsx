@@ -3,11 +3,18 @@
 import { createContext, useContext } from "react";
 
 /**
- * Where the workspace export downloads from (LLD-backend 4.8). The app on the server provides it;
- * the demo keeps its data in the browser and has no export, so screens offer the download only
- * when the context has a value.
+ * How the workspace export is downloaded (LLD-backend 4.8). The app on the server streams it from
+ * a link; the demo builds the same document from the browser's data (TEST-PLAN S45-03). Screens
+ * offer the download only when the context has a value.
  */
-export type DataExport = { url: string };
+export type DataExport =
+  | { kind: "link"; url: string }
+  | {
+      kind: "file";
+      /** The export, made when asked for. */
+      create: () => Blob;
+      fileName: () => string;
+    };
 
 const DataExportContext = createContext<DataExport | null>(null);
 

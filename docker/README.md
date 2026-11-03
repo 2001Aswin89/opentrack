@@ -102,6 +102,9 @@ docker compose up -d
 An **export** is the portable alternative: one JSON file that any OpenTrack server of the same or
 a newer version can load. Download it in Settings (Your data), or:
 
+(The online demo has the same Download export in its Settings, so what you tried there can be
+loaded into your own installation with `workspace:import` below.)
+
 ```bash
 docker compose exec -T app node --experimental-strip-types scripts/cli.mts workspace:export --file /tmp/export.json
 docker compose exec -T app cat /tmp/export.json > export.json

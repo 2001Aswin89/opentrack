@@ -677,6 +677,8 @@ Runs in a read-only `REPEATABLE READ` transaction to get a consistent snapshot. 
 
 **Import (R16, M3)**: `workspace:import --file export.json` (admin CLI; HTTP endpoint later) loads an export into an **empty** workspace. It accepts current and older `schemaVersion`s through versioned upgrade functions, keeps the original ids (namespaced by the target `workspace_id`, so primary keys cannot collide), remaps users by email (unknown users become placeholder members), allocates task numbers by range, runs in batches of 1,000 rows inside one transaction, and verifies row counts at the end. Export, then import into a fresh instance, is a CI round-trip test.
 
+**From the demo (exploratory round 2)**: the demo writes the same document from the browser's data (`src/client/local/demo-export.ts`, with the format shared from `src/shared/export-format.ts`), filling the columns the browser does not keep (creators, when statuses and labels were created) and leaving out the workspace's name, so importing it keeps the receiving workspace's own name; the import now sets name and time zone independently. An integration test loads a demo export and exports it again (S45-02).
+
 ### 4.9 Members and invitations (M2.5)
 
 - `POST /invitations { role }` (admin+): creates a random 32-byte token, stores only its SHA-256 hash, expiry `INVITE_TTL_HOURS`, and returns the link `PUBLIC_URL/invite/<token>` **once**. `GET /invitations` lists pending ones (no tokens); `DELETE /invitations/{id}` revokes.

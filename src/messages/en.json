@@ -185,6 +185,7 @@
   "settings.themeHelp": "System follows your device’s light or dark setting.",
   "settings.data": "Your data",
   "settings.dataBody": "Download everything in this workspace as one file, to keep as a backup or to move to another OpenTrack server.",
+  "settings.dataBodyDemo": "Download everything in this demo as one file. Load it into your own OpenTrack (workspace:import, in the install guide) to carry on there.",
   "settings.export": "Download export",
   "settings.demoData": "Demo data",
   "settings.demoDataBody": "Everything in the demo is stored in this browser only. Resetting removes your changes and brings back the sample projects.",

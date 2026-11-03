@@ -25,7 +25,7 @@ import { PageSkeleton } from "./page-skeleton";
 const API_BASE_URL = "/api/v1";
 /** Where the app lives; every screen is a path under it. */
 export const APP_BASE_PATH = "/app";
-const DATA_EXPORT = { url: `${API_BASE_URL}/export` };
+const DATA_EXPORT = { kind: "link", url: `${API_BASE_URL}/export` } as const;
 
 type MeResponse = { user: { id: string; name: string }; workspace: { name: string } };
 
