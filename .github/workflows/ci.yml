@@ -103,10 +103,22 @@ jobs:
       - run: docker build -t opentrack:ci .
       # A high or critical vulnerability with a fix available fails the build (S38-03).
       # Trivy's own image, pinned by digest (0.57.1), rather than an action whose tags can move.
-      - run: >-
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
-          aquasec/trivy@sha256:5c59e08f980b5d4d503329773480fcea2c9bdad7e381d846fbf9f2ecb8050f6b
-          image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 opentrack:ci
+      # Its vulnerability database is fetched first, from either of its two homes with retries,
+      # so a registry hiccup is not mistaken for a finding; the scan itself then runs offline.
+      - run: |
+          trivy() {
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$HOME/.cache/trivy:/root/.cache/trivy" \
+              aquasec/trivy@sha256:5c59e08f980b5d4d503329773480fcea2c9bdad7e381d846fbf9f2ecb8050f6b "$@"
+          }
+          for attempt in 1 2 3; do
+            for repository in mirror.gcr.io/aquasec/trivy-db:2 ghcr.io/aquasecurity/trivy-db:2; do
+              if trivy image --download-db-only --db-repository "$repository"; then break 2; fi
+            done
+            if [ "$attempt" = 3 ]; then echo "Could not download the vulnerability database."; exit 1; fi
+            sleep 20
+          done
+          trivy image --skip-db-update --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 opentrack:ci
       # docker/docker-compose.yml as a stranger runs it: start, settings, restart and upgrade,
       # backup and export into fresh installations (S37-01 to S37-05).
       - run: npm run release:check
