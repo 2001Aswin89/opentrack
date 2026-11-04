@@ -102,12 +102,12 @@ export function useLabels(options: { counts?: boolean } = {}) {
   });
 }
 
-/** Open tasks due this week across every project, overdue ones included (S50-04). */
-export function useUpcomingTasks(today: string) {
+/** Open tasks due in the next `days` across every project, overdue ones included (S50-04). */
+export function useUpcomingTasks(today: string, days: number = UPCOMING_DEFAULT_DAYS) {
   const { tasks } = useRepositories();
   return useQuery({
-    queryKey: qk.upcoming(today),
-    queryFn: () => tasks.upcoming({ today, days: UPCOMING_DEFAULT_DAYS }),
+    queryKey: qk.upcoming(today, days),
+    queryFn: () => tasks.upcoming({ today, days }),
   });
 }
 

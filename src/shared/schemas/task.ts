@@ -132,8 +132,9 @@ export type TaskFilter = z.infer<typeof TaskFilterSchema>;
 
 /** The furthest ahead Upcoming looks, in days, and the most tasks it lists (TEST-PLAN S50). */
 export const UPCOMING_MAX_DAYS = 30;
-/** The days Upcoming shows: today and the next 7. */
+/** The days Upcoming shows: today and the next 7, unless another range is chosen (S55-02). */
 export const UPCOMING_DEFAULT_DAYS = 7;
+export const UPCOMING_RANGES = [7, 14, 30] as const;
 export const UPCOMING_LIMIT = 200;
 
 /**

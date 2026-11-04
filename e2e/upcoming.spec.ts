@@ -60,7 +60,7 @@ test("S50-04 with nothing due, Upcoming says so", async ({ page }) => {
     );
   });
   await page.goto("./#/upcoming");
-  await expect(main(page).getByText("Nothing due this week")).toBeVisible();
+  await expect(main(page).getByText("Nothing due in the next 7 days")).toBeVisible();
 });
 
 for (const theme of ["light", "dark"] as const) {
@@ -125,4 +125,39 @@ test("S51-02 the sidebar shows how many tasks are overdue", async ({ page }) => 
     .getByRole("checkbox", { name: /^Mark MBW-5 done/ })
     .click();
   await expect(nav.getByRole("link", { name: "Upcoming", exact: true })).toBeVisible();
+});
+
+test("S55-02 Upcoming can look 30 days ahead, and the address keeps the choice", async ({
+  page,
+}) => {
+  await page.goto("./#/upcoming");
+  const range = main(page).getByRole("group", { name: "How far ahead" });
+  await expect(range.getByRole("button", { name: "7 days" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // Due in 20 days: outside the week, inside the month.
+  await expect(main(page).getByRole("link", { name: "Onam special banner" })).toHaveCount(0);
+
+  await range.getByRole("button", { name: "30 days" }).click();
+  await expect(page).toHaveURL(/#\/upcoming\?days=30$/);
+  await expect(
+    group(page, /^Next 30 days/).getByRole("link", { name: "Onam special banner" }),
+  ).toBeVisible();
+
+  await page.reload();
+  await expect(range.getByRole("button", { name: "30 days" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(main(page).getByRole("link", { name: "Onam special banner" })).toBeVisible();
+
+  // Back to the default leaves a clean address; an odd value falls back to 7.
+  await range.getByRole("button", { name: "7 days" }).click();
+  await expect(page).toHaveURL(/#\/upcoming$/);
+  await page.goto("./#/upcoming?days=999");
+  await expect(range.getByRole("button", { name: "7 days" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });

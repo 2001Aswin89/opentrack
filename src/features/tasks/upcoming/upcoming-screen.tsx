@@ -10,12 +10,12 @@ import { useProjects } from "@/features/projects/queries";
 import { cn } from "@/lib/cn";
 import { formatWeekdayDate } from "@/lib/format";
 import { t, type MessageKey } from "@/lib/i18n";
-import { NavLink } from "@/lib/nav/context";
+import { NavLink, useNavigation } from "@/lib/nav/context";
 import { useDocumentTitle } from "@/lib/use-document-title";
 import { useToday } from "@/lib/use-today";
 import { paletteVar } from "@/shared/palette";
 import type { Project } from "@/shared/schemas/project";
-import type { Task } from "@/shared/schemas/task";
+import { UPCOMING_DEFAULT_DAYS, UPCOMING_RANGES, type Task } from "@/shared/schemas/task";
 
 import { useUpcomingTasks } from "../queries";
 import { RepeatMark } from "../repeat-mark";
@@ -31,8 +31,14 @@ type GroupId = "overdue" | "today" | "week";
 const GROUPS: { id: GroupId; heading: MessageKey }[] = [
   { id: "overdue", heading: "upcoming.overdue" },
   { id: "today", heading: "upcoming.today" },
-  { id: "week", heading: "upcoming.week" },
+  { id: "week", heading: "upcoming.next" },
 ];
+
+/** The range in the address (?days=30), or the default for anything else (S55-02). */
+function rangeOf(search: URLSearchParams): number {
+  const days = Number(search.get("days"));
+  return (UPCOMING_RANGES as readonly number[]).includes(days) ? days : UPCOMING_DEFAULT_DAYS;
+}
 
 function groupOf(task: Task, today: string): GroupId {
   const due = task.dueDate ?? today;
@@ -42,7 +48,9 @@ function groupOf(task: Task, today: string): GroupId {
 export function UpcomingScreen() {
   useDocumentTitle([t("upcoming.title")]);
   const today = useToday();
-  const upcoming = useUpcomingTasks(today);
+  const navigation = useNavigation();
+  const days = rangeOf(navigation.search);
+  const upcoming = useUpcomingTasks(today, days);
   const projects = useProjects();
   const byId = new Map((projects.data?.data ?? []).map((project) => [project.id, project]));
 
@@ -50,7 +58,33 @@ export function UpcomingScreen() {
     <div className="mx-auto flex w-full max-w-(--width-page) flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold text-fg">{t("upcoming.title")}</h1>
-        <p className="text-sm text-fg-secondary">{t("upcoming.body")}</p>
+        <p className="text-sm text-fg-secondary">{t("upcoming.body", { days })}</p>
+      </div>
+
+      <div
+        role="group"
+        aria-label={t("upcoming.range")}
+        className="inline-flex w-fit rounded-control border border-border-strong bg-surface p-0.5"
+      >
+        {UPCOMING_RANGES.map((range) => (
+          <button
+            key={range}
+            type="button"
+            aria-pressed={days === range}
+            onClick={() =>
+              navigation.navigate(
+                { name: "upcoming" },
+                {
+                  search: range === UPCOMING_DEFAULT_DAYS ? {} : { days: String(range) },
+                  replace: true,
+                },
+              )
+            }
+            className="inline-flex h-(--size-control-compact) items-center rounded-chip px-2.5 text-sm text-fg-secondary transition-feedback hover:text-fg aria-pressed:bg-surface-muted aria-pressed:text-fg"
+          >
+            {t("upcoming.days", { days: range })}
+          </button>
+        ))}
       </div>
 
       {upcoming.isPending ? (
@@ -64,8 +98,8 @@ export function UpcomingScreen() {
       ) : upcoming.data.length === 0 ? (
         <EmptyState
           icon={<CalendarCheckIcon />}
-          heading={t("upcoming.emptyHeading")}
-          body={t("upcoming.emptyBody")}
+          heading={t("upcoming.emptyHeading", { days })}
+          body={t("upcoming.emptyBody", { days })}
         />
       ) : (
         GROUPS.map(({ id, heading }) => {
@@ -80,7 +114,7 @@ export function UpcomingScreen() {
                   id === "overdue" ? "text-danger" : "text-fg",
                 )}
               >
-                {t(heading)}
+                {t(heading, { days })}
                 <span className="text-xs font-normal text-fg-muted tabular-nums">
                   {tasks.length}
                 </span>
