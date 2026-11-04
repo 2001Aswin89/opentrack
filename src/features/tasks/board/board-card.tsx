@@ -29,6 +29,7 @@ import { priorityName } from "../priority";
 import { StatusIcon } from "../status-icon";
 import { TaskCard } from "../task-card";
 import { useCopyTaskLink } from "../copy-task-link";
+import { useDuplicateTask } from "../use-duplicate-task";
 import { useDeleteTask } from "../use-delete-task";
 
 export type CardMoves = {
@@ -169,6 +170,7 @@ function CardMenu({
 
   const copyTaskLink = useCopyTaskLink();
   const copyLink = () => copyTaskLink(task.key, link.to, link.search);
+  const duplicate = useDuplicateTask();
 
   return (
     <>
@@ -199,6 +201,9 @@ function CardMenu({
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void copyLink()}>
             {t("board.copyLink")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void duplicate(task, project)}>
+            {t("task.duplicate")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuLabel>{t("board.moveTo")}</DropdownMenuLabel>

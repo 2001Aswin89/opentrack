@@ -803,6 +803,14 @@ Asked for by the owner after exploratory round 5: one view of what is due, for p
 | S51-01 | Ticking a task in Upcoming marks it done (its project's first done status) and it leaves the list; the notice offers Undo, which puts it back in the status it had; a failed save says so and keeps the task. | C, E | covered (`upcoming-screen.test.tsx`, `upcoming.spec.ts`) |
 | S51-02 | Beside Upcoming in the sidebar, the number of overdue tasks shows, and screen readers hear it with the link's name; with none overdue there is no number. | E | covered (`upcoming.spec.ts`) |
 
+### Duplicate a task
+
+For repeated work (a monthly invoice, a quarterly filing) while there are no recurring tasks.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S52-01 | Duplicate, in the board card's menu and the task drawer, makes a new task with the same title, description, priority, labels, due date and subtasks, but no comments or history; a copy of a done task starts open, its subtasks always start open; the notice names the copy and Open shows it. | E | covered (`duplicate.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

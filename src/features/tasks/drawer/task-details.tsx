@@ -1,6 +1,6 @@
 "use client";
 
-import { LinkIcon, TrashIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
+import { CopyIcon, LinkIcon, TrashIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useState, type ReactNode, type RefObject } from "react";
 
 import type { ProjectWithStatuses } from "@/client/repositories";
@@ -23,6 +23,7 @@ import { AssigneeField, DueDateField, LabelsField, PriorityField, StatusField } 
 import { useCopyTaskLink } from "../copy-task-link";
 import { useTask } from "../queries";
 import { useDeleteTask } from "../use-delete-task";
+import { useDuplicateTask } from "../use-duplicate-task";
 import { DrawerSkeleton } from "../task-skeletons";
 import { useTaskEdit } from "../use-task-edit";
 import { CommentsSection } from "../comments/comments-section";
@@ -128,6 +129,7 @@ function LoadedTask(props: DetailsProps & { task: Task }) {
   const text = useTextAutosave(task);
   const edit = useTaskEdit(task);
   const deleteTask = useDeleteTask();
+  const duplicate = useDuplicateTask();
   const [titleError, setTitleError] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   // `s` opens the status menu (LLD-frontend 6.2).
@@ -326,7 +328,11 @@ function LoadedTask(props: DetailsProps & { task: Task }) {
         <History task={task} today={today} />
 
         {readOnly ? null : (
-          <div className="border-t border-border pt-4">
+          <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+            <Button variant="ghost" onClick={() => void duplicate(task, project)}>
+              <CopyIcon aria-hidden className="size-4" />
+              {t("task.duplicate")}
+            </Button>
             <ConfirmDialog
               trigger={
                 <Button variant="ghost" className="text-danger">

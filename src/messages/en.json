@@ -400,6 +400,8 @@
   "board.cardMenu": "More actions for {key}",
   "board.open": "Open",
   "board.copyLink": "Copy link",
+  "task.duplicate": "Duplicate",
+  "task.duplicated": "{key} duplicated as {copy}.",
   "board.linkCopied": "Link to {key} copied.",
   "board.linkNotCopied": "The link couldn’t be copied. Open the task and copy the address instead.",
   "board.moveTo": "Move to",
