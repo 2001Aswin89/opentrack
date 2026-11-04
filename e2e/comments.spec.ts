@@ -31,8 +31,11 @@ for (const theme of ["light", "dark"]) {
   }) => {
     const AxeBuilder = (await import("@axe-core/playwright")).default;
     const audit = async () =>
+      // The drawer only (side panel or dialog): the list behind it has its own audit, and
+      // checking the whole page twice ran past the time limit on a busy machine.
       (
         await new AxeBuilder({ page })
+          .include('aside[aria-labelledby], [role="dialog"]')
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
           .analyze()
       ).violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`);

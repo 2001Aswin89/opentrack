@@ -189,7 +189,14 @@ describe("S53-05 repeating tasks in an export", () => {
 
     const older = {
       ...document,
-      tasks: document.tasks.map(({ repeat: _repeat, ...row }) => row),
+      // An export from before repeating tasks: its task rows have no repeat column.
+      tasks: document.tasks.map(
+        (row) =>
+          Object.fromEntries(Object.entries(row).filter(([column]) => column !== "repeat")) as Omit<
+            typeof row,
+            "repeat"
+          >,
+      ),
     };
     const target = await addWorkspace(pool);
     await importWorkspace({ pool, workspaceId: target, document: older });
