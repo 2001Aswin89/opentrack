@@ -160,42 +160,57 @@ export function createTaskCommands(ctx: CommandContext) {
 
   /**
    * The next one of a repeating task being completed, in the project's first status, with the
-   * repeat handed over to it (S53-03); null when nothing repeats.
+   * repeat handed over to it and its live subtasks copied open (S53-03, S53-07); null when
+   * nothing repeats.
    */
   function nextOccurrence(task: StoredTask, completing: boolean, now: string) {
     const repeat = task.repeat ?? null;
     const first = ctx.statusesOf(task.projectId)[0];
     if (!completing || repeat === null || !first) return null;
-    const number =
-      data()
-        .tasks.filter((t) => t.projectId === task.projectId)
-        .reduce((max, t) => Math.max(max, t.number), 0) + 1;
-    const dueDate = nextDueDate(repeat, task.dueDate, localIsoDate(ctx.clock()));
-    const next: StoredTask = {
-      id: newId(),
-      projectId: task.projectId,
-      number,
-      title: task.title,
-      description: task.description,
-      statusId: first.id,
-      priority: task.priority,
-      assigneeId: task.assigneeId,
-      parentId: task.parentId,
-      dueDate,
-      repeat,
-      position: keyAfter(ctx.columnTasks(first.id).at(-1)?.position ?? null),
-      labelIds: [...task.labelIds],
-      textVersion: 1,
-      createdAt: now,
-      updatedAt: now,
-      completedAt: first.category === "done" ? now : null,
-      deletedAt: null,
+    const today = localIsoDate(ctx.clock());
+    let number = data()
+      .tasks.filter((t) => t.projectId === task.projectId)
+      .reduce((max, t) => Math.max(max, t.number), 0);
+    let position = ctx.columnTasks(first.id).at(-1)?.position ?? null;
+    const copy = (source: StoredTask, parentId: string | null, dueDate: string | null) => {
+      number += 1;
+      position = keyAfter(position);
+      const stored: StoredTask = {
+        id: newId(),
+        projectId: task.projectId,
+        number,
+        title: source.title,
+        description: source.description,
+        statusId: first.id,
+        priority: source.priority,
+        assigneeId: source.assigneeId,
+        parentId,
+        dueDate,
+        repeat: source === task ? repeat : null,
+        position,
+        labelIds: [...source.labelIds],
+        textVersion: 1,
+        createdAt: now,
+        updatedAt: now,
+        completedAt: first.category === "done" ? now : null,
+        deletedAt: null,
+      };
+      return stored;
     };
-    const key = taskKey(ctx.requireProject(task.projectId).key, number);
+
+    const dueDate = nextDueDate(repeat, task.dueDate, today);
+    const next = copy(task, task.parentId, dueDate);
+    // In board order, as the subtask list shows them and the server reads them.
+    const subtasks = ctx
+      .queryTasks({ projectId: task.projectId, parentId: task.id, sort: "board" })
+      .map((sub) => copy(sub, next.id, sub.dueDate && nextDueDate(repeat, sub.dueDate, today)));
+    const key = taskKey(ctx.requireProject(task.projectId).key, next.number);
     return {
-      task: next,
+      tasks: [next, ...subtasks],
       entries: [
-        activityEntry(next.id, { type: "task.created", title: next.title }, now),
+        ...[next, ...subtasks].map((t) =>
+          activityEntry(t.id, { type: "task.created", title: t.title }, now),
+        ),
         activityEntry(task.id, { type: "task.repeated", next: { id: next.id, key, dueDate } }, now),
       ],
     };
@@ -242,7 +257,7 @@ export function createTaskCommands(ctx: CommandContext) {
           const key = renumbered.get(t.id);
           return key === undefined ? t : { ...t, position: key };
         }),
-        ...(next ? [next.task] : []),
+        ...(next?.tasks ?? []),
       ],
       activity: [...d.activity, ...moved, ...(next?.entries ?? [])],
     }));

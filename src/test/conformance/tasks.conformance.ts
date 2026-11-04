@@ -628,6 +628,47 @@ export function describeTasksConformance(
       expect(all.filter((t) => t.title === "Send the invoice")).toHaveLength(2);
     });
 
+    it("S53-07 the next one brings the live subtasks, open, with their dates moved on", async () => {
+      const { tasks, labels, create, status, project } = await withProject();
+      const label = await labels.create({ name: "Paperwork" });
+      const filing = await create("Quarterly filing", { repeat: "monthly", dueDate: "2026-11-30" });
+      const sub = (title: string, extra: Record<string, unknown> = {}) =>
+        create(title, { parentId: filing.id, ...extra });
+      const collect = await sub("Collect the bills", {
+        dueDate: "2026-11-20",
+        labelIds: [label.id],
+      });
+      await tasks.move(collect.id, { statusId: status.done });
+      await sub("File the return");
+      const dropped = await sub("Old step");
+      await tasks.remove(dropped.id);
+
+      await tasks.move(filing.id, { statusId: status.done });
+      const { data: open } = await tasks.list({ projectId: project.id, statusId: status.backlog });
+      const next = open.find((t) => t.title === "Quarterly filing" && t.id !== filing.id);
+      expect(next).toMatchObject({ dueDate: "2026-12-30", repeat: "monthly" });
+      const { data: subtasks } = await tasks.list({ projectId: project.id, parentId: next?.id });
+      expect(
+        subtasks.map((t) => ({
+          title: t.title,
+          dueDate: t.dueDate,
+          repeat: t.repeat,
+          done: t.completedAt !== null,
+          labels: t.labels.map((l) => l.id),
+        })),
+      ).toEqual([
+        // In the original's board order: the open subtask, then the done one.
+        { title: "File the return", dueDate: null, repeat: null, done: false, labels: [] },
+        {
+          title: "Collect the bills",
+          dueDate: "2026-12-20",
+          repeat: null,
+          done: false,
+          labels: [label.id],
+        },
+      ]);
+    });
+
     it("S53-04 adds nothing for moves between open statuses or a done task moving", async () => {
       const subject = await withProject();
       const { tasks, projects, create, status, project } = subject;

@@ -61,6 +61,9 @@ import { withWorkspaceTx, type Db } from "../data/tx";
 import { invalid, isUuid, notFound, queryContext, type ServiceContext } from "./context";
 import { requireWritableProject } from "./project.service";
 
+/** A repeating task's subtasks copied to its next one, at most (S53-07). */
+const SUBTASK_LIMIT = 200;
+
 /** Tasks (LLD-backend 4.4). Each change runs in one transaction: a rejected part changes nothing. */
 
 const entry = (
@@ -258,7 +261,10 @@ async function moveWithin(
   if (first) await addNextOccurrence(db, ctx, task, first, at);
 }
 
-/** The next one of a repeating task that was just completed, in the first status (S53-03). */
+/**
+ * The next one of a repeating task that was just completed, in the first status, with its live
+ * subtasks copied open (S53-03, S53-07).
+ */
 async function addNextOccurrence(
   db: Db,
   ctx: ServiceContext,
@@ -267,38 +273,57 @@ async function addNextOccurrence(
   at: string,
 ): Promise<void> {
   if (task.repeat === null) return;
-  const id = ctx.newId();
-  const number = await nextTaskNumber(db, ctx.workspaceId, task.projectId);
-  const dueDate = nextDueDate(task.repeat, task.dueDate, queryContext(ctx).today);
-  const last = (await columnTasks(db, ctx.workspaceId, first.id)).at(-1);
-  await insertTask(db, ctx.workspaceId, {
-    id,
-    projectId: task.projectId,
-    number,
-    title: task.title,
-    description: task.description,
-    statusId: first.id,
-    priority: task.priority,
-    assigneeId: task.assigneeId,
-    parentId: task.parentId,
-    dueDate,
-    repeat: task.repeat,
-    position: keyAfter(last?.position ?? null),
-    createdBy: ctx.actorId,
-    at,
-    completedAt: first.category === "done" ? at : null,
-  });
-  await setTaskLabels(
+  const repeat = task.repeat;
+  const today = queryContext(ctx).today;
+  const subtasks = await selectTasks(
     db,
-    ctx.workspaceId,
-    id,
-    task.labels.map((label) => label.id),
+    { projectId: task.projectId, parentId: task.id, sort: "board" },
+    queryContext(ctx),
+    { limit: SUBTASK_LIMIT, offset: 0 },
   );
+  let last = (await columnTasks(db, ctx.workspaceId, first.id)).at(-1)?.position ?? null;
+  const prefix = task.key.slice(0, task.key.lastIndexOf("-"));
+  const copy = async (source: Task, parentId: string | null, dueDate: string | null) => {
+    const id = ctx.newId();
+    const number = await nextTaskNumber(db, ctx.workspaceId, task.projectId);
+    last = keyAfter(last);
+    await insertTask(db, ctx.workspaceId, {
+      id,
+      projectId: task.projectId,
+      number,
+      title: source.title,
+      description: source.description,
+      statusId: first.id,
+      priority: source.priority,
+      assigneeId: source.assigneeId,
+      parentId,
+      dueDate,
+      repeat: source === task ? repeat : null,
+      position: last,
+      createdBy: ctx.actorId,
+      at,
+      completedAt: first.category === "done" ? at : null,
+    });
+    await setTaskLabels(
+      db,
+      ctx.workspaceId,
+      id,
+      source.labels.map((label) => label.id),
+    );
+    await insertActivity(db, ctx.workspaceId, [
+      entry(ctx, id, { type: "task.created", title: source.title }, at),
+    ]);
+    return { id, key: `${prefix}-${number}` };
+  };
+
+  const dueDate = nextDueDate(repeat, task.dueDate, today);
+  const next = await copy(task, task.parentId, dueDate);
+  for (const subtask of subtasks) {
+    await copy(subtask, next.id, subtask.dueDate && nextDueDate(repeat, subtask.dueDate, today));
+  }
   await clearTaskRepeat(db, ctx.workspaceId, task.id);
-  const key = `${task.key.slice(0, task.key.lastIndexOf("-"))}-${number}`;
   await insertActivity(db, ctx.workspaceId, [
-    entry(ctx, id, { type: "task.created", title: task.title }, at),
-    entry(ctx, task.id, { type: "task.repeated", next: { id, key, dueDate } }, at),
+    entry(ctx, task.id, { type: "task.repeated", next: { ...next, dueDate } }, at),
   ]);
 }
 

@@ -823,6 +823,7 @@ Beyond the MVP: work that comes back (a monthly invoice, a weekly report). A tas
 | S53-04 | Moving a task between open statuses, or moving a done task, adds nothing; status changes that complete many tasks at once (a status becoming done) do not repeat them. | K | covered (`tasks.conformance.ts`) |
 | S53-05 | Repeat is part of the export, and an export from before it existed still imports (its tasks do not repeat). | I | covered (`export.int.test.ts`) |
 | S53-06 | In the drawer, Repeat sets and clears the repeat; repeating tasks show a repeat mark on their board card and list row; completing one on the board shows the next one in the first column. | E | covered (`repeat.spec.ts`) |
+| S53-07 | The next one of a repeating task brings its live subtasks, open, in the first status, with their labels and their due dates moved on by the same repeat (none when they had none); deleted subtasks stay behind, and the subtasks themselves do not repeat. | K | covered (`tasks.conformance.ts`) |
 
 ### Review round: consistency after repeating tasks
 
