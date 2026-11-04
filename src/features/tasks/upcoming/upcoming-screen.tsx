@@ -117,7 +117,9 @@ function UpcomingRow({
   // Ticked shows at once; the row leaves when the list refreshes, or unticks if the save failed.
   const [ticking, setTicking] = useState(false);
   return (
-    <li className="flex min-h-(--size-row) flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+    // On phones the title has the first line to itself and the key, project and date follow
+    // below it; from sm up they share one line (S50-05, exploratory review).
+    <li className="flex min-h-(--size-row) items-start gap-3 px-3 py-2 sm:items-center">
       <input
         type="checkbox"
         checked={ticking}
@@ -127,31 +129,37 @@ function UpcomingRow({
           setTicking(true);
           if (!(await complete(task))) setTicking(false);
         }}
+        className="mt-0.5 shrink-0 sm:mt-0"
       />
-      <span className="w-16 shrink-0 font-mono text-xs text-fg-muted" translate="no">
-        {task.key}
-      </span>
-      <NavLink
-        to={{ name: "project", key: projectKey, view: "list" }}
-        search={{ task: task.key }}
-        className="min-w-0 flex-1 truncate text-sm text-fg hover:underline"
-      >
-        {task.title}
-      </NavLink>
-      <RepeatMark repeat={task.repeat} />
-      {project ? (
-        <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-fg-secondary">
-          <span
-            aria-hidden
-            className="size-2 shrink-0 rounded-full"
-            style={{ backgroundColor: paletteVar(project.color, "dot") }}
-          />
-          <span className="truncate">{project.name}</span>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+        <NavLink
+          to={{ name: "project", key: projectKey, view: "list" }}
+          search={{ task: task.key }}
+          className="order-first w-full text-sm text-fg hover:underline sm:order-none sm:w-auto sm:min-w-0 sm:flex-1 sm:truncate"
+        >
+          {task.title}
+        </NavLink>
+        <span
+          className="shrink-0 font-mono text-xs text-fg-muted sm:order-first sm:w-16"
+          translate="no"
+        >
+          {task.key}
         </span>
-      ) : null}
-      <span className="w-20 shrink-0 text-right text-xs text-fg-secondary tabular-nums">
-        {task.dueDate ? formatCalendarDate(task.dueDate, today) : null}
-      </span>
+        <RepeatMark repeat={task.repeat} />
+        {project ? (
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-fg-secondary">
+            <span
+              aria-hidden
+              className="size-2 shrink-0 rounded-full"
+              style={{ backgroundColor: paletteVar(project.color, "dot") }}
+            />
+            <span className="truncate">{project.name}</span>
+          </span>
+        ) : null}
+        <span className="shrink-0 text-xs text-fg-secondary tabular-nums sm:w-20 sm:text-right">
+          {task.dueDate ? formatCalendarDate(task.dueDate, today) : null}
+        </span>
+      </div>
     </li>
   );
 }

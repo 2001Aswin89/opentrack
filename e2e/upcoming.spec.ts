@@ -75,10 +75,18 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("S50-05 Upcoming has no sideways scroll on a phone", async ({ page }) => {
+test("S50-05 Upcoming has no sideways scroll on a phone, and titles are not cut", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("./#/upcoming");
   await expect(group(page, /^Overdue/)).toBeVisible();
+  // Each title has a line of its own on a phone, so none is cut short.
+  const cut = await main(page)
+    .getByRole("listitem")
+    .getByRole("link")
+    .evaluateAll((links) => links.filter((a) => a.scrollWidth > a.clientWidth + 1).length);
+  expect(cut).toBe(0);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
