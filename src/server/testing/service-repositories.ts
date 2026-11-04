@@ -18,6 +18,7 @@ import {
 } from "../services/project.service";
 import {
   countTasks,
+  upcomingTasks,
   createTask,
   getTask,
   getTaskByKey,
@@ -54,6 +55,7 @@ export function serviceRepositories(ctx: ServiceContext): Repositories {
     tasks: {
       list: (filter, options) => listTasks(ctx, filter, options),
       counts: (filter, by) => countTasks(ctx, filter, by),
+      upcoming: (query) => upcomingTasks(ctx, query),
       get: (id) => getTask(ctx, id),
       getByKey: (key) => getTaskByKey(ctx, key),
       create: (input) => createTask(ctx, input),

@@ -1,4 +1,5 @@
 import { AppError, ERROR_CODES, type ErrorCode, type FieldError } from "@/shared/errors";
+import type { Task } from "@/shared/schemas/task";
 import { filterToSearch } from "@/shared/task-query";
 
 import type { Page, Repositories } from "../repositories";
@@ -102,6 +103,12 @@ export function createHttpRepositories(options: HttpOptions): Repositories {
         }),
       counts: (filter, by) =>
         call("GET", "/tasks/counts", { query: filterToSearch(filter, { by }) }),
+      upcoming: async (query) =>
+        (
+          await call<Page<Task>>("GET", "/tasks/upcoming", {
+            query: { today: query.today, days: String(query.days) },
+          })
+        ).data,
       get: (taskId) => call("GET", `/tasks/${id(taskId)}`),
       getByKey: (key) => call("GET", `/tasks/by-key/${id(key)}`),
       create: (input) => call("POST", "/tasks", { body: input }),

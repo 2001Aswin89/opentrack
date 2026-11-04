@@ -1,0 +1,87 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+/** Upcoming: what is due across every project (docs/TEST-PLAN.md S50-04, S50-05). */
+
+const main = (page: Page) => page.getByRole("main");
+const group = (page: Page, name: string | RegExp) => main(page).getByRole("region", { name });
+
+test("S50-04 the sidebar opens Upcoming, grouped by when tasks are due", async ({ page }) => {
+  await page.goto("./");
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Upcoming" })
+    .click();
+  await expect(page).toHaveURL(/#\/upcoming$/);
+  await expect(main(page).getByRole("heading", { level: 1, name: "Upcoming" })).toBeVisible();
+  await expect(page).toHaveTitle("Upcoming · OpenTrack demo");
+
+  // The samples are due relative to the day they were made: one task yesterday, one today.
+  const overdue = group(page, /^Overdue/);
+  await expect(overdue.getByRole("link", { name: "Set up the domain and hosting" })).toBeVisible();
+  await expect(overdue.getByText("Malabar Bakes website")).toBeVisible();
+  await expect(
+    group(page, /^Today/).getByRole("link", { name: "Review call with Asha" }),
+  ).toBeVisible();
+  await expect(group(page, /^Next 7 days/)).toBeVisible();
+  // Something due in 20 days is not listed.
+  await expect(main(page).getByRole("link", { name: "Onam special banner" })).toHaveCount(0);
+
+  // A task opens in its own project's list.
+  await overdue.getByRole("link", { name: "Set up the domain and hosting" }).click();
+  await expect(page).toHaveURL(/#\/projects\/MBW\/list\?task=MBW-5$/);
+  await expect(page.getByLabel("Task title")).toHaveValue("Set up the domain and hosting");
+});
+
+test("S50-04 Upcoming is in the command palette", async ({ page }) => {
+  await page.goto("./");
+  await expect(main(page).getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: /search/i }).fill("upcoming");
+  await page.getByRole("option", { name: "Upcoming" }).click();
+  await expect(main(page).getByRole("heading", { level: 1, name: "Upcoming" })).toBeVisible();
+});
+
+test("S50-04 with nothing due, Upcoming says so", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem(
+      "opentrack.demo.v1",
+      JSON.stringify({
+        schemaVersion: 3,
+        projects: [],
+        statuses: [],
+        tasks: [],
+        labels: [],
+        activity: [],
+        comments: [],
+      }),
+    );
+  });
+  await page.goto("./#/upcoming");
+  await expect(main(page).getByText("Nothing due this week")).toBeVisible();
+});
+
+for (const theme of ["light", "dark"] as const) {
+  test(`S50-05 Upcoming has no WCAG 2.1 AA violations (${theme} theme)`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+    await page.goto("./#/upcoming");
+    await expect(group(page, /^Overdue/)).toBeVisible();
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+  });
+}
+
+test("S50-05 Upcoming has no sideways scroll on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("./#/upcoming");
+  await expect(group(page, /^Overdue/)).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+});

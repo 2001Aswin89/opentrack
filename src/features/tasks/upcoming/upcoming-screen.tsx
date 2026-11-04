@@ -1,0 +1,140 @@
+"use client";
+
+import { CalendarCheckIcon } from "@phosphor-icons/react";
+
+import { EmptyState } from "@/components/ui/empty-state";
+import { LoadError } from "@/components/ui/load-error";
+import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
+import { useProjects } from "@/features/projects/queries";
+import { cn } from "@/lib/cn";
+import { formatCalendarDate } from "@/lib/format";
+import { t, type MessageKey } from "@/lib/i18n";
+import { NavLink } from "@/lib/nav/context";
+import { useDocumentTitle } from "@/lib/use-document-title";
+import { useToday } from "@/lib/use-today";
+import { paletteVar } from "@/shared/palette";
+import type { Project } from "@/shared/schemas/project";
+import type { Task } from "@/shared/schemas/task";
+
+import { useUpcomingTasks } from "../queries";
+
+/**
+ * Upcoming (TEST-PLAN S50-04, S50-05): what is due across every active project, for people who
+ * run several clients' work. Overdue first, then today, then the next 7 days; each task opens in
+ * its own project's list.
+ */
+
+type GroupId = "overdue" | "today" | "week";
+const GROUPS: { id: GroupId; heading: MessageKey }[] = [
+  { id: "overdue", heading: "upcoming.overdue" },
+  { id: "today", heading: "upcoming.today" },
+  { id: "week", heading: "upcoming.week" },
+];
+
+function groupOf(task: Task, today: string): GroupId {
+  const due = task.dueDate ?? today;
+  return due < today ? "overdue" : due === today ? "today" : "week";
+}
+
+export function UpcomingScreen() {
+  useDocumentTitle([t("upcoming.title")]);
+  const today = useToday();
+  const upcoming = useUpcomingTasks(today);
+  const projects = useProjects();
+  const byId = new Map((projects.data?.data ?? []).map((project) => [project.id, project]));
+
+  return (
+    <div className="mx-auto flex w-full max-w-(--width-page) flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-xl font-semibold text-fg">{t("upcoming.title")}</h1>
+        <p className="text-sm text-fg-secondary">{t("upcoming.body")}</p>
+      </div>
+
+      {upcoming.isPending ? (
+        <LoadingRegion label={t("upcoming.loading")} className="flex flex-col gap-2">
+          {[0, 1, 2, 3].map((row) => (
+            <Skeleton key={row} className="h-(--size-row) w-full" />
+          ))}
+        </LoadingRegion>
+      ) : upcoming.isError ? (
+        <LoadError error={upcoming.error} onRetry={() => upcoming.refetch()} />
+      ) : upcoming.data.length === 0 ? (
+        <EmptyState
+          icon={<CalendarCheckIcon />}
+          heading={t("upcoming.emptyHeading")}
+          body={t("upcoming.emptyBody")}
+        />
+      ) : (
+        GROUPS.map(({ id, heading }) => {
+          const tasks = upcoming.data.filter((task) => groupOf(task, today) === id);
+          if (tasks.length === 0) return null;
+          return (
+            <section key={id} aria-labelledby={`upcoming-${id}`} className="flex flex-col gap-2">
+              <h2
+                id={`upcoming-${id}`}
+                className={cn(
+                  "flex items-baseline gap-2 text-sm font-semibold",
+                  id === "overdue" ? "text-danger" : "text-fg",
+                )}
+              >
+                {t(heading)}
+                <span className="text-xs font-normal text-fg-muted tabular-nums">
+                  {tasks.length}
+                </span>
+              </h2>
+              <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+                {tasks.map((task) => (
+                  <UpcomingRow
+                    key={task.id}
+                    task={task}
+                    project={byId.get(task.projectId)}
+                    today={today}
+                  />
+                ))}
+              </ul>
+            </section>
+          );
+        })
+      )}
+    </div>
+  );
+}
+
+function UpcomingRow({
+  task,
+  project,
+  today,
+}: {
+  task: Task;
+  project: Project | undefined;
+  today: string;
+}) {
+  const projectKey = task.key.slice(0, task.key.lastIndexOf("-"));
+  return (
+    <li className="flex min-h-(--size-row) flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+      <span className="w-16 shrink-0 font-mono text-xs text-fg-muted" translate="no">
+        {task.key}
+      </span>
+      <NavLink
+        to={{ name: "project", key: projectKey, view: "list" }}
+        search={{ task: task.key }}
+        className="min-w-0 flex-1 truncate text-sm text-fg hover:underline"
+      >
+        {task.title}
+      </NavLink>
+      {project ? (
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-fg-secondary">
+          <span
+            aria-hidden
+            className="size-2 shrink-0 rounded-full"
+            style={{ backgroundColor: paletteVar(project.color, "dot") }}
+          />
+          <span className="truncate">{project.name}</span>
+        </span>
+      ) : null}
+      <span className="w-20 shrink-0 text-right text-xs text-fg-secondary tabular-nums">
+        {task.dueDate ? formatCalendarDate(task.dueDate, today) : null}
+      </span>
+    </li>
+  );
+}

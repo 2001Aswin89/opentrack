@@ -1,3 +1,4 @@
+import { addDays } from "@/shared/dates";
 import { keyAfter, placeAmong } from "@/shared/domain/ordering";
 import {
   assertTextVersion,
@@ -13,6 +14,8 @@ import {
   CreateTaskInputSchema,
   MoveTaskInputSchema,
   TaskFilterSchema,
+  UPCOMING_LIMIT,
+  UpcomingQuerySchema,
   UpdateTaskInputSchema,
   type CreateTaskInput,
   type MoveTaskInput,
@@ -20,6 +23,7 @@ import {
   type TaskCountGroup,
   type TaskCounts,
   type TaskFilter,
+  type UpcomingQuery,
   type UpdateTaskInput,
 } from "@/shared/schemas/task";
 import { parseOrThrow } from "@/shared/validation";
@@ -46,6 +50,7 @@ import {
   restoreTask as undoDelete,
   setTaskLabels,
   softDeleteTask,
+  upcomingTasks as selectUpcoming,
   updateTaskFields,
 } from "../data/queries/tasks";
 import { withWorkspaceTx, type Db } from "../data/tx";
@@ -127,6 +132,14 @@ export async function countTasks(
     await requireProjectById(db, ctx, parsed.projectId);
     return countBy(db, parsed, queryContext(ctx), by);
   });
+}
+
+/** What is due across every active project (S50-01). */
+export async function upcomingTasks(ctx: ServiceContext, query: UpcomingQuery): Promise<Task[]> {
+  const { today, days } = parseOrThrow(UpcomingQuerySchema, query);
+  return withWorkspaceTx(ctx.pool, ctx.workspaceId, (db) =>
+    selectUpcoming(db, ctx.workspaceId, addDays(today, days), UPCOMING_LIMIT),
+  );
 }
 
 export async function getTask(ctx: ServiceContext, id: string): Promise<Task> {

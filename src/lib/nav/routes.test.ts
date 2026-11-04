@@ -23,6 +23,11 @@ describe("S1-05 routes", () => {
     expect(routeToPath({ name: "project", key: "WEB" })).toBe("/projects/WEB");
   });
 
+  it("S50-04 has an address for Upcoming", () => {
+    expect(pathToRoute("/upcoming")).toEqual({ name: "upcoming" });
+    expect(routeToPath({ name: "upcoming" })).toBe("/upcoming");
+  });
+
   it("S44-03 reads /projects alone as the project list", () => {
     expect(pathToRoute("/projects")).toEqual({ name: "home" });
     expect(pathToRoute("/projects/")).toEqual({ name: "home" });

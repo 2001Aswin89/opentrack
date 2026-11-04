@@ -40,6 +40,8 @@ function crumbsFor(route: Route): Crumb[] {
         },
         { label: t("projectSettings.title") },
       ];
+    case "upcoming":
+      return [{ label: t("upcoming.title") }];
     case "settings":
       return [{ label: t("settings.title") }];
     case "kitchen-sink":

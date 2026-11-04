@@ -522,4 +522,52 @@ export function describeTasksConformance(
       });
     });
   });
+
+  describe(`${implementation}: upcoming across projects`, () => {
+    const TODAY = "2026-11-04";
+
+    it("S50-01 lists open tasks due by the last day, overdue first, from active projects", async () => {
+      const { tasks, projects, create, status } = await withProject();
+      const other = await projects.create({ name: "Bakery", key: "BAK" });
+      const archived = await projects.create({ name: "Old client", key: "OLD" });
+      const late = await create("Overdue invoice", { dueDate: "2026-11-01" });
+      await create("Due today", { dueDate: TODAY });
+      await tasks.create({ projectId: other.id, title: "Bakery today", dueDate: TODAY });
+      const sub = await create("Subtask in a week", { dueDate: "2026-11-11", parentId: late.id });
+      await create("Too far", { dueDate: "2026-11-12" });
+      await create("No date");
+      const done = await create("Done already", { dueDate: "2026-11-02" });
+      await tasks.move(done.id, { statusId: status.done });
+      const gone = await create("Deleted", { dueDate: "2026-11-02" });
+      await tasks.remove(gone.id);
+      await tasks.create({ projectId: archived.id, title: "Archived", dueDate: TODAY });
+      await projects.setArchived(archived.id, true);
+
+      const upcoming = await tasks.upcoming({ today: TODAY, days: 7 });
+      expect(upcoming.map((task) => task.title)).toEqual([
+        "Overdue invoice",
+        "Bakery today",
+        "Due today",
+        "Subtask in a week",
+      ]);
+      expect(upcoming.find((task) => task.id === sub.id)?.key).toMatch(/^WEB-\d+$/);
+      expect((await tasks.upcoming({ today: TODAY, days: 0 })).map((t) => t.title)).toEqual([
+        "Overdue invoice",
+        "Bakery today",
+        "Due today",
+      ]);
+    });
+
+    it("S50-02 refuses a day that is not a date and a range outside 0 to 30 days", async () => {
+      const { tasks } = await withProject();
+      for (const query of [
+        { today: "tomorrow", days: 7 },
+        { today: TODAY, days: -1 },
+        { today: TODAY, days: 31 },
+        { today: TODAY, days: 1.5 },
+      ]) {
+        await expect(tasks.upcoming(query)).rejects.toSatisfy(failsWith("validation_failed"));
+      }
+    });
+  });
 }

@@ -788,6 +788,18 @@ Found by trying the demo by hand on 2026-11-04.
 |---|---|---|---|
 | S49-01 | The task drawer, on the list or the board, has Copy link: it copies a working address of the task on that page (without the list's filters) and says so, as the board card's menu does. | E | covered (`exploratory-5.spec.ts`) |
 
+### Upcoming: what is due across every project
+
+Asked for by the owner after exploratory round 5: one view of what is due, for people who run several clients' projects. Open tasks with a due date up to a week ahead, overdue ones first, from every active project, on the browser store and the server alike.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S50-01 | Upcoming lists the open tasks due on or before a day (today plus up to 30 days), overdue ones included, from every project that is not archived, subtasks too, and never done or deleted tasks or ones without a date; ordered by due date, then project key, then number; at most 200. | K | covered (`tasks.conformance.ts`) |
+| S50-02 | A day that is not a date, or a range outside 0 to 30 days, is refused as invalid, by the browser store and by `GET /api/v1/tasks/upcoming`, which the OpenAPI document describes. | K, U | covered (`tasks.conformance.ts`, `api-docs.test.ts`) |
+| S50-03 | Reading Upcoming scans no tenant table in full (query-plan check). | I | covered (`query-plans.int.test.ts`) |
+| S50-04 | The sidebar's Upcoming opens a screen of the tasks grouped as Overdue, Today and Next 7 days, each with its key, title, project and due date; a task opens in its project; with nothing due it says so; the browser tab is named Upcoming. | E | covered (`routes.test.ts`, `upcoming.spec.ts`) |
+| S50-05 | Upcoming has no WCAG 2.1 AA violations in either theme and no sideways scroll on a phone. | A, E | covered (`upcoming.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

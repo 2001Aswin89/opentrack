@@ -154,6 +154,27 @@ function orderBy(sort: TaskSort = "board", dir?: "asc" | "desc"): string {
   }
 }
 
+/**
+ * Upcoming (S50-01): open tasks due on or before `last`, overdue ones included, in every project
+ * that is not archived; by due date, project key and number. Served by task_due_idx.
+ */
+export async function upcomingTasks(
+  db: Db,
+  workspaceId: string,
+  last: string,
+  limit: number,
+): Promise<Task[]> {
+  const { rows } = await db.query(
+    `${SELECT_TASK}
+     where t.workspace_id = $1 and t.deleted_at is null and t.due_date is not null
+       and t.due_date <= $2::date and t.completed_at is null and p.archived_at is null
+     order by t.due_date, p.key, t.number
+     limit ${limit}`,
+    [workspaceId, last],
+  );
+  return rows.map(toTask);
+}
+
 /** One page of the tasks a filter means, `limit` of them after skipping `offset`. */
 export async function listTasks(
   db: Db,

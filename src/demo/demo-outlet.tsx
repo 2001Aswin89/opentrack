@@ -21,6 +21,10 @@ const SettingsScreen = dynamic(
   () => import("@/features/settings/settings-screen").then((m) => m.SettingsScreen),
   { loading },
 );
+const UpcomingScreen = dynamic(
+  () => import("@/features/tasks/upcoming/upcoming-screen").then((m) => m.UpcomingScreen),
+  { loading },
+);
 const KitchenSinkScreen = dynamic(
   () => import("@/features/dev/kitchen-sink-screen").then((m) => m.KitchenSinkScreen),
   { loading },
@@ -38,6 +42,8 @@ export function DemoOutlet() {
       return <ProjectScreen key={route.key} projectKey={route.key} view={route.view} />;
     case "project-settings":
       return <ProjectSettingsScreen key={route.key} projectKey={route.key} />;
+    case "upcoming":
+      return <UpcomingScreen />;
     case "settings":
       return <SettingsScreen />;
     case "kitchen-sink":

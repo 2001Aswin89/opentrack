@@ -2,7 +2,12 @@ import type { MessageKey } from "@/lib/i18n";
 import { AppError } from "@/shared/errors";
 import { searchToFilter } from "@/shared/task-query";
 import type { ReorderStatusInput } from "@/shared/schemas/status";
-import { TASK_COUNT_GROUPS, type TaskCountGroup, type TaskFilter } from "@/shared/schemas/task";
+import {
+  TASK_COUNT_GROUPS,
+  UPCOMING_DEFAULT_DAYS,
+  type TaskCountGroup,
+  type TaskFilter,
+} from "@/shared/schemas/task";
 
 import type { Pool } from "../data/client";
 import {
@@ -28,6 +33,7 @@ import {
 } from "../services/status.service";
 import {
   countTasks,
+  upcomingTasks,
   createTask,
   getTask,
   getTaskByKey,
@@ -300,6 +306,17 @@ const routes: Route<Handler>[] = [
     pattern: "/tasks/counts",
     handler: async ({ ctx, query }) =>
       ok(await countTasks(ctx, listing(query).filter as TaskFilter, countGroup(query))),
+  },
+  {
+    method: "GET",
+    pattern: "/tasks/upcoming",
+    handler: async ({ ctx, query }) =>
+      page(
+        await upcomingTasks(ctx, {
+          today: query.get("today") ?? "",
+          days: query.has("days") ? Number(query.get("days")) : UPCOMING_DEFAULT_DAYS,
+        }),
+      ),
   },
   {
     method: "GET",

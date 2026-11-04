@@ -122,6 +122,23 @@ export const TaskFilterSchema = z.object({
 
 export type TaskFilter = z.infer<typeof TaskFilterSchema>;
 
+/** The furthest ahead Upcoming looks, in days, and the most tasks it lists (TEST-PLAN S50). */
+export const UPCOMING_MAX_DAYS = 30;
+/** The days Upcoming shows: today and the next 7. */
+export const UPCOMING_DEFAULT_DAYS = 7;
+export const UPCOMING_LIMIT = 200;
+
+/**
+ * Upcoming (S50-01): open tasks due on or before `today` plus `days`, overdue ones included, from
+ * every active project. `today` is the viewer's local date, as in TaskFilter.
+ */
+export const UpcomingQuerySchema = z.object({
+  today: IsoDateSchema,
+  days: z.int().check(z.minimum(0), z.maximum(UPCOMING_MAX_DAYS)),
+});
+
+export type UpcomingQuery = z.infer<typeof UpcomingQuerySchema>;
+
 /** What tasks can be counted by: the list's groups (LLD-frontend 4.3). */
 export const TASK_COUNT_GROUPS = ["status", "priority"] as const;
 export type TaskCountGroup = (typeof TASK_COUNT_GROUPS)[number];

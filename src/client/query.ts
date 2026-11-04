@@ -16,6 +16,8 @@ export const qk = {
     ["tasks", "counts", by, filter] as const,
   /** A few tasks matching a search (the command palette); refreshed with the other task queries. */
   taskSearch: (filter: Record<string, unknown>) => ["tasks", "search", filter] as const,
+  /** What is due across every project, for the viewer's day (Upcoming). */
+  upcoming: (today: string) => ["tasks", "upcoming", today] as const,
   activity: (taskId: string) => ["activity", taskId] as const,
   /** A task's comments, oldest first, page by page. */
   comments: (taskId: string) => ["comments", taskId] as const,

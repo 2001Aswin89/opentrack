@@ -23,6 +23,7 @@ import {
   CreateTaskInputSchema,
   MoveTaskInputSchema,
   TaskFilterSchema,
+  UpcomingQuerySchema,
   TaskSchema,
   UpdateTaskInputSchema,
 } from "@/shared/schemas/task";
@@ -234,6 +235,13 @@ const docs: Record<string, RouteDoc> = {
       ],
     },
     response: { type: "object", additionalProperties: { type: "integer" } },
+  },
+  "GET /tasks/upcoming": {
+    tag: "Tasks",
+    summary:
+      "List open tasks due by today plus `days` (7 when left out), overdue ones included, across every active project",
+    query: { filter: UpcomingQuerySchema },
+    response: listOf(ref("Task")),
   },
   "GET /tasks/by-key/:key": {
     tag: "Tasks",

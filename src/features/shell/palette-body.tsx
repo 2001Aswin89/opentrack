@@ -3,6 +3,7 @@
 import {
   CheckSquareIcon,
   DesktopIcon,
+  CalendarDotsIcon,
   FolderSimpleIcon,
   GearSixIcon,
   KanbanIcon,
@@ -198,6 +199,14 @@ function usePaletteItems(query: string): { items: Item[]; searching: boolean } {
       label: t("palette.allProjects"),
       icon: <FolderSimpleIcon aria-hidden className={ICON} />,
       run: go({ name: "home" }),
+    },
+    {
+      id: "upcoming",
+      group: "goto",
+      label: t("upcoming.title"),
+      keywords: t("upcoming.keywords"),
+      icon: <CalendarDotsIcon aria-hidden className={ICON} />,
+      run: go({ name: "upcoming" }),
     },
     ...(here
       ? [

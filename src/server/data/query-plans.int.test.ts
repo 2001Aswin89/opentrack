@@ -10,7 +10,13 @@ import { loadDatabaseSettings } from "../config/database";
 import type { ServiceContext } from "../services/context";
 import { createComment, listComments } from "../services/comment.service";
 import { board, createProject } from "../services/project.service";
-import { countTasks, getTaskByKey, listTasks, taskActivity } from "../services/task.service";
+import {
+  countTasks,
+  getTaskByKey,
+  listTasks,
+  taskActivity,
+  upcomingTasks,
+} from "../services/task.service";
 
 import { connectDirect, createPool, type Pool } from "./client";
 import { migrate, readMigrations } from "./migrate";
@@ -205,6 +211,11 @@ describe("S32-01 the app's reads use indexes on a shared instance", () => {
     await expectIndexed(() => taskActivity(ctx, task.id));
     await createComment(ctx, task.id, { body: "A note" });
     await expectIndexed(() => listComments(ctx, task.id));
+  });
+
+  it("S50-03 reads what is due across every project", async () => {
+    await expectIndexed(() => upcomingTasks(ctx, { today: "2026-11-04", days: 7 }));
+    await expectIndexed(() => upcomingTasks(ctx, { today: "2026-11-04", days: 30 }));
   });
 });
 

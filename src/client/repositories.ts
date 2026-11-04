@@ -27,6 +27,7 @@ import type {
   TaskCountGroup,
   TaskCounts,
   TaskFilter,
+  UpcomingQuery,
   UpdateTaskInput,
 } from "@/shared/schemas/task";
 
@@ -77,6 +78,8 @@ export interface TaskRepository {
   list(filter: TaskFilter, options?: { cursor?: string; limit?: number }): Promise<Page<Task>>;
   /** Matching tasks per status or priority, for list group headers (one request). */
   counts(filter: TaskFilter, by: TaskCountGroup): Promise<TaskCounts>;
+  /** What is due across every active project, overdue first (S50-01); rejects with "validation_failed". */
+  upcoming(query: UpcomingQuery): Promise<Task[]>;
   get(id: string): Promise<Task>;
   /** "WEB-12"; rejects with AppError("not_found"). */
   getByKey(key: string): Promise<Task>;

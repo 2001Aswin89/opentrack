@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderSimpleIcon, GearSixIcon } from "@phosphor-icons/react";
+import { CalendarDotsIcon, FolderSimpleIcon, GearSixIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 import { LoadError } from "@/components/ui/load-error";
@@ -83,6 +83,16 @@ export function Sidebar({ footer, onNavigate }: { footer?: ReactNode; onNavigate
             >
               <FolderSimpleIcon aria-hidden className="size-4 shrink-0" />
               {t("shell.allProjects")}
+            </SidebarLink>
+          </li>
+          <li>
+            <SidebarLink
+              to={{ name: "upcoming" }}
+              current={route?.name === "upcoming"}
+              onNavigate={onNavigate}
+            >
+              <CalendarDotsIcon aria-hidden className="size-4 shrink-0" />
+              {t("upcoming.title")}
             </SidebarLink>
           </li>
         </ul>

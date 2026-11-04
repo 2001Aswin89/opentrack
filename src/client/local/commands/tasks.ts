@@ -1,3 +1,4 @@
+import { addDays } from "@/shared/dates";
 import { keyAfter, placeAmong } from "@/shared/domain/ordering";
 import {
   assertTextVersion,
@@ -11,6 +12,8 @@ import {
   CreateTaskInputSchema,
   MoveTaskInputSchema,
   TaskFilterSchema,
+  UPCOMING_LIMIT,
+  UpcomingQuerySchema,
   UpdateTaskInputSchema,
   type CreateTaskInput,
   type MoveTaskInput,
@@ -18,6 +21,7 @@ import {
   type TaskCountGroup,
   type TaskCounts,
   type TaskFilter,
+  type UpcomingQuery,
   type UpdateTaskInput,
 } from "@/shared/schemas/task";
 import { parseOrThrow } from "@/shared/validation";
@@ -55,6 +59,34 @@ export function createTaskCommands(ctx: CommandContext) {
       counts[key] = (counts[key] ?? 0) + 1;
     }
     return counts;
+  }
+
+  /** Open tasks due by today + days in active projects, by date, project key and number (S50-01). */
+  function upcomingTasks(query: UpcomingQuery): Task[] {
+    const { today, days } = parseOrThrow(UpcomingQuerySchema, query);
+    const last = addDays(today, days);
+    const projects = new Map(
+      data()
+        .projects.filter((project) => project.archivedAt === null)
+        .map((project) => [project.id, project.key]),
+    );
+    return data()
+      .tasks.filter(
+        (task) =>
+          task.deletedAt === null &&
+          task.completedAt === null &&
+          task.dueDate !== null &&
+          task.dueDate <= last &&
+          projects.has(task.projectId),
+      )
+      .sort(
+        (a, b) =>
+          (a.dueDate ?? "").localeCompare(b.dueDate ?? "") ||
+          (projects.get(a.projectId) ?? "").localeCompare(projects.get(b.projectId) ?? "") ||
+          a.number - b.number,
+      )
+      .slice(0, UPCOMING_LIMIT)
+      .map(createTaskView(data()));
   }
 
   function getTask(id: string): Task {
@@ -266,6 +298,7 @@ export function createTaskCommands(ctx: CommandContext) {
   return {
     listTasks,
     countTasks,
+    upcomingTasks,
     getTask,
     getTaskByKey,
     createTask,
