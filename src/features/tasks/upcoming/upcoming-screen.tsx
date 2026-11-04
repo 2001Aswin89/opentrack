@@ -8,7 +8,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { useProjects } from "@/features/projects/queries";
 import { cn } from "@/lib/cn";
-import { formatCalendarDate } from "@/lib/format";
+import { formatWeekdayDate } from "@/lib/format";
 import { t, type MessageKey } from "@/lib/i18n";
 import { NavLink } from "@/lib/nav/context";
 import { useDocumentTitle } from "@/lib/use-document-title";
@@ -156,8 +156,8 @@ function UpcomingRow({
             <span className="truncate">{project.name}</span>
           </span>
         ) : null}
-        <span className="shrink-0 text-xs text-fg-secondary tabular-nums sm:w-20 sm:text-right">
-          {task.dueDate ? formatCalendarDate(task.dueDate, today) : null}
+        <span className="shrink-0 text-xs text-fg-secondary tabular-nums sm:w-24 sm:text-right">
+          {task.dueDate ? formatWeekdayDate(task.dueDate, today) : null}
         </span>
       </div>
     </li>

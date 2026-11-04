@@ -44,6 +44,17 @@ export function formatCalendarDate(isoDate: string, today: string, locale?: stri
   }).format(calendarDay(isoDate));
 }
 
+/** "Fri, 6 Nov": a date with its weekday, for planning a week (Upcoming, S55-01). */
+export function formatWeekdayDate(isoDate: string, today: string, locale?: string): string {
+  const sameYear = isoDate.slice(0, 4) === today.slice(0, 4);
+  return dateFormat(locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    ...(sameYear ? {} : { year: "numeric" }),
+  }).format(calendarDay(isoDate));
+}
+
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const RELATIVE_DAYS = 7;
 
