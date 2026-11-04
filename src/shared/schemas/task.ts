@@ -1,5 +1,7 @@
 import * as z from "zod/mini";
 
+import { REPEATS } from "../domain/repeat";
+
 import { LabelSchema } from "./label";
 
 /** Task contract shared by the UI, the API and the demo store (docs/LLD-backend.md 3.2, 6.1). */
@@ -8,6 +10,9 @@ export const TASK_TITLE_MAX_LENGTH = 500;
 export const TASK_DESCRIPTION_MAX_LENGTH = 50_000;
 export const MAX_LABELS_PER_TASK = 20;
 export const TASK_SEARCH_MAX_LENGTH = 200;
+
+/** How often a task comes back (S53); null when it does not repeat. */
+export const RepeatSchema = z.nullable(z.enum(REPEATS));
 
 /** 0 none, 1 low, 2 medium, 3 high, 4 urgent (DESIGN.md 3.6). */
 export const PRIORITIES = [0, 1, 2, 3, 4] as const;
@@ -31,6 +36,7 @@ export const TaskSchema = z.object({
   assigneeId: z.nullable(z.string()),
   parentId: z.nullable(z.uuid()),
   dueDate: z.nullable(IsoDateSchema),
+  repeat: RepeatSchema,
   position: z.string().check(z.minLength(1)),
   labels: z.array(LabelSchema),
   subtaskCount: countSchema(),
@@ -56,6 +62,7 @@ export const CreateTaskInputSchema = z.strictObject({
   assigneeId: z.optional(z.nullable(z.string())),
   parentId: z.optional(z.nullable(z.uuid())),
   dueDate: z.optional(z.nullable(IsoDateSchema)),
+  repeat: z.optional(RepeatSchema),
   labelIds: z._default(labelIdsSchema, []),
 });
 
@@ -70,6 +77,7 @@ export const UpdateTaskInputSchema = z
     priority: z.optional(PrioritySchema),
     assigneeId: z.optional(z.nullable(z.string())),
     dueDate: z.optional(z.nullable(IsoDateSchema)),
+    repeat: z.optional(RepeatSchema),
     labelIds: z.optional(labelIdsSchema),
     textVersion: z.optional(positiveInt()),
   })

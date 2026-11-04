@@ -7,6 +7,7 @@ import { newId } from "@/shared/ids";
 
 import { addWorkspace, testPool } from "../data/testing/database";
 import { createApi } from "../http/api";
+import { createTask } from "../services/task.service";
 
 import { exportWorkspace } from "./export";
 import { EXPORT_SCHEMA_VERSION, type ExportCounts, type ExportDocument } from "./format";
@@ -165,6 +166,40 @@ async function importlessTask(workspaceId: string, projectId: string): Promise<s
   );
   return id;
 }
+
+describe("S53-05 repeating tasks in an export", () => {
+  it("carries the repeat, and an export from before it existed still imports", async () => {
+    const { workspaceId, project } = await filledWorkspace();
+    const ctx = {
+      pool,
+      workspaceId,
+      actorId: DEMO_USER_ID,
+      now: () => NOW,
+      newId,
+      translate: t,
+    };
+    const repeating = await createTask(ctx, {
+      projectId: project?.id ?? "",
+      title: "Monthly invoice",
+      repeat: "monthly",
+      dueDate: "2026-11-30",
+    });
+    const document = (await exported(workspaceId)).document;
+    expect(document.tasks.find((row) => row.id === repeating.id)?.repeat).toBe("monthly");
+
+    const older = {
+      ...document,
+      tasks: document.tasks.map(({ repeat: _repeat, ...row }) => row),
+    };
+    const target = await addWorkspace(pool);
+    await importWorkspace({ pool, workspaceId: target, document: older });
+    const { rows } = await pool.query(
+      "select count(*)::int as n from task where workspace_id = $1 and repeat is not null",
+      [target],
+    );
+    expect(rows[0]?.n).toBe(0);
+  });
+});
 
 describe("S29-03 import", () => {
   it("loads an export into an empty workspace, and exporting that gives the same data", async () => {

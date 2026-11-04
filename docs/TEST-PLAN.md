@@ -811,6 +811,19 @@ For repeated work (a monthly invoice, a quarterly filing) while there are no rec
 |---|---|---|---|
 | S52-01 | Duplicate, in the board card's menu and the task drawer, makes a new task with the same title, description, priority, labels, due date and subtasks, but no comments or history; a copy of a done task starts open, its subtasks always start open; the notice names the copy and Open shows it. | E | covered (`duplicate.spec.ts`) |
 
+### Repeating tasks
+
+Beyond the MVP: work that comes back (a monthly invoice, a weekly report). A task can repeat every day, week, month or year; completing it adds the next one. Both stores follow one rule (`src/shared/domain/repeat.ts`).
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S53-01 | The next due date follows the rule from the task's due date (or the day it was completed, when it has none): a day, a week, the same day next month (the 31st becomes the month's last day) or next year (29 February becomes the 28th). | U | covered (`repeat.test.ts`) |
+| S53-02 | A task is created or edited with a repeat of daily, weekly, monthly or yearly, or none; any other value is refused. | K | covered (`tasks.conformance.ts`) |
+| S53-03 | Completing a repeating task adds the next one in the project's first status, with the same title, description, priority, labels and assignee, the next due date and the repeat; the completed task keeps no repeat and its history says which task comes next; reopening and completing it again adds nothing. | K | covered (`tasks.conformance.ts`) |
+| S53-04 | Moving a task between open statuses, or moving a done task, adds nothing; status changes that complete many tasks at once (a status becoming done) do not repeat them. | K | covered (`tasks.conformance.ts`) |
+| S53-05 | Repeat is part of the export, and an export from before it existed still imports (its tasks do not repeat). | I | covered (`export.int.test.ts`) |
+| S53-06 | In the drawer, Repeat sets and clears the repeat; repeating tasks show a repeat mark on their board card and list row; completing one on the board shows the next one in the first column. | E | covered (`repeat.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

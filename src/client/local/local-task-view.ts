@@ -34,6 +34,7 @@ export function createTaskView(data: DemoData): (stored: StoredTask) => Task {
     assigneeId: stored.assigneeId,
     parentId: stored.parentId,
     dueDate: stored.dueDate,
+    repeat: stored.repeat ?? null,
     position: stored.position,
     labels: stored.labelIds.flatMap((id) => {
       const label = labels.get(id);

@@ -1,5 +1,6 @@
 import { addDays } from "@/shared/dates";
 import { keyAfter, placeAmong } from "@/shared/domain/ordering";
+import { nextDueDate } from "@/shared/domain/repeat";
 import {
   assertTextVersion,
   assertValidParent,
@@ -10,6 +11,7 @@ import {
 import { AppError } from "@/shared/errors";
 import { clampPageSize, DEFAULT_PAGE_SIZE, parseOffsetCursor } from "@/shared/pagination";
 import type { Activity, ActivityPayload } from "@/shared/schemas/activity";
+import type { Status } from "@/shared/schemas/status";
 import {
   CreateTaskInputSchema,
   MoveTaskInputSchema,
@@ -34,6 +36,7 @@ import { insertActivity } from "../data/queries/activity";
 import { findProject } from "../data/queries/projects";
 import { findStatus, listStatuses } from "../data/queries/statuses";
 import {
+  clearTaskRepeat,
   columnTasks,
   countBy,
   findParentCandidate,
@@ -189,6 +192,7 @@ export async function createTask(ctx: ServiceContext, input: CreateTaskInput): P
       assigneeId: parsed.assigneeId ?? null,
       parentId: parsed.parentId ?? null,
       dueDate: parsed.dueDate ?? null,
+      repeat: parsed.repeat ?? null,
       position: keyAfter(last?.position ?? null),
       createdBy: ctx.actorId,
       at: now,
@@ -212,7 +216,11 @@ async function moveWithin(
   const from = await findStatus(db, ctx.workspaceId, task.statusId);
   const to = await requireStatus(db, ctx, task.projectId, input.statusId);
   if (!from) throw notFound(`status ${task.statusId}`);
-  await lockColumns(db, ctx.workspaceId, [from.id, to.id]);
+  // Completing a repeating task adds the next one in the first status (S53-03); that column is
+  // locked with the others, in the one global order, so moves never deadlock (ADR 0018).
+  const repeats = task.repeat !== null && from.category !== "done" && to.category === "done";
+  const first = repeats ? (await listStatuses(db, ctx.workspaceId, task.projectId))[0] : undefined;
+  await lockColumns(db, ctx.workspaceId, [from.id, to.id, ...(first ? [first.id] : [])]);
   const siblings = await columnTasks(db, ctx.workspaceId, to.id, task.id);
   const { position, renumbered } = placeAmong(siblings, input);
   const at = ctx.now().toISOString();
@@ -247,6 +255,51 @@ async function moveWithin(
       ),
     ]);
   }
+  if (first) await addNextOccurrence(db, ctx, task, first, at);
+}
+
+/** The next one of a repeating task that was just completed, in the first status (S53-03). */
+async function addNextOccurrence(
+  db: Db,
+  ctx: ServiceContext,
+  task: Task,
+  first: Status,
+  at: string,
+): Promise<void> {
+  if (task.repeat === null) return;
+  const id = ctx.newId();
+  const number = await nextTaskNumber(db, ctx.workspaceId, task.projectId);
+  const dueDate = nextDueDate(task.repeat, task.dueDate, queryContext(ctx).today);
+  const last = (await columnTasks(db, ctx.workspaceId, first.id)).at(-1);
+  await insertTask(db, ctx.workspaceId, {
+    id,
+    projectId: task.projectId,
+    number,
+    title: task.title,
+    description: task.description,
+    statusId: first.id,
+    priority: task.priority,
+    assigneeId: task.assigneeId,
+    parentId: task.parentId,
+    dueDate,
+    repeat: task.repeat,
+    position: keyAfter(last?.position ?? null),
+    createdBy: ctx.actorId,
+    at,
+    completedAt: first.category === "done" ? at : null,
+  });
+  await setTaskLabels(
+    db,
+    ctx.workspaceId,
+    id,
+    task.labels.map((label) => label.id),
+  );
+  await clearTaskRepeat(db, ctx.workspaceId, task.id);
+  const key = `${task.key.slice(0, task.key.lastIndexOf("-"))}-${number}`;
+  await insertActivity(db, ctx.workspaceId, [
+    entry(ctx, id, { type: "task.created", title: task.title }, at),
+    entry(ctx, task.id, { type: "task.repeated", next: { id, key, dueDate } }, at),
+  ]);
 }
 
 export async function moveTask(
@@ -288,6 +341,7 @@ export async function updateTask(
       priority: parsed.priority ?? current.priority,
       assigneeId: parsed.assigneeId !== undefined ? parsed.assigneeId : current.assigneeId,
       dueDate: parsed.dueDate !== undefined ? parsed.dueDate : current.dueDate,
+      repeat: parsed.repeat !== undefined ? parsed.repeat : current.repeat,
     };
     const currentLabelIds = current.labels.map((label) => label.id);
     const nextLabelIds = labels?.ids ?? currentLabelIds;
@@ -297,6 +351,7 @@ export async function updateTask(
       "priority",
       "assigneeId",
       "dueDate",
+      "repeat",
     ]);
     const textChanged = next.title !== current.title || next.description !== current.description;
     if (next.description !== current.description) {

@@ -24,7 +24,7 @@ export type TaskQueryContext = { workspaceId: string; today: string; actorId: st
 
 const SELECT_TASK = `
   select t.id, p.key as project_key, t.project_id, t.number, t.title, t.description, t.status_id,
-         t.priority, t.assignee_id, t.parent_id, t.due_date::text as due_date, t.position,
+         t.priority, t.assignee_id, t.parent_id, t.due_date::text as due_date, t.repeat, t.position,
          t.text_version, t.created_at, t.updated_at, t.completed_at,
          coalesce((
            select jsonb_agg(
@@ -59,6 +59,7 @@ export function toTask(row: Row): Task {
     assigneeId: row.assignee_id === null ? null : String(row.assignee_id),
     parentId: row.parent_id === null ? null : String(row.parent_id),
     dueDate: row.due_date === null ? null : String(row.due_date),
+    repeat: (row.repeat ?? null) as Task["repeat"],
     position: String(row.position),
     labels: row.labels as Task["labels"],
     subtaskCount: Number(row.subtask_count),
@@ -292,6 +293,7 @@ export type NewTask = {
   assigneeId: string | null;
   parentId: string | null;
   dueDate: string | null;
+  repeat: Task["repeat"];
   position: string;
   createdBy: string | null;
   at: string;
@@ -302,8 +304,8 @@ export async function insertTask(db: Db, workspaceId: string, task: NewTask): Pr
   await db.query(
     `insert into task (id, workspace_id, project_id, number, title, description, status_id, priority,
                        assignee_id, parent_id, due_date, position, created_by, created_at, updated_at,
-                       completed_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::date, $12, $13, $14, $14, $15)`,
+                       completed_at, repeat)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::date, $12, $13, $14, $14, $15, $16)`,
     [
       task.id,
       workspaceId,
@@ -320,8 +322,17 @@ export async function insertTask(db: Db, workspaceId: string, task: NewTask): Pr
       task.createdBy,
       task.at,
       task.completedAt,
+      task.repeat,
     ],
   );
+}
+
+/** The task no longer repeats: the next one has taken the repeat over (S53-03). */
+export async function clearTaskRepeat(db: Db, workspaceId: string, id: string): Promise<void> {
+  await db.query("update task set repeat = null where workspace_id = $1 and id = $2", [
+    workspaceId,
+    id,
+  ]);
 }
 
 /** Replaces the task's labels, keeping the order given. */
@@ -349,6 +360,7 @@ export type TaskChanges = {
   priority: number;
   assigneeId: string | null;
   dueDate: string | null;
+  repeat: Task["repeat"];
   textVersion: number;
   at: string;
 };
@@ -361,7 +373,7 @@ export async function updateTaskFields(
 ): Promise<void> {
   await db.query(
     `update task set title = $3, description = $4, priority = $5, assignee_id = $6,
-                     due_date = $7::date, text_version = $8, updated_at = $9
+                     due_date = $7::date, text_version = $8, updated_at = $9, repeat = $10
       where workspace_id = $1 and id = $2`,
     [
       workspaceId,
@@ -373,6 +385,7 @@ export async function updateTaskFields(
       changes.dueDate,
       changes.textVersion,
       changes.at,
+      changes.repeat,
     ],
   );
 }

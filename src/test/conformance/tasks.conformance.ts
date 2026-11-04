@@ -570,4 +570,81 @@ export function describeTasksConformance(
       }
     });
   });
+
+  describe(`${implementation}: repeating tasks`, () => {
+    it("S53-02 creates and edits a repeat, and refuses an unknown one", async () => {
+      const { tasks, create } = await withProject();
+      const task = await create("Send the invoice", { repeat: "monthly" });
+      expect(task.repeat).toBe("monthly");
+      expect((await tasks.update(task.id, { repeat: "weekly" })).repeat).toBe("weekly");
+      expect((await tasks.update(task.id, { repeat: null })).repeat).toBeNull();
+      expect((await create("Plain")).repeat).toBeNull();
+      await expect(create("Odd", { repeat: "hourly" })).rejects.toSatisfy(
+        failsWith("validation_failed"),
+      );
+      const history = await tasks.activity(task.id);
+      expect(history.some((entry) => entry.payload.type === "task.updated")).toBe(true);
+    });
+
+    it("S53-03 completing a repeating task adds the next one and hands the repeat over", async () => {
+      const { tasks, labels, create, status, project } = await withProject();
+      const label = await labels.create({ name: "Billing" });
+      const task = await create("Send the invoice", {
+        repeat: "monthly",
+        dueDate: "2026-01-31",
+        priority: 3,
+        description: "To Asha",
+        labelIds: [label.id],
+        statusId: status.inProgress,
+      });
+      await tasks.move(task.id, { statusId: status.done });
+
+      const done = await tasks.get(task.id);
+      expect(done.repeat).toBeNull();
+      expect(done.completedAt).not.toBeNull();
+      const { data: open } = await tasks.list({ projectId: project.id, statusId: status.backlog });
+      const next = open.find((t) => t.title === "Send the invoice");
+      expect(next).toMatchObject({
+        description: "To Asha",
+        priority: 3,
+        dueDate: "2026-02-28",
+        repeat: "monthly",
+        completedAt: null,
+      });
+      expect(next?.labels.map((l) => l.id)).toEqual([label.id]);
+      expect(next?.number).toBeGreaterThan(task.number);
+      const repeated = (await tasks.activity(task.id)).find(
+        (entry) => entry.payload.type === "task.repeated",
+      );
+      expect(repeated?.payload).toEqual({
+        type: "task.repeated",
+        next: { id: next?.id, key: next?.key, dueDate: "2026-02-28" },
+      });
+
+      // Reopening and completing again adds nothing more.
+      await tasks.move(task.id, { statusId: status.todo });
+      await tasks.move(task.id, { statusId: status.done });
+      const { data: all } = await tasks.list({ projectId: project.id });
+      expect(all.filter((t) => t.title === "Send the invoice")).toHaveLength(2);
+    });
+
+    it("S53-04 adds nothing for moves between open statuses or a done task moving", async () => {
+      const subject = await withProject();
+      const { tasks, projects, create, status, project } = subject;
+      const task = await create("Weekly report", { repeat: "weekly", dueDate: "2026-11-06" });
+      await tasks.move(task.id, { statusId: status.inProgress });
+      await tasks.update(task.id, { statusId: status.todo });
+      const { data: all } = await tasks.list({ projectId: project.id });
+      expect(all.filter((t) => t.title === "Weekly report")).toHaveLength(1);
+      expect((await tasks.get(task.id)).repeat).toBe("weekly");
+
+      // A status turning into a done one completes its tasks at once, without repeating them.
+      const { statuses } = await projects.get(project.id);
+      const todo = statuses.find((s) => s.id === status.todo);
+      await subject.statuses.update(status.todo, { category: "done", version: todo?.version ?? 1 });
+      expect((await tasks.get(task.id)).completedAt).not.toBeNull();
+      const { data: after } = await tasks.list({ projectId: project.id });
+      expect(after.filter((t) => t.title === "Weekly report")).toHaveLength(1);
+    });
+  });
 }

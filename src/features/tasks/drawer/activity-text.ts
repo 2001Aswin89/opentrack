@@ -3,6 +3,7 @@ import { t } from "@/lib/i18n";
 import type { Activity } from "@/shared/schemas/activity";
 
 import { priorityName } from "../priority";
+import { repeatName } from "../repeat";
 
 /**
  * Sentences for a task's history (LLD-frontend 4.5). Names were saved with each entry, so history
@@ -48,6 +49,10 @@ function changeLine(field: string, from: unknown, to: unknown, ctx: Context): st
       );
     case "labels":
       return t("history.labels", { to: labelsText(to) });
+    case "repeat":
+      return typeof to === "string"
+        ? t("history.repeat", { to: t(repeatName(to)) })
+        : t("history.repeatOff");
     default:
       return null;
   }
@@ -63,6 +68,13 @@ export function activityLines(entry: Activity, ctx: Context): string[] {
       return [t("history.deleted")];
     case "task.restored":
       return [t("history.restored")];
+    case "task.repeated":
+      return [
+        t("history.repeated", {
+          key: payload.next.key,
+          date: formatCalendarDate(payload.next.dueDate, ctx.today),
+        }),
+      ];
     case "task.moved": {
       const names = { from: payload.fromStatus.name, to: payload.toStatus.name };
       return [

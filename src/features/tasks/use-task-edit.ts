@@ -12,7 +12,9 @@ import { useUpdateTask } from "./queries";
 
 /** Fields that save on their own and never conflict (last write wins; HLD section 6, R2). */
 export type QuickFields = Partial<
-  Pick<Task, "statusId" | "priority" | "assigneeId" | "dueDate"> & { labelIds: string[] }
+  Pick<Task, "statusId" | "priority" | "assigneeId" | "dueDate" | "repeat"> & {
+    labelIds: string[];
+  }
 >;
 
 /**
@@ -57,6 +59,7 @@ export function useTaskEdit(task: Task) {
     priority: pending.priority ?? task.priority,
     assigneeId: pending.assigneeId !== undefined ? pending.assigneeId : task.assigneeId,
     dueDate: pending.dueDate !== undefined ? pending.dueDate : task.dueDate,
+    repeat: pending.repeat !== undefined ? pending.repeat : task.repeat,
     labelIds: pending.labelIds ?? task.labels.map((label) => label.id),
     change,
   };

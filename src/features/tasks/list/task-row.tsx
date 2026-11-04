@@ -18,6 +18,7 @@ import { AssigneeField, DueDateField, PriorityField, StatusField } from "../fiel
 import { useTaskEdit } from "../use-task-edit";
 
 import type { ListColumn } from "./list-columns";
+import { RepeatMark } from "../repeat-mark";
 
 const MAX_ROW_LABELS = 3;
 
@@ -101,6 +102,7 @@ function TaskRowView({
               <span className="sr-only">{tp("task.moreLabelsName", hiddenLabels)}</span>
             </span>
           ) : null}
+          <RepeatMark repeat={task.repeat} />
           {task.subtaskCount > 0 ? (
             <span className="inline-flex items-center gap-1 text-xs text-fg-secondary tabular-nums">
               <ListChecksIcon aria-hidden className="size-3.5" />

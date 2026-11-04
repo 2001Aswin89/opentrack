@@ -4,6 +4,7 @@ import {
   CalendarBlankIcon,
   CaretDownIcon,
   PlusIcon,
+  RepeatIcon,
   TagIcon,
   UserCircleIcon,
   XIcon,
@@ -34,10 +35,12 @@ import { IconButton } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { Status } from "@/shared/schemas/status";
+import { REPEATS, type Repeat } from "@/shared/domain/repeat";
 import { PRIORITIES, type Priority } from "@/shared/schemas/task";
 
 import { DueDate, dueDateText } from "./due-date";
 import { PriorityIcon, priorityName } from "./priority";
+import { repeatName } from "./repeat";
 import { useCreateLabel, useLabels } from "./queries";
 import { StatusIcon } from "./status-icon";
 
@@ -250,6 +253,41 @@ export function PriorityField({
       compact={compact}
       lazy={lazy}
       onChange={(next) => onChange(Number(next) as Priority)}
+      options={options}
+    />
+  );
+}
+
+const NO_REPEAT = "none";
+
+/** How often the task comes back (S53-06); completing a repeating task adds the next one. */
+export function RepeatField({
+  label,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  value: Repeat | null;
+  onChange: (repeat: Repeat | null) => void;
+  disabled?: boolean;
+}) {
+  const options = [NO_REPEAT, ...REPEATS].map((repeat) => ({
+    value: repeat,
+    text: t(repeatName(repeat === NO_REPEAT ? null : repeat)),
+    icon: (
+      <RepeatIcon
+        aria-hidden
+        className={cn("size-4", repeat === NO_REPEAT ? "text-fg-muted" : "text-fg-secondary")}
+      />
+    ),
+  }));
+  return (
+    <MenuField
+      label={label}
+      value={value ?? NO_REPEAT}
+      disabled={disabled}
+      onChange={(next) => onChange(next === NO_REPEAT ? null : (next as Repeat))}
       options={options}
     />
   );

@@ -78,6 +78,8 @@ export const EXPORT_TABLES: readonly TableSpec[] = [
       "assignee_id",
       "parent_id",
       "due_date",
+      // Added within schema version 1 (S53-05): an older export's tasks do not repeat.
+      "repeat",
       "position",
       "text_version",
       "created_by",

@@ -17,9 +17,14 @@ export const DEMO_SCHEMA_VERSION = 3;
 /** The demo has no accounts; its single user has this fixed id (docs/LLD-frontend.md 2). */
 export const DEMO_USER_ID = "00000000-0000-7000-8000-000000000001";
 
-export type StoredTask = Omit<Task, "key" | "labels" | "subtaskCount" | "subtaskDoneCount"> & {
+export type StoredTask = Omit<
+  Task,
+  "key" | "labels" | "subtaskCount" | "subtaskDoneCount" | "repeat"
+> & {
   labelIds: string[];
   deletedAt: string | null;
+  /** Absent in data saved before repeating tasks (S53); absent means it does not repeat. */
+  repeat?: Task["repeat"];
 };
 
 export type DemoData = {

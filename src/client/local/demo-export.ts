@@ -63,7 +63,12 @@ export function buildDemoExport(data: DemoData, context: DemoExportContext): Dem
       };
     }),
     labels: data.labels.map((label) => ({ ...label, createdAt: context.now })),
-    tasks: data.tasks.map((task) => ({ ...task, createdBy: DEMO_USER_ID })),
+    // Data saved before repeating tasks has no repeat: it does not repeat (S53).
+    tasks: data.tasks.map((task) => ({
+      ...task,
+      repeat: task.repeat ?? null,
+      createdBy: DEMO_USER_ID,
+    })),
     taskLabels: data.tasks.flatMap((task) =>
       task.labelIds.map((labelId, ordinal) => ({ taskId: task.id, labelId, ordinal })),
     ),

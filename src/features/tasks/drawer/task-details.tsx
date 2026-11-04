@@ -19,7 +19,14 @@ import { useToday } from "@/lib/use-today";
 import { isAppError } from "@/shared/errors";
 import { TASK_TITLE_MAX_LENGTH, type Task } from "@/shared/schemas/task";
 
-import { AssigneeField, DueDateField, LabelsField, PriorityField, StatusField } from "../fields";
+import {
+  AssigneeField,
+  DueDateField,
+  LabelsField,
+  PriorityField,
+  RepeatField,
+  StatusField,
+} from "../fields";
 import { useCopyTaskLink } from "../copy-task-link";
 import { useTask } from "../queries";
 import { useDeleteTask } from "../use-delete-task";
@@ -299,6 +306,15 @@ function LoadedTask(props: DetailsProps & { task: Task }) {
               overdue={status?.category !== "done" && edit.dueDate !== null && edit.dueDate < today}
               disabled={readOnly}
               onChange={(dueDate) => edit.change({ dueDate })}
+            />,
+          )}
+          {property(
+            t("repeat.label"),
+            <RepeatField
+              label={t("repeat.label")}
+              value={edit.repeat}
+              disabled={readOnly}
+              onChange={(repeat) => edit.change({ repeat })}
             />,
           )}
           {property(
