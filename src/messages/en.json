@@ -305,6 +305,7 @@
   "list.sortCreated": "creation date",
   "drawer.label": "Task {key}",
   "drawer.close": "Close task",
+  "drawer.copyLink": "Copy link to {key}",
   "drawer.loading": "Loading task",
   "drawer.notFoundHeading": "Task not found",
   "drawer.notFoundBody": "There is no task {key} in this project. It may have been deleted.",

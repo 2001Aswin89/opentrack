@@ -1,6 +1,6 @@
 "use client";
 
-import { TrashIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
+import { LinkIcon, TrashIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useState, type ReactNode, type RefObject } from "react";
 
 import type { ProjectWithStatuses } from "@/client/repositories";
@@ -10,6 +10,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { IconButton } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
+import { useRoute } from "@/lib/nav/context";
 import type { ListState } from "@/lib/nav/list-state";
 import type { ProjectView } from "@/lib/nav/routes";
 import { t } from "@/lib/i18n";
@@ -19,6 +20,7 @@ import { isAppError } from "@/shared/errors";
 import { TASK_TITLE_MAX_LENGTH, type Task } from "@/shared/schemas/task";
 
 import { AssigneeField, DueDateField, LabelsField, PriorityField, StatusField } from "../fields";
+import { useCopyTaskLink } from "../copy-task-link";
 import { useTask } from "../queries";
 import { useDeleteTask } from "../use-delete-task";
 import { DrawerSkeleton } from "../task-skeletons";
@@ -83,8 +85,11 @@ function Frame({
   taskKey,
   closeRequestRef,
   status,
+  copyable = false,
   children,
-}: DetailsProps & { status?: ReactNode; children: ReactNode }) {
+}: DetailsProps & { status?: ReactNode; copyable?: boolean; children: ReactNode }) {
+  const route = useRoute();
+  const copyTaskLink = useCopyTaskLink();
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex h-(--size-topbar) shrink-0 items-center gap-3 border-b border-border px-4">
@@ -93,6 +98,14 @@ function Frame({
           {taskKey}
         </span>
         <div className="min-w-0 flex-1">{status}</div>
+        {/* The task on this page, without the list's filters, to share (S49-01). */}
+        {copyable ? (
+          <IconButton
+            label={t("drawer.copyLink", { key: taskKey })}
+            icon={<LinkIcon />}
+            onClick={() => void copyTaskLink(taskKey, route, { task: taskKey })}
+          />
+        ) : null}
         <IconButton
           label={t("drawer.close")}
           icon={<XIcon />}
@@ -159,7 +172,7 @@ function LoadedTask(props: DetailsProps & { task: Task }) {
   );
 
   return (
-    <Frame {...props} status={statusLine}>
+    <Frame {...props} status={statusLine} copyable>
       <div className="flex flex-col gap-6">
         {readOnly ? (
           <p

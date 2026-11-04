@@ -331,6 +331,9 @@ test("S4-22 keyboard only: open a task, edit, close with Escape, focus returns",
   await expect(panel).toBeFocused();
   // Tab only once the task has loaded into the panel (a slow CI runner can be a step behind).
   await expect(panel.getByLabel("Task title")).toHaveValue("Add a WhatsApp order button");
+  // Copy link and Close in the header (S49-01), then the title.
+  await page.keyboard.press("Tab");
+  await expect(panel.getByRole("button", { name: "Copy link to MBW-6" })).toBeFocused();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(panel.getByLabel("Task title")).toBeFocused();

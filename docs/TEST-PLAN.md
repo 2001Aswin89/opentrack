@@ -780,6 +780,14 @@ Found by trying the demo by hand on 2026-11-04.
 |---|---|---|---|
 | S48-01 | Searching a project's tasks for a key ("WEB-12", in any case) or a number ("12") finds that task as well as tasks whose words match, on the browser store and on the server alike; another project's key finds nothing. | U, K | covered (`task-reference.test.ts`, `tasks.conformance.ts`) |
 
+### Exploratory round 5
+
+Found by trying the demo by hand on 2026-11-04.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S49-01 | The task drawer, on the list or the board, has Copy link: it copies a working address of the task on that page (without the list's filters) and says so, as the board card's menu does. | E | covered (`exploratory-5.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.
