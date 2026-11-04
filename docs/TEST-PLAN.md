@@ -838,6 +838,18 @@ Found by going back over the features added since the MVP.
 | S54-02 | Upcoming shows the repeat mark on repeating tasks, like cards and list rows. | E | covered (`repeat.spec.ts`) |
 | S54-03 | Quick add takes `*daily`, `*weekly`, `*monthly` or `*yearly` to make the new task repeat, says so under the field, and the shortcuts list names it; any other `*word` stays in the title. | U, E | covered (`quick-add.test.ts`, `repeat.spec.ts`) |
 
+### Bulk actions in the list
+
+The list's reserved selection column (LLD-frontend 4.3), for tidying many tasks at once.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S56-01 | Each list row has a checkbox named after its task, and each group's header a checkbox that selects every task shown in it (mixed when only some are); a selection shows a bar saying how many are selected, with Status, Priority, Delete and Clear selection; Clear and Escape in the bar empty it. An archived project's list has no checkboxes. | E | covered (`bulk.spec.ts`) |
+| S56-02 | Choosing a status in the bar moves every selected task there, clears the selection and says how many moved; Undo puts each back in the status it had. | E | covered (`bulk.spec.ts`) |
+| S56-03 | Choosing a priority in the bar sets it on every selected task; Undo puts each priority back. | E | covered (`bulk.spec.ts`) |
+| S56-04 | Delete in the bar asks once ("Delete 3 tasks?"), deletes them all and offers Undo, which restores them; when some cannot be saved the notice says how many failed. | U, E | covered (`run-each.test.ts`, `bulk.spec.ts`) |
+| S56-05 | With a selection, the list has no WCAG 2.1 AA violations in either theme, and on a phone the bar sits above the add bar with no sideways scroll. | A, E | covered (`bulk.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

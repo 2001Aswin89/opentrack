@@ -36,6 +36,8 @@ function TaskRowView({
   now,
   readOnly,
   hidden = NO_HIDDEN_COLUMNS,
+  checked = false,
+  onSelect,
 }: {
   task: Task;
   project: ProjectWithStatuses;
@@ -45,6 +47,9 @@ function TaskRowView({
   readOnly: boolean;
   /** Columns turned off in "Columns" (S11-05); the title always shows. */
   hidden?: ReadonlySet<ListColumn>;
+  /** Selection for bulk actions (S56-01); no checkbox without it (an archived project). */
+  checked?: boolean;
+  onSelect?: (task: Task, checked: boolean) => void;
 }) {
   const edit = useTaskEdit(task);
   const status = project.statuses.find((s) => s.id === edit.statusId);
@@ -63,6 +68,16 @@ function TaskRowView({
         selected && "bg-accent-subtle hover:bg-accent-subtle",
       )}
     >
+      {onSelect ? (
+        <div role="cell" className="flex w-9 shrink-0 items-center justify-center ps-1.5">
+          <input
+            type="checkbox"
+            checked={checked}
+            onChange={(event) => onSelect(task, event.target.checked)}
+            aria-label={t("bulk.select", { key: task.key, title: task.title })}
+          />
+        </div>
+      ) : null}
       {show("key") ? (
         <div
           role="cell"
@@ -208,6 +223,8 @@ export const TaskRow = memo(
     before.now === after.now &&
     before.readOnly === after.readOnly &&
     before.hidden === after.hidden &&
+    before.checked === after.checked &&
+    before.onSelect === after.onSelect &&
     (before.state.task === before.task.key) === (after.state.task === after.task.key) &&
     linkState(before.state) === linkState(after.state),
 );

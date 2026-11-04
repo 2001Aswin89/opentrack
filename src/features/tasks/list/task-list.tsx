@@ -9,7 +9,7 @@ import {
   ListBulletsIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
-import { useDeferredValue, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useDeferredValue, useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ import {
   type Priority,
   type TaskCounts,
   type TaskFilter,
+  type Task,
   type TaskSort,
 } from "@/shared/schemas/task";
 
@@ -44,6 +45,7 @@ import { useBoard, useStatusTasks, useTaskCounts } from "../queries";
 import { StatusIcon } from "../status-icon";
 import { ListSkeleton } from "../task-skeletons";
 
+import { BulkBar } from "./bulk-bar";
 import { useHiddenColumns, type ListColumn } from "./list-columns";
 import { ListOptions } from "./list-options";
 import { QuickAdd } from "./quick-add";
@@ -91,6 +93,11 @@ type GroupSpec = {
 };
 
 const PRIORITIES_HIGH_FIRST = [...PRIORITIES].reverse();
+
+/** The tasks ticked for bulk actions (S56-01), by id, in the order they were ticked. */
+type Selection = ReadonlyMap<string, Task>;
+type SelectTasks = (tasks: readonly Task[], checked: boolean) => void;
+const NO_SELECTION: Selection = new Map();
 
 /**
  * The list view (LLD-frontend 4.3): tasks grouped by status, priority or not at all, sortable,
@@ -142,6 +149,27 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
   );
   const listRef = useRef<HTMLDivElement>(null);
   const onTaskKeys = useTaskFocusKeys(listRef, { layout: "list" });
+
+  // Kept with its project, so another project's list starts with nothing selected.
+  const [picked, setPicked] = useState<{ projectId: string; tasks: Selection }>({
+    projectId: project.id,
+    tasks: NO_SELECTION,
+  });
+  const selection = picked.projectId === project.id && !readOnly ? picked.tasks : NO_SELECTION;
+  const projectId = project.id;
+  const selectTasks = useCallback<SelectTasks>(
+    (tasks, checked) =>
+      setPicked((current) => {
+        const next = new Map(current.projectId === projectId ? current.tasks : NO_SELECTION);
+        for (const task of tasks) {
+          if (checked) next.set(task.id, task);
+          else next.delete(task.id);
+        }
+        return { projectId, tasks: next };
+      }),
+    [projectId],
+  );
+  const clearSelection = () => setPicked({ projectId, tasks: NO_SELECTION });
 
   if (board.isPending || (state.group === "priority" && byPriority.isPending)) {
     return (
@@ -281,8 +309,13 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
           addRequest={adding?.groupId === group.id ? adding.request : 0}
           onAdd={() => startAdding(group.id)}
           onCancelAdd={() => setAdding(null)}
+          selection={selection}
+          selectTasks={readOnly ? undefined : selectTasks}
         />
       ))}
+      {selection.size > 0 ? (
+        <BulkBar project={project} selected={[...selection.values()]} onClear={clearSelection} />
+      ) : null}
       {bottomBar}
     </div>
   );
@@ -389,6 +422,8 @@ function TaskGroup({
   addRequest,
   onAdd,
   onCancelAdd,
+  selection,
+  selectTasks,
 }: ListProps & {
   group: GroupSpec;
   hidden: ReadonlySet<ListColumn>;
@@ -401,6 +436,9 @@ function TaskGroup({
   addRequest: number;
   onAdd: () => void;
   onCancelAdd: () => void;
+  selection: Selection;
+  /** Absent in an archived project, which has no selection. */
+  selectTasks?: SelectTasks;
 }) {
   const { count } = group;
   const collapsed = state.collapsed.includes(group.id);
@@ -416,6 +454,11 @@ function TaskGroup({
   const tableId = `group-${group.id}`;
   const headingId = `group-heading-${group.id}`;
   const show = (column: ListColumn) => !hidden.has(column);
+  const onSelect = useCallback(
+    (task: Task, checked: boolean) => selectTasks?.([task], checked),
+    [selectTasks],
+  );
+  const pickedHere = rows.filter((task) => selection.has(task.id)).length;
 
   const toggle = () =>
     onStateChange({
@@ -484,6 +527,20 @@ function TaskGroup({
           <div role="table" aria-label={t("tasks.statusCount", { status: group.name, count })}>
             <div role="rowgroup" className="text-xs text-fg-muted">
               <div role="row" className="flex items-center rounded-t-card bg-surface-muted">
+                {selectTasks ? (
+                  <div
+                    role="columnheader"
+                    className="flex w-9 shrink-0 items-center justify-center ps-1.5"
+                  >
+                    <GroupCheckbox
+                      label={t("bulk.selectGroup", { group: group.name })}
+                      state={
+                        pickedHere === 0 ? "none" : pickedHere === rows.length ? "all" : "some"
+                      }
+                      onChange={(checked) => selectTasks(rows, checked)}
+                    />
+                  </div>
+                ) : null}
                 {show("key") ? (
                   <div
                     role="columnheader"
@@ -551,6 +608,8 @@ function TaskGroup({
                   today={today}
                   now={now}
                   readOnly={readOnly}
+                  checked={selection.has(task.id)}
+                  onSelect={selectTasks ? onSelect : undefined}
                 />
               ))}
             </div>
@@ -566,6 +625,31 @@ function TaskGroup({
         </div>
       )}
     </section>
+  );
+}
+
+/** Selects or clears every task shown in a group; mixed when only some are selected (S56-01). */
+function GroupCheckbox({
+  label,
+  state,
+  onChange,
+}: {
+  label: string;
+  state: "none" | "some" | "all";
+  onChange: (checked: boolean) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = state === "some";
+  }, [state]);
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      checked={state === "all"}
+      onChange={() => onChange(state !== "all")}
+      aria-label={label}
+    />
   );
 }
 
