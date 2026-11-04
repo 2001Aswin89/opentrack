@@ -96,6 +96,32 @@ test("S25-03 editing, moving and deleting work on the server, with Undo", async 
   await expect(page.getByRole("link", { name: "Changed on the server" })).toBeVisible();
 });
 
+test("S50-06 Upcoming lists what is due from Postgres, and a task can be ticked done", async ({
+  page,
+}) => {
+  await page.goto("/app");
+  await page.getByRole("main").getByRole("button", { name: "New project" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New project" });
+  await dialog.getByLabel("Project name").fill("Due soon");
+  await dialog.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("link", { name: "List" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "New task" }).click();
+  const field = page.getByRole("textbox", { name: /^Add a task to/ }).first();
+  await field.fill("Send the quote ^today");
+  await field.press("Enter");
+  await expect(page.getByRole("link", { name: "Send the quote" })).toBeVisible();
+
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: /^Upcoming/ })
+    .click();
+  await expect(page).toHaveURL(/\/app\/upcoming$/);
+  const today = page.getByRole("main").getByRole("region", { name: /^Today/ });
+  await expect(today.getByRole("link", { name: "Send the quote" })).toBeVisible();
+  await today.getByRole("checkbox", { name: /Send the quote$/ }).click();
+  await expect(page.getByRole("main").getByRole("link", { name: "Send the quote" })).toHaveCount(0);
+});
+
 test("S29-10 settings download the workspace as an export file", async ({ page }) => {
   await page.goto("/app/settings");
   const download = page.waitForEvent("download");
