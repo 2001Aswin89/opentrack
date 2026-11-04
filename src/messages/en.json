@@ -511,6 +511,7 @@
   "shortcuts.groupTask": "In an open task",
   "shortcuts.newTask": "Add a task (inside a project)",
   "shortcuts.search": "Search tasks",
+  "shortcuts.goUpcoming": "Go to Upcoming",
   "shortcuts.showList": "Show this list",
   "shortcuts.nextTask": "Next task",
   "shortcuts.previousTask": "Previous task",

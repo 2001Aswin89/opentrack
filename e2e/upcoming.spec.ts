@@ -161,3 +161,18 @@ test("S55-02 Upcoming can look 30 days ahead, and the address keeps the choice",
     "true",
   );
 });
+
+test("S55-03 u goes to Upcoming, but not while typing", async ({ page }) => {
+  await page.goto("./#/projects/MBW/list");
+  const search = main(page).getByRole("searchbox", { name: "Search tasks" });
+  await search.fill("u");
+  await expect(page).toHaveURL(/#\/projects\/MBW\/list/);
+  await search.blur();
+  await page.keyboard.press("u");
+  await expect(page).toHaveURL(/#\/upcoming$/);
+  await expect(main(page).getByRole("heading", { level: 1, name: "Upcoming" })).toBeVisible();
+
+  await page.keyboard.press("?");
+  const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  await expect(sheet.getByText("Go to Upcoming")).toBeVisible();
+});

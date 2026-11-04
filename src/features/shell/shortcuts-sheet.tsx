@@ -23,6 +23,7 @@ const GROUPS: { heading: MessageKey; shortcuts: Shortcut[] }[] = [
     shortcuts: [
       { keys: [{ command: "new-task" }], label: "shortcuts.newTask" },
       { keys: [{ command: "focus-search" }], label: "shortcuts.search" },
+      { keys: [{ command: "go-upcoming" }], label: "shortcuts.goUpcoming" },
       { keys: [{ command: "show-shortcuts" }], label: "shortcuts.showList" },
     ],
   },

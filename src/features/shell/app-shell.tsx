@@ -6,8 +6,9 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/tooltip";
-import { useCommandState } from "@/lib/commands/commands";
+import { useCommand, useCommandState } from "@/lib/commands/commands";
 import { t } from "@/lib/i18n";
+import { useNavigation } from "@/lib/nav/context";
 
 import { Breadcrumbs } from "./breadcrumbs";
 import { CommandPalette } from "./command-palette";
@@ -69,6 +70,8 @@ function SearchButton() {
 export function AppShell({ children, notice }: { children: ReactNode; notice?: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useSidebarOpen();
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigation = useNavigation();
+  useCommand("go-upcoming", () => navigation.navigate({ name: "upcoming" }));
 
   return (
     <DialogPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>
