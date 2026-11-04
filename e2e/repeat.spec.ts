@@ -40,3 +40,34 @@ test("S53-06 a weekly task shows its mark, and completing it adds the next one",
   await choose(page, /^Repeat: Every week/, "Does not repeat");
   await expect(next).not.toContainText("Repeats");
 });
+
+test("S54-01 duplicating a repeating task gives a repeating copy", async ({ page }) => {
+  await page.goto("./#/projects/MBW/board?task=MBW-7");
+  await choose(page, /^Repeat: Does not repeat/, "Every month");
+  await panel(page).getByRole("button", { name: "Duplicate" }).click();
+  await page.getByRole("button", { name: "Open" }).click();
+  await expect(panel(page).getByRole("button", { name: /^Repeat: Every month/ })).toBeVisible();
+});
+
+test("S54-02 Upcoming shows the repeat mark", async ({ page }) => {
+  await page.goto("./#/projects/MBW/board?task=MBW-6");
+  await choose(page, /^Repeat: Does not repeat/, "Every week");
+  await page.goto("./#/upcoming");
+  const row = main(page).getByRole("listitem").filter({ hasText: "Add a WhatsApp order button" });
+  await expect(row.getByText("Repeats every week")).toBeAttached();
+});
+
+test("S54-03 *weekly in quick add makes the new task repeat", async ({ page }) => {
+  await page.goto("./#/projects/MBW/list");
+  await main(page).getByRole("button", { name: "Add a task to Backlog" }).click();
+  const input = page.getByRole("textbox", { name: "Add a task to Backlog" }).first();
+  await input.fill("Post the weekly offer *weekly");
+  await expect(main(page).getByText(/repeats every week/)).toBeVisible();
+  await input.press("Enter");
+  const row = main(page).getByRole("row", { name: /Post the weekly offer/ });
+  await expect(row.getByText("Repeats every week")).toBeAttached();
+
+  await main(page).getByRole("heading", { level: 1 }).click();
+  await page.keyboard.press("?");
+  await expect(page.getByText(/Make it repeat: \*daily/)).toBeVisible();
+});

@@ -18,6 +18,7 @@ import type { Project } from "@/shared/schemas/project";
 import type { Task } from "@/shared/schemas/task";
 
 import { useUpcomingTasks } from "../queries";
+import { RepeatMark } from "../repeat-mark";
 import { useCompleteTask } from "../use-complete-task";
 
 /**
@@ -137,6 +138,7 @@ function UpcomingRow({
       >
         {task.title}
       </NavLink>
+      <RepeatMark repeat={task.repeat} />
       {project ? (
         <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-fg-secondary">
           <span

@@ -824,6 +824,16 @@ Beyond the MVP: work that comes back (a monthly invoice, a weekly report). A tas
 | S53-05 | Repeat is part of the export, and an export from before it existed still imports (its tasks do not repeat). | I | covered (`export.int.test.ts`) |
 | S53-06 | In the drawer, Repeat sets and clears the repeat; repeating tasks show a repeat mark on their board card and list row; completing one on the board shows the next one in the first column. | E | covered (`repeat.spec.ts`) |
 
+### Review round: consistency after repeating tasks
+
+Found by going back over the features added since the MVP.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S54-01 | Duplicating a repeating task gives a copy that repeats the same way. | E | covered (`repeat.spec.ts`) |
+| S54-02 | Upcoming shows the repeat mark on repeating tasks, like cards and list rows. | E | covered (`repeat.spec.ts`) |
+| S54-03 | Quick add takes `*daily`, `*weekly`, `*monthly` or `*yearly` to make the new task repeat, says so under the field, and the shortcuts list names it; any other `*word` stays in the title. | U, E | covered (`quick-add.test.ts`, `repeat.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

@@ -45,6 +45,7 @@ const GROUPS: { heading: MessageKey; shortcuts: Shortcut[] }[] = [
       { keys: [{ name: "keys.dueToken" }], label: "shortcuts.tokenDue" },
       { keys: [{ name: "keys.labelToken" }], label: "shortcuts.tokenLabel" },
       { keys: [{ name: "keys.meToken" }], label: "shortcuts.tokenMe" },
+      { keys: [{ name: "keys.repeatToken" }], label: "shortcuts.tokenRepeat" },
     ],
   },
   {

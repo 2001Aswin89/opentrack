@@ -17,6 +17,7 @@ import { TASK_TITLE_MAX_LENGTH, type Priority } from "@/shared/schemas/task";
 
 import { priorityName } from "../priority";
 import { useCreateTask, useLabels } from "../queries";
+import { repeatName } from "../repeat";
 
 /**
  * Quick add (LLD-frontend 4.6): Enter creates the task and keeps the field ready for the next
@@ -85,6 +86,7 @@ export function QuickAdd({
         dueDate: parsed.dueDate,
         labelIds: parsed.labelIds,
         assigneeId: parsed.assignToMe ? me.id : undefined,
+        repeat: parsed.repeat,
       });
       setTitle("");
       setAnnouncement(t("quickAdd.added", { key: task.key }));
@@ -166,5 +168,10 @@ function describe(parsed: QuickAddResult, labels: readonly Label[], today: strin
   const names = labels.filter((label) => parsed.labelIds.includes(label.id)).map((l) => l.name);
   if (names.length > 0) parts.push(t("quickAdd.previewLabels", { labels: names.join(", ") }));
   if (parsed.assignToMe) parts.push(t("quickAdd.previewMe"));
+  if (parsed.repeat) {
+    parts.push(
+      t("quickAdd.previewRepeat", { repeat: t(repeatName(parsed.repeat)).toLocaleLowerCase() }),
+    );
+  }
   return parts.join(" · ");
 }

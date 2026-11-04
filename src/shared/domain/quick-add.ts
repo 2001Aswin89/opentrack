@@ -1,11 +1,13 @@
 import { addDays } from "../dates";
+import { REPEATS, type Repeat } from "./repeat";
 import { IsoDateSchema, type Priority } from "../schemas/task";
 
 /**
  * Quick-add shortcuts (LLD-frontend 4.6; TEST-PLAN S12-01 to S12-04): words in a new task's title
  * that set other fields. `!urgent`, `!high`, `!medium`, `!low` or `!1` to `!4` set the priority;
  * `^today`, `^tomorrow`, a weekday (`^friday`, `^fri`) or `^2026-11-03` the due date; `#name` adds an existing label; `@me`
- * assigns the task to you. Anything not understood stays in the title.
+ * assigns the task to you; `*weekly` (or `*daily`, `*monthly`, `*yearly`) makes it repeat (S54-03).
+ * Anything not understood stays in the title.
  */
 
 const PRIORITY_WORDS: Readonly<Record<string, Priority>> = {
@@ -26,6 +28,7 @@ export type QuickAddResult = {
   dueDate?: string;
   labelIds: string[];
   assignToMe: boolean;
+  repeat?: Repeat;
 };
 
 /** Weekdays by name and short name, Sunday first like `Date.getUTCDay()` (S44-02). */
@@ -80,6 +83,10 @@ export function parseQuickAdd(
     const labelId = sigil === "#" ? labels.get(labelKey(rest)) : undefined;
     if (labelId) {
       if (!result.labelIds.includes(labelId)) result.labelIds.push(labelId);
+      continue;
+    }
+    if (sigil === "*" && (REPEATS as readonly string[]).includes(lower)) {
+      result.repeat = lower as Repeat;
       continue;
     }
     if (sigil === "@" && lower === "me") {

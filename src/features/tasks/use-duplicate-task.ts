@@ -14,10 +14,11 @@ import { useCreateTask } from "./queries";
 const SUBTASK_PAGE = 200;
 
 /**
- * Duplicates a task (TEST-PLAN S52-01), the quick way to repeat work such as a monthly invoice:
- * title, description, priority, labels, due date and subtasks are copied, comments and history are
- * not. A copy of a done task starts open, in the project's first status, and its subtasks always
- * start open, so the copy is fresh work. The notice offers Open, which shows the copy where you are.
+ * Duplicates a task (TEST-PLAN S52-01, S54-01), the quick way to repeat work such as a monthly
+ * invoice: title, description, priority, labels, due date, repeat and subtasks are copied, comments
+ * and history are not. A copy of a done task starts open, in the project's first status, and its
+ * subtasks always start open, so the copy is fresh work. The notice's Open shows the copy where
+ * you are.
  */
 export function useDuplicateTask() {
   const { tasks } = useRepositories();
@@ -38,6 +39,7 @@ export function useDuplicateTask() {
         assigneeId: task.assigneeId,
         parentId: task.parentId,
         dueDate: task.dueDate,
+        repeat: task.repeat,
         labelIds: task.labels.map((label) => label.id),
       });
       if (task.subtaskCount > 0) {

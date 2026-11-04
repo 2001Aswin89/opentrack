@@ -63,4 +63,14 @@ describe("quick-add shortcuts", () => {
   it("S12-06 text made only of shortcuts leaves no title", () => {
     expect(parse("  !high ^today #design ")).toMatchObject({ title: "", priority: 3 });
   });
+
+  it("S54-03 makes the task repeat; an unknown *word stays in the title", () => {
+    expect(parse("Send the invoice *monthly")).toMatchObject({
+      title: "Send the invoice",
+      repeat: "monthly",
+    });
+    expect(parse("Water the plants *DAILY").repeat).toBe("daily");
+    expect(parse("Plan *hourly")).toMatchObject({ title: "Plan *hourly" });
+    expect(parse("Plan *hourly").repeat).toBeUndefined();
+  });
 });
