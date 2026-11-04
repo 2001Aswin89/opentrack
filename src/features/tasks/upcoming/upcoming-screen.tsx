@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarCheckIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadError } from "@/components/ui/load-error";
@@ -17,11 +18,12 @@ import type { Project } from "@/shared/schemas/project";
 import type { Task } from "@/shared/schemas/task";
 
 import { useUpcomingTasks } from "../queries";
+import { useCompleteTask } from "../use-complete-task";
 
 /**
  * Upcoming (TEST-PLAN S50-04, S50-05): what is due across every active project, for people who
  * run several clients' work. Overdue first, then today, then the next 7 days; each task opens in
- * its own project's list.
+ * its own project's list, and can be ticked done here (S51-01).
  */
 
 type GroupId = "overdue" | "today" | "week";
@@ -110,8 +112,21 @@ function UpcomingRow({
   today: string;
 }) {
   const projectKey = task.key.slice(0, task.key.lastIndexOf("-"));
+  const complete = useCompleteTask();
+  // Ticked shows at once; the row leaves when the list refreshes, or unticks if the save failed.
+  const [ticking, setTicking] = useState(false);
   return (
     <li className="flex min-h-(--size-row) flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+      <input
+        type="checkbox"
+        checked={ticking}
+        disabled={ticking}
+        aria-label={t("upcoming.markDone", { key: task.key, title: task.title })}
+        onChange={async () => {
+          setTicking(true);
+          if (!(await complete(task))) setTicking(false);
+        }}
+      />
       <span className="w-16 shrink-0 font-mono text-xs text-fg-muted" translate="no">
         {task.key}
       </span>

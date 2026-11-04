@@ -85,3 +85,36 @@ test("S50-05 Upcoming has no sideways scroll on a phone", async ({ page }) => {
     ),
   ).toBeLessThanOrEqual(0);
 });
+
+test("S51-01 ticking a task marks it done, and Undo brings it back", async ({ page }) => {
+  await page.goto("./#/upcoming");
+  const overdue = group(page, /^Overdue/);
+  const box = overdue.getByRole("checkbox", { name: /^Mark MBW-5 done/ });
+  // A click, not check(): the row leaves as soon as the task is done.
+  await box.click();
+  await expect(page.getByText("MBW-5 marked done.").first()).toBeVisible();
+  await expect(main(page).getByRole("link", { name: "Set up the domain and hosting" })).toHaveCount(
+    0,
+  );
+
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("MBW-5 is open again.").first()).toBeVisible();
+  await expect(overdue.getByRole("link", { name: "Set up the domain and hosting" })).toBeVisible();
+  // Back in the status it had.
+  await page.goto("./#/projects/MBW/list");
+  await expect(
+    group(page, /^To do/).getByRole("link", { name: "Set up the domain and hosting" }),
+  ).toBeVisible();
+});
+
+test("S51-02 the sidebar shows how many tasks are overdue", async ({ page }) => {
+  await page.goto("./");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  // The samples have one overdue task.
+  await expect(nav.getByRole("link", { name: /^Upcoming\W*1 overdue$/ })).toBeVisible();
+  await nav.getByRole("link", { name: /^Upcoming/ }).click();
+  await group(page, /^Overdue/)
+    .getByRole("checkbox", { name: /^Mark MBW-5 done/ })
+    .click();
+  await expect(nav.getByRole("link", { name: "Upcoming", exact: true })).toBeVisible();
+});

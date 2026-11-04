@@ -6,10 +6,12 @@ import type { ReactNode } from "react";
 import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { useProjects } from "@/features/projects/queries";
+import { useUpcomingTasks } from "@/features/tasks/queries";
 import { NavLink, useNavigation } from "@/lib/nav/context";
 import type { Route } from "@/lib/nav/routes";
 import { useMe } from "@/client/session";
 import { t } from "@/lib/i18n";
+import { useToday } from "@/lib/use-today";
 import { paletteVar } from "@/shared/palette";
 
 const linkClass =
@@ -35,6 +37,20 @@ function SidebarLink({
     >
       {children}
     </NavLink>
+  );
+}
+
+/** How many open tasks are overdue, beside Upcoming (S51-02); nothing when there are none. */
+function OverdueCount() {
+  const today = useToday();
+  const upcoming = useUpcomingTasks(today);
+  const overdue = (upcoming.data ?? []).filter((task) => (task.dueDate ?? today) < today).length;
+  if (overdue === 0) return null;
+  return (
+    <span className="ms-auto rounded-chip bg-danger-fill px-1.5 text-xs font-medium text-danger-fill-fg tabular-nums">
+      <span aria-hidden>{overdue}</span>
+      <span className="sr-only">{t("upcoming.overdueCount", { count: overdue })}</span>
+    </span>
   );
 }
 
@@ -93,6 +109,7 @@ export function Sidebar({ footer, onNavigate }: { footer?: ReactNode; onNavigate
             >
               <CalendarDotsIcon aria-hidden className="size-4 shrink-0" />
               {t("upcoming.title")}
+              <OverdueCount />
             </SidebarLink>
           </li>
         </ul>

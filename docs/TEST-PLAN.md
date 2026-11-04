@@ -799,6 +799,8 @@ Asked for by the owner after exploratory round 5: one view of what is due, for p
 | S50-03 | Reading Upcoming scans no tenant table in full (query-plan check). | I | covered (`query-plans.int.test.ts`) |
 | S50-04 | The sidebar's Upcoming opens a screen of the tasks grouped as Overdue, Today and Next 7 days, each with its key, title, project and due date; a task opens in its project; with nothing due it says so; the browser tab is named Upcoming. | E | covered (`routes.test.ts`, `upcoming.spec.ts`) |
 | S50-05 | Upcoming has no WCAG 2.1 AA violations in either theme and no sideways scroll on a phone. | A, E | covered (`upcoming.spec.ts`) |
+| S51-01 | Ticking a task in Upcoming marks it done (its project's first done status) and it leaves the list; the notice offers Undo, which puts it back in the status it had; a failed save says so and keeps the task. | C, E | covered (`upcoming-screen.test.tsx`, `upcoming.spec.ts`) |
+| S51-02 | Beside Upcoming in the sidebar, the number of overdue tasks shows, and screen readers hear it with the link's name; with none overdue there is no number. | E | covered (`upcoming.spec.ts`) |
 
 ### Later milestones
 
