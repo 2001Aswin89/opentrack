@@ -15,12 +15,15 @@ export const PASSWORD_COST: Cost = { N: 2 ** 15, r: 8, p: 3 };
 const SALT_BYTES = 16;
 const KEY_BYTES = 32;
 const PREFIX = "scrypt";
+/** Typed the same way on any keyboard: "ﬁ" and "fi" are one password. */
+const UNICODE_FORM = "NFKC";
 
-function derive(password: string, salt: Buffer, cost: Cost): Promise<Buffer> {
+function derive(typed: string, salt: Buffer, cost: Cost): Promise<Buffer> {
   // scrypt needs 128 * N * r bytes; Node's default ceiling (32 MiB) is just below that here.
   const options: ScryptOptions = { ...cost, maxmem: 256 * cost.N * cost.r };
+  const normalised = typed.normalize(UNICODE_FORM);
   return new Promise((resolve, reject) =>
-    scrypt(password.normalize("NFKC"), salt, KEY_BYTES, options, (error, key) =>
+    scrypt(normalised, salt, KEY_BYTES, options, (error, key) =>
       error ? reject(error) : resolve(key),
     ),
   );
