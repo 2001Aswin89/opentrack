@@ -37,6 +37,7 @@ const GROUPS: { heading: MessageKey; shortcuts: Shortcut[] }[] = [
       },
       { keys: [{ name: "keys.left" }, { name: "keys.right" }], label: "shortcuts.column" },
       { keys: [{ name: "keys.enter" }], label: "shortcuts.openTask" },
+      { keys: [{ command: "select-task" }], label: "shortcuts.selectTask" },
     ],
   },
   {

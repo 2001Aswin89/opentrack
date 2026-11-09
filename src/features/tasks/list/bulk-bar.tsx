@@ -13,7 +13,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/tooltip";
-import { t, tp } from "@/lib/i18n";
+import { formatWeekdayDate } from "@/lib/format";
+import { t, tp, type MessageKey } from "@/lib/i18n";
+import { useToday } from "@/lib/use-today";
+import { addDays } from "@/shared/dates";
 import { PRIORITIES, type Task } from "@/shared/schemas/task";
 
 import { PriorityIcon, priorityName } from "../priority";
@@ -23,12 +26,19 @@ import { useBulkActions } from "./use-bulk-actions";
 
 const PRIORITIES_HIGH_FIRST = [...PRIORITIES].reverse();
 
+/** Due dates the bar offers, as days from today (S57-01); a date of its own is set per task. */
+const DUE_PRESETS: { days: number; name: MessageKey }[] = [
+  { days: 0, name: "bulk.dueToday" },
+  { days: 1, name: "bulk.dueTomorrow" },
+  { days: 7, name: "bulk.dueNextWeek" },
+];
+
 /** Where focus goes once the bar has gone: the page's main region, not the top of the page. */
 const mainRegion = () => document.getElementById("main-content");
 
 /**
- * The bar shown while tasks are selected in the list (TEST-PLAN S56-01 to S56-05): how many,
- * and Status, Priority and Delete for all of them at once. It stays in view at the bottom of the
+ * The bar shown while tasks are selected in the list (TEST-PLAN S56-01 to S56-05, S57-01): how
+ * many, and Status, Priority, Due date and Delete for all of them at once. It stays in view at the bottom of the
  * list, above the phone's add bar. Every action ends the selection.
  */
 export function BulkBar({
@@ -41,6 +51,7 @@ export function BulkBar({
   onClear: () => void;
 }) {
   const bulk = useBulkActions();
+  const today = useToday();
   const [busy, setBusy] = useState(false);
   const count = selected.length;
   const clear = () => {
@@ -109,6 +120,32 @@ export function BulkBar({
               {t(priorityName(priority))}
             </DropdownMenuItem>
           ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="secondary" size="compact" disabled={busy}>
+            {t("task.dueDate")}
+            <CaretDownIcon aria-hidden className="size-3.5" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          {DUE_PRESETS.map(({ days, name }) => (
+            <DropdownMenuItem
+              key={days}
+              onSelect={() =>
+                void run(() => {
+                  const due = addDays(today, days);
+                  return bulk.setDueDate(selected, due, formatWeekdayDate(due, today));
+                })
+              }
+            >
+              {t(name)}
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuItem onSelect={() => void run(() => bulk.setDueDate(selected, null, ""))}>
+            {t("bulk.dueNone")}
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <ConfirmDialog

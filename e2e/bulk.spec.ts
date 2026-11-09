@@ -147,3 +147,90 @@ test("S56-05 on a phone the bar sits above the add bar, with no sideways scroll"
     ),
   ).toBeLessThanOrEqual(0);
 });
+
+const dueOf = (page: Page, key: string) =>
+  main(page).getByRole("button", { name: new RegExp(`^Due date of ${key}:`) });
+
+test("S57-01 a due date for every selected task, and Undo puts each date back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./#/projects/MBW/list");
+  // MBW-6 is due in 5 days; MBW-7 has no date.
+  const before = await dueOf(page, "MBW-6").getAttribute("aria-label");
+  await expect(dueOf(page, "MBW-7")).toHaveAccessibleName("Due date of MBW-7: No due date");
+
+  await select(page, "MBW-6").check();
+  await select(page, "MBW-7").check();
+  await bar(page).getByRole("button", { name: "Due date" }).click();
+  await page.getByRole("menuitem", { name: "Tomorrow" }).click();
+  await expect(notice(page, "2 tasks now due ")).toBeVisible();
+  for (const key of ["MBW-6", "MBW-7"]) {
+    // Tomorrow is within the two "due soon" days.
+    await expect(dueOf(page, key)).toHaveAccessibleName(
+      new RegExp(`^Due date of ${key}: Due soon,`),
+    );
+  }
+
+  await notice(page, "2 tasks now due ").getByRole("button", { name: "Undo" }).click();
+  await expect(notice(page, "2 tasks put back.")).toBeVisible();
+  await expect(dueOf(page, "MBW-6")).toHaveAccessibleName(before ?? "");
+  await expect(dueOf(page, "MBW-7")).toHaveAccessibleName("Due date of MBW-7: No due date");
+
+  // No due date clears it.
+  await select(page, "MBW-6").check();
+  await bar(page).getByRole("button", { name: "Due date" }).click();
+  await page.getByRole("menuitem", { name: "No due date" }).click();
+  await expect(notice(page, "1 task no longer has a due date.")).toBeVisible();
+  await expect(dueOf(page, "MBW-6")).toHaveAccessibleName("Due date of MBW-6: No due date");
+});
+
+test("S57-02 x selects the focused task, from its link or its row, but not while typing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./#/projects/MBW/list");
+  await main(page).locator('[data-task-link="MBW-5"]').focus();
+  await page.keyboard.press("x");
+  await expect(select(page, "MBW-5")).toBeChecked();
+  await expect(bar(page).getByText("1 selected")).toBeVisible();
+  await page.keyboard.press("x");
+  await expect(select(page, "MBW-5")).not.toBeChecked();
+  await expect(bar(page)).toHaveCount(0);
+
+  // From a control in the row.
+  await main(page)
+    .getByRole("button", { name: /^Priority of MBW-6/ })
+    .focus();
+  await page.keyboard.press("x");
+  await expect(select(page, "MBW-6")).toBeChecked();
+
+  // Typing an x in the search changes nothing.
+  await main(page).getByRole("searchbox", { name: "Search tasks" }).focus();
+  await page.keyboard.type("x");
+  await expect(bar(page).getByText("1 selected")).toBeVisible();
+
+  await main(page).getByRole("searchbox", { name: "Search tasks" }).fill("");
+  await main(page).getByRole("searchbox", { name: "Search tasks" }).blur();
+  await page.keyboard.press("?");
+  await expect(
+    page
+      .getByRole("dialog", { name: "Keyboard shortcuts" })
+      .getByText("Select the task, for changing several at once (list)"),
+  ).toBeVisible();
+});
+
+test("S57-03 j and k move from the row whose control has focus", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./#/projects/MBW/list");
+  await main(page)
+    .getByRole("button", { name: /^Priority of MBW-6/ })
+    .focus();
+  await page.keyboard.press("j");
+  await expect(main(page).locator('[data-task-link="MBW-7"]')).toBeFocused();
+  await main(page)
+    .getByRole("button", { name: /^Priority of MBW-7/ })
+    .focus();
+  await page.keyboard.press("k");
+  await expect(main(page).locator('[data-task-link="MBW-6"]')).toBeFocused();
+});

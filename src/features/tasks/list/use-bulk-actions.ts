@@ -11,10 +11,11 @@ import { useRemoveTask, useRestoreTask, useUpdateTask } from "../queries";
 
 import { runEach } from "./run-each";
 
-type Selected = Pick<Task, "id" | "statusId" | "priority">;
+type Selected = Pick<Task, "id" | "statusId" | "priority" | "dueDate">;
 
 /**
- * Status, priority and delete for several tasks at once (TEST-PLAN S56-02 to S56-04), built on the
+ * Status, priority, due date and delete for several tasks at once (TEST-PLAN S56-02 to S56-04,
+ * S57-01), built on the
  * single-task calls so both stores behave the same. Each notice offers Undo, which puts every task
  * back as it was; a notice says how many could not be saved.
  */
@@ -76,6 +77,15 @@ export function useBulkActions() {
         { priority },
         (count) => tp("bulk.prioritised", count, { priority: t(priorityName(priority)) }),
         (task) => ({ priority: task.priority as Priority }),
+      ),
+    /** A new due date, or none (S57-01); `name` says it in the notice ("Tomorrow"). */
+    setDueDate: (tasks: readonly Selected[], dueDate: string | null, name: string) =>
+      change(
+        tasks,
+        { dueDate },
+        (count) =>
+          dueDate === null ? tp("bulk.dueCleared", count) : tp("bulk.dueSet", count, { due: name }),
+        (task) => ({ dueDate: task.dueDate }),
       ),
     remove: async (tasks: readonly Selected[]) => {
       const result = await runEach(tasks, (task) => remove.mutateAsync(task.id));

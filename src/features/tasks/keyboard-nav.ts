@@ -59,12 +59,20 @@ function columnsIn(container: HTMLElement, layout: "list" | "board"): HTMLElemen
   return [...container.querySelectorAll<HTMLElement>(TASK_COLUMN)].map(visibleLinks);
 }
 
-/** The task whose link or row control has focus, if any. */
-function focusedTask(container: HTMLElement): HTMLElement | null {
+/** A task's row: the list's ARIA rows, or a table row or list item. */
+const TASK_ROW = '[role="row"], tr, li';
+
+/** The task whose link or row control has focus, if any (S57-03). */
+export function focusedTask(container: HTMLElement): HTMLElement | null {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement) || !container.contains(active)) return null;
   if (active.matches(TASK_LINK)) return active;
-  return active.closest("tr, li")?.querySelector<HTMLElement>(TASK_LINK) ?? null;
+  return active.closest(TASK_ROW)?.querySelector<HTMLElement>(TASK_LINK) ?? null;
+}
+
+/** The row around a task's link, for its other controls (the selection checkbox, S57-02). */
+export function taskRowOf(link: HTMLElement): HTMLElement | null {
+  return link.closest<HTMLElement>(TASK_ROW);
 }
 
 /**

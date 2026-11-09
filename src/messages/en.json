@@ -517,6 +517,7 @@
   "shortcuts.previousTask": "Previous task",
   "shortcuts.column": "Neighbouring column",
   "shortcuts.openTask": "Open the task",
+  "shortcuts.selectTask": "Select the task, for changing several at once (list)",
   "shortcuts.pickUp": "Pick up the card, then drop it",
   "shortcuts.moveCard": "Move the picked-up card",
   "shortcuts.cancelMove": "Put the card back",
@@ -609,5 +610,13 @@
   "bulk.undone.one": "{count} task put back.",
   "bulk.undone.other": "{count} tasks put back.",
   "bulk.failed.one": "{count} task could not be saved.",
-  "bulk.failed.other": "{count} tasks could not be saved."
+  "bulk.failed.other": "{count} tasks could not be saved.",
+  "bulk.dueToday": "Today",
+  "bulk.dueTomorrow": "Tomorrow",
+  "bulk.dueNextWeek": "In a week",
+  "bulk.dueNone": "No due date",
+  "bulk.dueSet.one": "{count} task now due {due}.",
+  "bulk.dueSet.other": "{count} tasks now due {due}.",
+  "bulk.dueCleared.one": "{count} task no longer has a due date.",
+  "bulk.dueCleared.other": "{count} tasks no longer have a due date."
 }

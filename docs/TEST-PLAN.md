@@ -850,6 +850,14 @@ The list's reserved selection column (LLD-frontend 4.3), for tidying many tasks 
 | S56-04 | Delete in the bar asks once ("Delete 3 tasks?"), deletes them all and offers Undo, which restores them; when some cannot be saved the notice says how many failed. | U, E | covered (`run-each.test.ts`, `bulk.spec.ts`) |
 | S56-05 | With a selection, the list has no WCAG 2.1 AA violations in either theme, and on a phone the bar sits above the add bar with no sideways scroll. | A, E | covered (`bulk.spec.ts`) |
 
+### Bulk actions, follow-up
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S57-01 | The bar's Due date sets Today, Tomorrow or In a week (from today) on every selected task, or clears it; the notice says how many changed and Undo puts each date back. | E | covered (`bulk.spec.ts`) |
+| S57-02 | `x` selects the list task that has focus (its link or a control in its row), or clears it when selected; it is listed under "In a list or on a board" and never acts while typing. | E | covered (`bulk.spec.ts`) |
+| S57-03 | In the list, `j` and `k` move from the row that holds focus when it is on one of the row's controls (its status or priority), not from the first task. | E | covered (`bulk.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

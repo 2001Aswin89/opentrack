@@ -39,7 +39,7 @@ import {
   type TaskSort,
 } from "@/shared/schemas/task";
 
-import { useTaskFocusKeys } from "../keyboard-nav";
+import { focusedTask, taskRowOf, useTaskFocusKeys } from "../keyboard-nav";
 import { PriorityIcon, priorityName } from "../priority";
 import { useBoard, useStatusTasks, useTaskCounts } from "../queries";
 import { StatusIcon } from "../status-icon";
@@ -170,6 +170,19 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
     [projectId],
   );
   const clearSelection = () => setPicked({ projectId, tasks: NO_SELECTION });
+  // x ticks or unticks the focused task's checkbox, as a click would (S57-02).
+  useCommand(
+    "select-task",
+    () => {
+      const root = listRef.current;
+      const link = root ? focusedTask(root) : null;
+      const box = link
+        ? taskRowOf(link)?.querySelector<HTMLInputElement>('input[type="checkbox"]')
+        : null;
+      box?.click();
+    },
+    !readOnly,
+  );
 
   if (board.isPending || (state.group === "priority" && byPriority.isPending)) {
     return (
