@@ -654,5 +654,20 @@
   "signIn.heading": "Sign in",
   "signIn.intro": "Sign in to your OpenTrack.",
   "signIn.missing": "Enter your email and password.",
-  "signIn.submit": "Sign in"
+  "signIn.submit": "Sign in",
+  "views.open": "Saved views",
+  "views.current": "View: {name}",
+  "views.label": "Saved views",
+  "views.empty": "No saved views yet. Filter, sort or group the tasks, then save them as a view.",
+  "views.save": "Save view…",
+  "views.saveHint": "Filter, sort or group the tasks first.",
+  "views.full": "A project keeps up to {max} views. Delete one to save another.",
+  "views.delete": "Delete “{name}”",
+  "views.deleted": "View “{name}” deleted.",
+  "views.saveTitle": "Save view",
+  "views.name": "Name",
+  "views.nameHelp": "Such as Urgent this week. Kept in this browser, for this project.",
+  "views.nameRequired": "Give the view a name.",
+  "views.saveSubmit": "Save view",
+  "views.saved": "View “{name}” saved."
 }

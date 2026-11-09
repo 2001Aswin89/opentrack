@@ -876,6 +876,18 @@ The list's reserved selection column (LLD-frontend 4.3), for tidying many tasks 
 | S57-02 | `x` selects the list task that has focus (its link or a control in its row), or clears it when selected; it is listed under "In a list or on a board" and never acts while typing. | E | covered (`bulk.spec.ts`) |
 | S57-03 | In the list, `j` and `k` move from the row that holds focus when it is on one of the row's controls (its status or priority), not from the first task. | E | covered (`bulk.spec.ts`) |
 
+### Saved views
+
+From the post-MVP backlog (PLAN 6, "saved filters"). A project's filters, sort and grouping saved under a name, in this browser, for the lists people open every day ("Urgent this week", "Waiting on client"). The address already holds that state, so a view is that address with a name.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S59-01 | A view keeps the filters, search, sort and grouping but not the open task or collapsed groups; stored views that are unreadable are ignored, at most 20 are kept, and saving under a name already used (in any case) replaces that view. | U | covered (`saved-views.test.ts`) |
+| S59-02 | After filtering, Saved views offers Save view; the named view is listed there, choosing it after clearing the filters brings them back (and the address with them), the button then names the view, and views survive a reload. | E | covered (`saved-views.spec.ts`) |
+| S59-03 | Views belong to their project, and one saved in the list applies on the board too. | E | covered (`saved-views.spec.ts`) |
+| S59-04 | The view in use can be deleted from Saved views; with nothing filtered, sorted or grouped there is nothing to save, and Saved views says how views are made. | E | covered (`saved-views.spec.ts`) |
+| S59-05 | Saved views and the save dialog have no WCAG 2.1 AA violations in either theme, and Saved views fits a 320 px phone. | A, E | covered (`saved-views.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

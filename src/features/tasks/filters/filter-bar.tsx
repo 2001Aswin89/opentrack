@@ -25,6 +25,7 @@ import { useLabels } from "../queries";
 import { StatusIcon } from "../status-icon";
 
 import { SearchField } from "./search-field";
+import { ViewsMenu } from "./views-menu";
 
 const DUE_NAMES: Record<DueFilter, MessageKey> = {
   overdue: "filters.dueOverdue",
@@ -136,6 +137,7 @@ export function FilterBar({ project, state, onStateChange, viewOptions }: Filter
       className="flex flex-wrap items-center gap-2"
     >
       <SearchField value={state.q} onChange={(q) => set({ q })} />
+      <ViewsMenu projectId={project.id} state={state} onStateChange={onStateChange} />
       <div className="contents max-md:hidden">
         {menus}
         {clear}
