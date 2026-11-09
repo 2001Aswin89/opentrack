@@ -199,8 +199,18 @@ export function buildOpenApi(input: OpenApiInput): Json {
   return {
     openapi: "3.1.0",
     info: { title: input.title, version: input.version },
+    // Every route needs the session cookie that signing in sets, unless it says otherwise.
+    security: [{ session: [] }],
     paths,
     components: {
+      securitySchemes: {
+        session: {
+          type: "apiKey",
+          in: "cookie",
+          name: "opentrack_session",
+          description: "Set by POST /auth/sign-in or POST /setup; HttpOnly, 30 days from last use.",
+        },
+      },
       schemas: {
         Problem: PROBLEM_SCHEMA,
         ...Object.fromEntries(

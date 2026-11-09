@@ -38,7 +38,7 @@ jobs:
   integration:
     name: Integration tests (Postgres)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:17-alpine
@@ -66,6 +66,11 @@ jobs:
 
       - run: npm ci
       - run: npm run test:int
+
+      # The app on the server in a browser, with sign-in (TEST-PLAN S25, S58-09, S58-10): builds
+      # the app and starts it on a fresh database in this job's Postgres.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:server
 
   e2e:
     name: End-to-end tests (static demo)

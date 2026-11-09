@@ -1,22 +1,123 @@
-import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
 
 /**
- * The app on the server (docs/TEST-PLAN.md S25-01 to S25-03): the same screens as the demo, with
- * the data in Postgres. Runs only with `npm run test:server`, which starts the built server on a
- * fresh database. Not part of `npx playwright test`.
+ * The app on the server (docs/TEST-PLAN.md S25-01 to S25-03, S58-09, S58-10): the same screens as
+ * the demo, with the data in Postgres and a signed-in owner. Runs only with `npm run test:server`,
+ * which starts the built server on a fresh database. Not part of `npx playwright test`.
+ *
+ * The first test sets the new instance up through its screen; the rest sign in first. They run in
+ * order, because setup happens once per instance.
  */
 
 test.skip(
   ({ baseURL }) => !baseURL?.includes(":3400"),
   "Run with npm run test:server (it starts the server on a fresh database).",
 );
+test.describe.configure({ mode: "serial" });
+
+/** The test token scripts/serve-e2e-server.mts gives the server. */
+const SETUP_TOKEN = "e2e-setup-token-0001";
+const OWNER = {
+  name: "Asha Menon",
+  email: "owner@example.com",
+  password: "a long e2e passphrase",
+  workspace: "Malabar Bakes",
+};
+
+const audit = async (page: Page) =>
+  (
+    await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()
+  ).violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`);
+
+/** Audits the page in both themes. */
+async function auditBothThemes(page: Page) {
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((value) => localStorage.setItem("opentrack.theme", value), theme);
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect([theme, await audit(page)]).toEqual([theme, []]);
+  }
+}
+
+/** Signs the page's browser in, as the owner set up by the first test. */
+async function signIn(page: Page) {
+  const response = await page.request.post("/api/v1/auth/sign-in", {
+    data: { email: OWNER.email, password: OWNER.password },
+  });
+  expect(response.status()).toBe(204);
+}
+
+test("S58-09 a new instance is set up on its screen, and the owner signs out and in", async ({
+  page,
+}) => {
+  await page.goto("/app");
+  await expect(page.getByRole("heading", { level: 1, name: "Set up OpenTrack" })).toBeVisible();
+  await expect(page).toHaveTitle(/^Set up/);
+  await auditBothThemes(page);
+
+  await page.getByLabel("Setup token").fill("not-the-token");
+  await page.getByLabel("Your name").fill(OWNER.name);
+  await page.getByLabel("Email").fill(OWNER.email);
+  await page.getByLabel("Password").fill(OWNER.password);
+  await page.getByLabel("Workspace name").fill(OWNER.workspace);
+  await page.getByRole("button", { name: "Set up and sign in" }).click();
+  await expect(page.getByText("That isn't the setup token.", { exact: false })).toBeVisible();
+
+  await page.getByLabel("Setup token").fill(SETUP_TOKEN);
+  await page.getByRole("button", { name: "Set up and sign in" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+  await expect(page.getByText(OWNER.workspace).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Account and theme" }).click();
+  await expect(page.getByText(OWNER.name, { exact: true })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  await auditBothThemes(page);
+
+  await page.getByLabel("Email").fill(OWNER.email);
+  await page.getByLabel("Password").fill("not the password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("alert")).toHaveText(/That email and password don't match/);
+
+  await page.getByLabel("Password").fill(OWNER.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+});
+
+test("S58-10 settings change the password, checking the current one", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/app/settings");
+  const account = page.getByRole("region", { name: "Your account" });
+  await expect(account.getByText(`Signed in as ${OWNER.email}.`)).toBeVisible();
+
+  const change = async (current: string, next: string, again = next) => {
+    await account.getByLabel("Current password").fill(current);
+    await account.getByLabel("New password", { exact: true }).fill(next);
+    await account.getByLabel("New password again").fill(again);
+    await account.getByRole("button", { name: "Change password" }).click();
+  };
+  await change(OWNER.password, "a newer passphrase", "a different one");
+  await expect(account.getByText("The two new passwords are different.")).toBeVisible();
+  await change("not it", "a newer passphrase");
+  await expect(account.getByText("That isn't your current password.")).toBeVisible();
+  await change(OWNER.password, "a newer passphrase");
+  await expect(page.getByText("Password changed.").first()).toBeVisible();
+
+  // Back again, for the tests that follow.
+  await change("a newer passphrase", OWNER.password);
+  await expect(page.getByText("Password changed.").first()).toBeVisible();
+});
 
 test("S25-01 the app opens on the server, knows the workspace and the person", async ({ page }) => {
+  await signIn(page);
   await page.goto("/app");
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
-  await expect(page.getByText("OpenTrack", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(OWNER.workspace, { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Account and theme" }).click();
-  await expect(page.getByText("You", { exact: true })).toBeVisible();
+  await expect(page.getByText(OWNER.name, { exact: true })).toBeVisible();
   // The demo's own notes and controls are not here.
   await page.keyboard.press("Escape");
   await expect(page.getByText("Demo: everything you create stays in this browser.")).toHaveCount(0);
@@ -27,8 +128,8 @@ test("S25-01 the app opens on the server, knows the workspace and the person", a
 test("S25-02 what is created is kept on the server, across a reload and for another browser", async ({
   page,
   browser,
-  request,
 }) => {
+  await signIn(page);
   await page.goto("/app");
   await page.getByRole("main").getByRole("button", { name: "New project" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New project" });
@@ -48,23 +149,27 @@ test("S25-02 what is created is kept on the server, across a reload and for anot
   await page.reload();
   await expect(page.getByRole("link", { name: "Written to Postgres" })).toBeVisible();
 
-  const projects = (await (await request.get("/api/v1/projects")).json()) as {
+  const projects = (await (await page.request.get("/api/v1/projects")).json()) as {
     data: { id: string; name: string }[];
   };
   const project = projects.data.find((p) => p.name === "Server check");
   expect(project).toBeDefined();
-  const tasks = (await (await request.get(`/api/v1/tasks?projectId=${project?.id}`)).json()) as {
+  const tasks = (await (
+    await page.request.get(`/api/v1/tasks?projectId=${project?.id}`)
+  ).json()) as {
     data: { title: string; priority: number }[];
   };
   expect(tasks.data).toMatchObject([{ title: "Written to Postgres", priority: 3 }]);
 
-  // Another browser, with nothing stored, sees the same work.
+  // Another browser, once signed in, sees the same work.
   const other = await (await browser.newContext()).newPage();
+  await signIn(other);
   await other.goto("/app");
   await expect(other.getByRole("link", { name: /Server check/ }).first()).toBeVisible();
 });
 
 test("S25-03 editing, moving and deleting work on the server, with Undo", async ({ page }) => {
+  await signIn(page);
   await page.goto("/app");
   await page.getByRole("main").getByRole("button", { name: "New project" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New project" });
@@ -99,6 +204,7 @@ test("S25-03 editing, moving and deleting work on the server, with Undo", async 
 test("S50-06 Upcoming lists what is due from Postgres, and a task can be ticked done", async ({
   page,
 }) => {
+  await signIn(page);
   await page.goto("/app");
   await page.getByRole("main").getByRole("button", { name: "New project" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New project" });
@@ -123,6 +229,7 @@ test("S50-06 Upcoming lists what is due from Postgres, and a task can be ticked 
 });
 
 test("S29-10 settings download the workspace as an export file", async ({ page }) => {
+  await signIn(page);
   await page.goto("/app/settings");
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download export" }).click();
@@ -141,6 +248,7 @@ test("S29-10 settings download the workspace as an export file", async ({ page }
 test("S31-03 screens have addresses without #, and old # links still land on them", async ({
   page,
 }) => {
+  await signIn(page);
   await page.goto("/");
   await expect(page).toHaveURL(/\/app$/);
   await page.getByRole("main").getByRole("button", { name: "New project" }).first().click();
@@ -167,19 +275,12 @@ test("S31-03 screens have addresses without #, and old # links still land on the
 });
 
 test("S36-02 the app on the server has no WCAG 2.1 AA violations", async ({ page }) => {
-  const AxeBuilder = (await import("@axe-core/playwright")).default;
-  const audit = async () =>
-    (
-      await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-        .analyze()
-    ).violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`);
-
+  await signIn(page);
   await page.goto("/app");
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
-  expect(await audit()).toEqual([]);
+  expect(await audit(page)).toEqual([]);
 
   await page.goto("/app/settings");
   await expect(page.getByRole("link", { name: "Download export" })).toBeVisible();
-  expect(await audit()).toEqual([]);
+  expect(await audit(page)).toEqual([]);
 });

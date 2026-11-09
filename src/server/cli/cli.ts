@@ -24,6 +24,8 @@ export type CliDeps = {
   importWorkspace: (options: ImportOptions) => Promise<ExportCounts>;
   /** The workspace an import goes into when none is named: the app's one workspace. */
   defaultWorkspace: (pool: Pool) => Promise<string>;
+  /** A new first-run setup token, or null once set up (src/server/auth/setup-token.ts). */
+  rotateSetupToken: (pool: Pool) => Promise<string | null>;
   readFile: (path: string) => Promise<string>;
   writeFile: (path: string, chunks: AsyncIterable<string>) => Promise<void>;
   appVersion: string;
@@ -172,10 +174,37 @@ const workspaceImport: Command = {
   },
 };
 
+const setupToken: Command = {
+  usage: "setup:token --rotate",
+  summary:
+    "Prints a new first-run setup token (the old one stops working), if the one printed at start was lost.",
+  async run(args, deps) {
+    if (args.length !== 1 || args[0] !== "--rotate") {
+      throw new UsageError("Say setup:token --rotate to replace the setup token.");
+    }
+    const pool = connect(deps);
+    try {
+      const token = await deps.rotateSetupToken(pool);
+      if (token === null) {
+        deps.log("This instance is already set up; there is no setup token. Sign in instead.");
+        return 0;
+      }
+      if (deps.env.SETUP_TOKEN) {
+        deps.log("SETUP_TOKEN is set, so setup asks for that one; this new token is not used.");
+      }
+      deps.log(`New setup token (shown only now): ${token}`);
+    } finally {
+      await pool.end();
+    }
+    return 0;
+  },
+};
+
 const COMMANDS: Record<string, Command> = {
   "maintenance:run": maintenanceRun,
   "workspace:export": workspaceExport,
   "workspace:import": workspaceImport,
+  "setup:token": setupToken,
 };
 
 function usage(): string[] {

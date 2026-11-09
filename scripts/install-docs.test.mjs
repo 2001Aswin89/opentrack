@@ -99,15 +99,31 @@ describe("S39-02 what the guides mention exists", () => {
   }
 });
 
-describe("S39-03 each guide warns that there is no sign-in yet", () => {
+describe("S39-03 each guide explains the first sign-in before its first command", () => {
   for (const guide of guides) {
-    it(`${guide}: before the first command`, () => {
+    it(`${guide}: the setup token, and that APP_BIND keeps it private`, () => {
       const text = read(guide);
-      const warning = text.indexOf("There is no sign-in yet.");
+      const note = text.indexOf("Your first sign-in.");
       const firstCommand = text.indexOf("```bash");
-      expect(warning).toBeGreaterThan(-1);
-      expect(warning).toBeLessThan(firstCommand);
-      expect(text.slice(warning, firstCommand)).toMatch(/APP_BIND/);
+      expect(note).toBeGreaterThan(-1);
+      expect(note).toBeLessThan(firstCommand);
+      expect(text.slice(note, firstCommand)).toMatch(/setup token/);
+      expect(text.slice(note, firstCommand)).toMatch(/APP_BIND/);
     });
   }
+});
+
+describe("S58-11 the documentation describes sign-in", () => {
+  const docs = ["README.md", "docker/README.md", ...guides];
+  for (const doc of docs) {
+    it(`${doc}: no warning that sign-in is missing, and the setup token is explained`, () => {
+      const text = read(doc);
+      expect(text).not.toMatch(/no sign-in yet|until sign-in|without sign-in/i);
+      expect(text).toMatch(/setup token/);
+    });
+  }
+
+  it("says how to make a new setup token", () => {
+    expect(read("docker/README.md")).toMatch(/setup:token --rotate/);
+  });
 });

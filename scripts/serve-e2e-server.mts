@@ -37,7 +37,14 @@ await database.end();
 const server = spawn(`npx next start --port ${port}`, {
   shell: true,
   stdio: "inherit",
-  env: { ...process.env, DATABASE_URL: url.href },
+  env: {
+    ...process.env,
+    DATABASE_URL: url.href,
+    // The tests set the instance up with this test token (e2e/server-app.spec.ts), and every test
+    // signs in from the same address, so the sign-in limit is off.
+    SETUP_TOKEN: process.env.SETUP_TOKEN ?? "e2e-setup-token-0001",
+    RATE_LIMIT_SIGN_IN_PER_10MIN: "0",
+  },
 });
 
 let stopping = false;

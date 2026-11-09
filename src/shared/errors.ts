@@ -18,6 +18,9 @@ export const ERROR_CODES = [
   "version_conflict",
   "forbidden",
   "unauthenticated",
+  "invalid_credentials",
+  "invalid_setup_token",
+  "setup_completed",
   "rate_limited",
   "internal_error",
 ] as const;

@@ -54,7 +54,7 @@ test("S43-02 the three steps show the commands and lead to the install page", as
   await expect(page).toHaveURL(/\/opentrack\/install\/$/);
 });
 
-test("S43-03 the install page shows both guides, warning first, with links to GitHub", async ({
+test("S43-03 the install page shows both guides, sign-in note first, with links to GitHub", async ({
   page,
 }) => {
   await page.goto(INSTALL);
@@ -64,10 +64,10 @@ test("S43-03 the install page shows both guides, warning first, with links to Gi
   ] as const) {
     const guide = page.getByRole("region", { name: jump });
     await expect(guide.getByRole("heading", { level: 2, name: heading })).toBeVisible();
-    // The warning comes before the guide's first command.
+    // The note on the first sign-in comes before the guide's first command.
     const order = await guide.evaluate((el) => {
       const warning = [...el.querySelectorAll("aside")].findIndex((a) =>
-        a.textContent?.includes("There is no sign-in yet."),
+        a.textContent?.includes("Your first sign-in."),
       );
       const aside = el.querySelectorAll("aside")[warning];
       const firstCode = el.querySelector("pre");
@@ -110,7 +110,7 @@ test.describe("without JavaScript", () => {
     for (const [question, answer] of [
       ["What does it cost?", /^Nothing\./],
       ["Where is my data?", /^In the demo, only in your browser/],
-      ["Can I host it today?", /There is no sign-in yet/],
+      ["Can I host it today?", /asks for a setup token/],
       ["Can my team use it together?", /^Not yet\./],
       ["How do I back up or move my data?", /^Download an export in Settings/],
       ["Do you track visitors?", /^No\./],

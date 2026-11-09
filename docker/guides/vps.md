@@ -4,10 +4,11 @@ About 20 minutes, no earlier experience with servers needed. Any host's smallest
 works (1 vCPU, 1 GB of memory, 25 GB of disk); OpenTrack and its database use about 110 MB when
 idle and under 200 MB when busy. These steps use Ubuntu 24.04.
 
-> **There is no sign-in yet.** Anyone who can open OpenTrack can read and change everything in
-> it. These steps keep it closed to the internet: the app is open only on the server itself, and
-> you reach it from your computer through an SSH tunnel. Do not open its port to the internet, set
-> `APP_BIND=0.0.0.0` or start the `https` profile until a release with sign-in is out.
+> **Your first sign-in.** The first time you open OpenTrack it asks for a setup token, which it
+> prints in its log when it first starts; step 4 shows where. These steps keep the app open only on
+> the server itself (`APP_BIND`), reached from your computer through an SSH tunnel. To reach it
+> from anywhere instead, give it a domain with HTTPS ([the main guide](../README.md), section 2)
+> rather than opening its port as it is.
 
 ## 1. Create the server
 
@@ -58,8 +59,15 @@ In a new terminal on your computer, open a tunnel and leave it running:
 ssh -N -L 3000:localhost:3000 root@203.0.113.10
 ```
 
-Then open <http://localhost:3000/app> in your browser. Close the tunnel with Ctrl+C when you are
-done; OpenTrack keeps running on the server.
+Then open <http://localhost:3000/app> in your browser. It asks for the setup token; on the
+server, this shows it:
+
+```bash
+cd /root/opentrack/docker && docker compose logs app | grep -A 2 "setup token"
+```
+
+Enter it with your name, email, a password and your workspace's name; that makes your account and
+signs you in. Close the tunnel with Ctrl+C when you are done; OpenTrack keeps running on the server.
 
 ## 5. Keep it safe
 

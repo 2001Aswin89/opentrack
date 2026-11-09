@@ -54,7 +54,7 @@ src/server/
 │   ├── context.ts        WorkspaceContext type, buildContext(req)
 │   └── modes.ts          single/multi behaviours
 ├── auth/
-│   ├── auth.ts           Better Auth instance (single place the library is imported)
+│   ├── auth/             sign-in, in-house (ADR 0009): password, tokens, cookies, setup token, accounts
 │   ├── session.ts        getSession(req) -> Principal | null
 │   ├── permissions.ts    can(ctx, action, resource?)
 │   └── csrf.ts           assertSameOrigin(req)
@@ -278,8 +278,9 @@ create table workspace_domain (
 );
 create index on workspace_domain (workspace_id);
 
--- "user" is created by the auth library (Better Auth): id, email, name, image, emailVerified, createdAt, updatedAt.
--- Plus: session, account, verification tables from the library. Not shown.
+-- Built in migration 0006 (in-house sign-in, ADR 0009): app_user (id uuid, email citext unique, name,
+-- password_hash), session (token_hash, user_id, last_used_at, expires_at) and instance_setting.
+-- "user" is a reserved word in Postgres, hence app_user.
 
 create table membership (
   workspace_id uuid not null references workspace(id) on delete cascade,
@@ -700,6 +701,9 @@ Runs in a read-only `REPEATABLE READ` transaction to get a consistent snapshot. 
 ## 5. Authentication and tenancy
 
 ### 5.1 Auth integration
+
+**Built in M2 step 3 (2026-11-10), in-house (ADR 0009 amended):** `src/server/auth/` holds the password hashing (scrypt, N=2^15 r=8 p=3, cost stored in the hash; a decoy hash for unknown emails), tokens (32 random bytes; SHA-256 at rest), the cookie (`opentrack_session`, HttpOnly, SameSite=Lax, host-only, Secure on HTTPS or behind a trusted proxy that says so, 30 days), the setup token (section 4.2; printed by `scripts/start.mts` and on the first request), `accounts.ts` (setup, sign-in, the session lookup with its once-a-day sliding expiry, sign-out, password change ending other sessions) and `sessionAuthenticator`. Routes: `GET /setup/status`, `POST /setup`, `POST /auth/sign-in`, `POST /auth/sign-out`, `PUT /me/password`. `AUTH_SECRET` is not needed: nothing is signed. Sign-in limits (5.4) count tries per email, plus per address only behind a trusted proxy, because without one the address in `X-Forwarded-For` is whatever the client sent. The first owner takes the single-user stand-in's id, so an instance used before sign-in keeps its assignments and history. The text below is the original plan for Better Auth.
+
 
 - `server/auth/auth.ts` configures Better Auth with the Drizzle adapter, email+password enabled, `emailVerification` disabled, `signUp` disabled by default (setup flow and admin invites create users), session expiry 30 days sliding with 1-day update age, cookie `HttpOnly; SameSite=Lax; Secure (if https)`, secret from `AUTH_SECRET`, trusted origins from config.
 - **M2 spike (must complete before schema freeze)**: (a) confirm the library's current API/schema generation; (b) configure UUID user ids if supported, else use `text` ids and type FK columns as `text`; (c) confirm password hashing algorithm and cost; (d) confirm session cookie behaviour behind proxies; (e) confirm emails are stored and compared lower-cased (normalise in our wrapper if the library doesn't), because `user.email` is the library's plain text column, not `citext`; (f) decide the session lookup (R28): the default is the library's `getSession` followed by one membership query. Exit criterion: an ADR with the chosen configuration. If the library is unsuitable, the fallback is a ~300-line in-house implementation (Argon2id via `@node-rs/argon2`, opaque random session tokens hashed at rest in a `session` table) behind the same `getSession`/`signIn`/`signOut` interface.

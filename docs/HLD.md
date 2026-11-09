@@ -209,7 +209,7 @@ SOLID is a review criterion for every change, applied through concrete structure
 | Database | PostgreSQL 15+ | The only required service. SQLite rejected: weak concurrency for SaaS operators, no RLS. |
 | Data access / migrations | `pg` with parameterised, hand-written SQL; SQL migrations in the repo | SQL is the source of truth. Drizzle was planned and not adopted in M2 (ADR 0008); Prisma rejected (engine binaries complicate the image). |
 | Contract | zod, with OpenAPI generated from the same schemas | One source for forms, API validation and docs. |
-| Auth | Better Auth, isolated behind `server/auth` | Self-hosted library storing in our Postgres; an M2 spike confirms the configuration; an in-house fallback is specified. |
+| Auth | In-house, behind `server/auth` (ADR 0009 amended) | The M2 spike chose the specified in-house design over Better Auth: Node's scrypt, hashed session tokens in Postgres, no new dependency. |
 | UI | React, Tailwind CSS v4, our own shadcn-style components on Radix primitives (`radix-ui`), Phosphor icons, Geist fonts (self-hosted) | Owned component code; no runtime UI-kit lock-in. The shadcn CLI rejected (its `init` rewrites the theme source); Lucide rejected as the stock look; hosted fonts rejected (no outside requests). |
 | Client data | TanStack Query | Caching, optimistic updates, retries. |
 | Forms | react-hook-form + zod | Same schemas as the API. |
@@ -304,7 +304,7 @@ Endpoints, schemas and error codes: LLD-backend section 6.
 
 ## 9. Authentication and authorization
 
-- **Authentication** uses Better Auth behind `server/auth`. An M2 spike settles user-id type, password hashing, email normalisation and the session lookup (default: the library's own `getSession`, then one membership query). If the library is unsuitable, an in-house fallback (Argon2id, hashed opaque session tokens) is specified behind the same interface.
+- **Authentication** is in-house behind `server/auth` (decided at the M2 spike, ADR 0009 amended): scrypt password hashes that carry their own cost, opaque random session tokens stored as SHA-256 hashes, `uuid` user ids, lower-cased `citext` emails, and one query from session to membership (ADR 0021 amended). A library (for OIDC or SAML later) can come in behind the same interface.
 - **Sessions** are server-side, in HttpOnly, `SameSite=Lax`, host-only cookies.
 - **First-run setup** always requires a setup token (configured, or generated and printed once in the logs) and is serialised by an advisory lock.
 - **Joining a workspace** (M2.5) uses single-use, expiring invite links whose tokens are stored hashed; no email is needed.

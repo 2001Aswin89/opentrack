@@ -49,6 +49,20 @@ export async function pruneActivity(db: Db, before: Date, limit: number): Promis
   return rowCount ?? 0;
 }
 
+/** Removes sessions that ended before `now` (TEST-PLAN S58-06), through `session_expires_idx`. */
+export async function purgeEndedSessions(db: Db, now: Date, limit: number): Promise<number> {
+  const { rowCount } = await db.query(
+    `delete from session where token_hash in (
+       select token_hash from session
+        where expires_at <= $1
+        order by expires_at
+        limit $2
+        for update skip locked)`,
+    [now.toISOString(), limit],
+  );
+  return rowCount ?? 0;
+}
+
 export type ColumnRef = { workspaceId: string; statusId: string };
 
 /** Columns where a live task has a position key longer than `length`. */

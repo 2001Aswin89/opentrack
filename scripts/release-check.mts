@@ -2,7 +2,9 @@
  * The release check (docs/TEST-PLAN.md S37-01 to S37-05): runs the shipped
  * `docker/docker-compose.yml` as a stranger would, in throwaway Compose projects, and checks the
  * start, the settings, restarts and upgrades, a backup restored elsewhere and an export imported
- * elsewhere. Needs Docker with Compose; CI runs it on every pull request (job `release-check`).
+ * elsewhere. Each installation is set up with the setup token from its own log and then signed
+ * in to (S58-04), as a stranger would. Needs Docker with Compose; CI runs it on every pull request
+ * (job `release-check`).
  *
  *   node --experimental-strip-types scripts/release-check.mts
  *
@@ -25,7 +27,22 @@ const keep = process.env.RELEASE_CHECK_KEEP === "true";
 const run = randomBytes(3).toString("hex");
 
 /** One installation: a folder holding the shipped compose file and its own `.env`. */
-type Install = { name: string; dir: string; port: number; env: Record<string, string> };
+type Install = {
+  name: string;
+  dir: string;
+  port: number;
+  env: Record<string, string>;
+  /** The owner's session cookie, once signed in. */
+  cookie?: string;
+};
+
+/** The owner every installation is set up with (TEST-PLAN S58-04). */
+const OWNER = {
+  name: "Release Check",
+  email: "release-check@example.com",
+  password: randomBytes(12).toString("hex"),
+  workspaceName: "Release check",
+};
 const installs: Install[] = [];
 
 function sh(cmd: string, args: string[], options: { cwd?: string; input?: string | Buffer } = {}) {
@@ -95,14 +112,44 @@ async function up(install: Install, services: string[] = []) {
   if (services.length === 0 || services.includes("app")) await waitReady(install);
 }
 
-async function api<T>(install: Install, path: string, body?: unknown): Promise<T> {
+async function send(install: Install, path: string, body?: unknown): Promise<Response> {
   const res = await fetch(`http://127.0.0.1:${install.port}/api/v1${path}`, {
     method: body === undefined ? "GET" : "POST",
-    headers: body === undefined ? {} : { "content-type": "application/json" },
+    headers: {
+      ...(body === undefined ? {} : { "content-type": "application/json" }),
+      ...(install.cookie ? { cookie: install.cookie } : {}),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`${path} answered ${res.status}: ${await res.text()}`);
-  return (await res.json()) as T;
+  return res;
+}
+
+async function api<T>(install: Install, path: string, body?: unknown): Promise<T> {
+  return (await (await send(install, path, body)).json()) as T;
+}
+
+/** The setup token a new installation printed in its log, as a stranger would find it. */
+function setupTokenFromLogs(install: Install): string {
+  const logs = compose(install, ["logs", "--no-log-prefix", "app"]).toString();
+  const after = logs.slice(logs.indexOf("enter this setup token:"));
+  const token = after
+    .split("\n")
+    .map((line) => line.trim())
+    .find((line) => /^[\w-]{43}$/.test(line));
+  if (!token) throw new Error(`${install.name} printed no setup token in its log.`);
+  return token;
+}
+
+/** Sets a new installation up with the token from its log, or signs in to one already set up. */
+async function signIn(install: Install) {
+  const status = await api<{ needsSetup: boolean }>(install, "/setup/status");
+  const res = status.needsSetup
+    ? await send(install, "/setup", { ...OWNER, setupToken: setupTokenFromLogs(install) })
+    : await send(install, "/auth/sign-in", { email: OWNER.email, password: OWNER.password });
+  const cookie = res.headers.get("set-cookie")?.split(";")[0];
+  if (!cookie) throw new Error(`${install.name} set no session cookie.`);
+  install.cookie = cookie;
 }
 
 type Project = { id: string; key: string; name: string };
@@ -110,6 +157,7 @@ type Task = { number: number; title: string; priority: number };
 
 /** What must survive: every project with its tasks, in a stable order. */
 async function snapshot(install: Install) {
+  await signIn(install);
   const { data: projects } = await api<{ data: Project[] }>(install, "/projects");
   const result = [];
   for (const project of [...projects].sort((a, b) => a.key.localeCompare(b.key))) {
@@ -169,6 +217,7 @@ async function main() {
   });
 
   await scenario("S37-03", "data survives a restart and an upgrade", async () => {
+    await signIn(first);
     for (const name of ["Release check", "Second project"]) {
       const project = await api<Project>(first, "/projects", { name });
       for (const title of ["First task", "Second task"]) {

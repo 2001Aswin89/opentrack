@@ -48,10 +48,14 @@ import {
 import type { ServiceContext } from "../services/context";
 import { exportWorkspace } from "../export/export";
 
+import type { Role } from "../auth/accounts";
+
 import { API_DOCS, API_SCHEMAS } from "./api-docs";
+import { authRoutes } from "./auth-routes";
 import { buildOpenApi } from "./openapi";
 import { problemResponse } from "./problem";
 import type { RateLimiter } from "./rate-limit";
+import { noContent, object, ok, page, type Result } from "./result";
 import { findRoute, type Route } from "./router";
 
 /**
@@ -59,24 +63,27 @@ import { findRoute, type Route } from "./router";
  * runs inside Next.js route handlers and, in tests, directly against Postgres.
  *
  * Every request gets an id, is origin-checked when it changes something, has its body read within
- * a size cap, is resolved to a workspace and a person, runs one service call (one transaction),
- * and leaves as JSON or `application/problem+json`.
- *
- * Not built yet, and noted where they belong: rate limits and the sign-in step that decides who
- * is calling (`authenticate`).
+ * a size cap, is resolved to a workspace and a person (`authenticate`: the session, from sign-in),
+ * is rate limited, runs one service call (one transaction), and leaves as JSON or
+ * `application/problem+json`.
  */
 
-/** Who is calling and for which workspace; sign-in replaces the single-user stand-in. */
+/** Who is calling and for which workspace (LLD-backend 5.2). */
 export type Caller = {
   workspaceId: string;
   actorId: string | null;
-  /** What to call the person; the single-user stand-in says "You". */
+  /** What to call the person; the single-user stand-in of the tests says "You". */
   name?: string;
+  email?: string;
+  role?: Role;
 };
 
 export type ApiDeps = {
   pool: Pool;
+  /** Who is calling; throws `unauthenticated` without a session (src/server/auth). */
   authenticate: (request: Request) => Promise<Caller>;
+  /** `SETUP_TOKEN` when the operator set one (TEST-PLAN S58-03). */
+  setupToken?: string;
   now: () => Date;
   newId: () => string;
   translate: (key: MessageKey) => string;
@@ -85,34 +92,31 @@ export type ApiDeps = {
   version: string;
   /** Without one, requests are not limited. */
   rateLimiter?: RateLimiter;
-  /** Per person per minute; 0 turns a limit off. */
-  rateLimits?: { readPerMinute: number; writePerMinute: number; exportPerMinute?: number };
+  /** Per person per minute (sign-in: per 10 minutes); 0 turns a limit off. */
+  rateLimits?: {
+    readPerMinute: number;
+    writePerMinute: number;
+    exportPerMinute?: number;
+    signInPerTenMinutes?: number;
+  };
   /** Called for requests that failed unexpectedly, so the host can log them. */
   onError?: (error: unknown, requestId: string) => void;
 };
 
-type Input = {
+export type Input = {
+  request: Request;
   caller: Caller;
   ctx: ServiceContext;
   params: Record<string, string>;
   query: URLSearchParams;
   body: unknown;
 };
-/** A JSON body, or a file the browser saves, written as it is read. */
-type Result = {
-  status?: number;
-  body?: unknown;
-  download?: { filename: string; chunks: AsyncGenerator<string> };
-};
-type Handler = (input: Input, deps: ApiDeps) => Promise<Result | undefined>;
+export type Handler = (input: Input, deps: ApiDeps) => Promise<Result | undefined>;
 
 const MAX_BODY_BYTES = 1_000_000;
 const API_PREFIX = "/api/v1";
 const REQUEST_ID = /^[A-Za-z0-9._-]{8,64}$/;
 
-const ok = (body: unknown, status = 200): Result => ({ status, body });
-const page = <T>(data: T[]) => ok({ data, nextCursor: null });
-const noContent: Result = { status: 204 };
 const bool = (query: URLSearchParams, name: string) => query.get(name) === "true";
 
 /** The filter and paging in a query string, or `bad_request` for a number that is not one. */
@@ -132,14 +136,6 @@ function countGroup(query: URLSearchParams): TaskCountGroup {
   if (!group) throw new AppError("bad_request", "by must be status or priority");
   return group;
 }
-
-/**
- * The JSON body as an object, or an empty one when there is none (or it is not an object). It is
- * typed as the input the service expects, but not trusted: every service checks its input with
- * its schema and answers `validation_failed` for anything wrong, missing fields included.
- */
-const object = <T>(body: unknown): T =>
-  (body !== null && typeof body === "object" && !Array.isArray(body) ? body : {}) as T;
 
 export const API_TITLE = "OpenTrack API";
 
@@ -178,6 +174,9 @@ const routes: Route<Handler>[] = [
       ),
   },
 
+  // ----- signing in, setup and the account (src/server/http/auth-routes.ts)
+  ...authRoutes,
+
   // ----- who is calling
   {
     method: "GET",
@@ -187,10 +186,10 @@ const routes: Route<Handler>[] = [
         ctx.workspaceId,
       ]);
       return ok({
-        user: { id: ctx.actorId, name: caller.name ?? "" },
+        user: { id: ctx.actorId, name: caller.name ?? "", email: caller.email ?? null },
         workspace: { id: String(rows[0]?.id), name: String(rows[0]?.name) },
-        // Roles arrive with members (M2.5); until then the one person owns the workspace.
-        role: "owner",
+        // One owner per instance until members exist (M2.5).
+        role: caller.role ?? "owner",
       });
     },
   },
@@ -560,7 +559,7 @@ export function createApi(deps: ApiDeps): (request: Request) => Promise<Response
         translate: deps.translate,
       };
       const result = await match.route.handler(
-        { caller, ctx, params: match.params, query: url.searchParams, body },
+        { request, caller, ctx, params: match.params, query: url.searchParams, body },
         deps,
       );
 
@@ -569,6 +568,7 @@ export function createApi(deps: ApiDeps): (request: Request) => Promise<Response
         "cache-control": "no-store",
         "x-api-stability": "unstable",
       });
+      for (const cookie of result?.cookies ?? []) headers.append("set-cookie", cookie);
       if (result?.download) return await downloadResponse(result.download, headers);
       if (result?.body === undefined) {
         return new Response(null, { status: result?.status ?? 204, headers });

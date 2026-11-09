@@ -42,7 +42,8 @@ services:
       MAINTENANCE_ENABLED: ${MAINTENANCE_ENABLED:-true}
       SOFT_DELETE_RETENTION_DAYS: ${SOFT_DELETE_RETENTION_DAYS:-30}
       ACTIVITY_RETENTION_DAYS: ${ACTIVITY_RETENTION_DAYS:-0}
-    # Open to this computer only until sign-in exists; APP_BIND=0.0.0.0 opens it to the network.
+    # Open to this computer only by default; for the internet use the https profile (Caddy) rather
+    # than APP_BIND=0.0.0.0, so sign-in never crosses the network in the clear.
     ports:
       - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
     read_only: true

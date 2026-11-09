@@ -620,6 +620,24 @@ From LLD-backend 4 and the M2 exit. One small workspace among 20,000 tasks of ot
 | S32-01 | Listing (every sort, priority and due filters, a later page), the board, counts by status and priority, a task by key and its history use indexes, not full scans of the big tables. | I | covered (`query-plans.int.test.ts`) |
 | S32-02 | Purging deleted tasks and pruning history find the old rows through their own indexes, and still find them. | I | covered (`query-plans.int.test.ts`) |
 
+### M2 step 3: Sign-in
+
+From HLD 9, LLD-backend 4.2, 5.1, 5.4 and ADR 0009 (decided: the in-house design). One owner per instance until members exist (M2.5). Scenarios written before building. Checklist: wrong and missing input, limits, expiry, two setups at once and the upgrade from an instance without sign-in are below.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S58-01 | A password is stored as a scrypt hash that names its own cost, with a new salt each time; the right password matches, any other does not, and an unreadable hash matches nothing. | U | covered (`password.test.ts`) |
+| S58-02 | The session cookie is HttpOnly, SameSite=Lax, for the whole site, kept 30 days, and Secure on HTTPS (also behind a trusted proxy that says so); clearing it expires it; reading finds it among other cookies. | U | covered (`cookies.test.ts`) |
+| S58-03 | A fresh instance says it needs setup and a setup token; at start a token is made once, only its hash is kept, and it is printed with the setup address; a second start prints nothing; `SETUP_TOKEN` is used instead when set. | I | gap: the test is written (`auth.int.test.ts`; the setting in `server.test.ts` passes) and runs in CI; this computer ran out of memory running it with Postgres |
+| S58-04 | Setup with a wrong token is refused (`invalid_setup_token`) and missing or short fields are `validation_failed`; with the right one it makes the owner, names the workspace (keeping one made before sign-in, with its tasks), signs the owner in and forgets the token; afterwards setup answers `setup_completed`; of two setups at once exactly one succeeds. | I | gap: the test is written (`auth.int.test.ts`) and runs in CI; this computer ran out of memory running it with Postgres |
+| S58-05 | Signing in with the right email (in any case) and password sets the session cookie; a wrong password and an unknown email get the same `invalid_credentials`; without a session every route but health, version, the API document, setup and sign-in is `unauthenticated`; `/me` names the person, their email, the workspace and their role. | I | gap: the test is written (`auth.int.test.ts`) and runs in CI; this computer ran out of memory running it with Postgres |
+| S58-06 | Only a hash of the session token is stored; a session ends after 30 days unused, and using it more than a day after the last use moves the end; signing out ends it and clears the cookie; changing the password needs the current one and ends the person's other sessions; maintenance removes ended sessions. | I | gap: the test is written (`auth.int.test.ts`) and runs in CI; this computer ran out of memory running it with Postgres |
+| S58-07 | Sign-in and setup allow 10 tries per address and email in 10 minutes and 50 per address, then answer `rate_limited` with Retry-After. | I | gap: the test is written (`auth.int.test.ts`) and runs in CI; this computer ran out of memory running it with Postgres |
+| S58-08 | `npm run cli -- setup:token --rotate` prints a new setup token and the old one stops working; after setup it says there is nothing to set up. | I | gap: the test is written (`auth.int.test.ts`; the command itself in `cli.test.ts` passes) and runs in CI; this computer ran out of memory running it with Postgres |
+| S58-09 | On the server, `/app` on a fresh instance shows setup (token, your name, email, password, workspace name) and then the app; Sign out in the account menu leads to sign-in, a wrong password says so, and signing in returns to the app; both screens have no WCAG 2.1 AA violations in either theme. | E | gap: the test is written (`server-app.spec.ts`, `npm run test:server`) and runs in CI; this computer ran out of memory running it with Postgres |
+| S58-10 | Settings on the server has Your account, where the password is changed (the current one is checked, the new one confirmed); the demo has no such section. | E | gap: the test is written (`server-app.spec.ts`; the demo half in `account-demo.spec.ts`) and runs in CI; this computer ran out of memory running it with Postgres |
+| S58-11 | The README, the install guides and the website describe signing in and the setup token instead of warning that there is no sign-in, and `SETUP_TOKEN` is in the settings tables. | U | covered (`install-docs.test.mjs`, `website.spec.ts`) |
+
 ### M3 step 3: Migration lint
 
 From HLD 7 and LLD-backend 3.5. Migrations run at start on people's own servers and only move forward, so a statement that removes or rewrites data, or breaks the running version, fails `npm run lint:migrations` (part of `npm run check` and CI) unless the file says why it is safe.
@@ -693,7 +711,7 @@ From PLAN.md M3 (docs and the non-expert install path). A guide for a 1 GB virtu
 |---|---|---|---|
 | S39-01 | Every setting the server reads appears in the settings table of `docker/README.md`, and the table names none that it does not read. | U | covered (`install-docs.test.mjs`) |
 | S39-02 | Every file, folder and `npm run` script the guides (and the repository's README) mention exists. | U | covered (`install-docs.test.mjs`) |
-| S39-03 | Each guide says before its first command that there is no sign-in yet, and how to keep the instance private until there is. | U | covered (`install-docs.test.mjs`) |
+| S39-03 | Each guide explains before its first command how the first sign-in works (the setup token from the log) and that `APP_BIND` keeps the app private (before sign-in existed: a warning that there was none). | U | covered (`install-docs.test.mjs`) |
 
 ### M4 step 1: Dependency updates and contribution templates
 
@@ -732,8 +750,8 @@ From DESIGN.md 12 and PLAN.md M4. The landing page grows into the site for the a
 |---|---|---|---|
 | S43-01 | The hero's second button is "Self-host it" and opens the install page; the header and footer link the install page and the full self-hosting guide; the hero still fits the first screen (S8-06). | E | covered (`website.spec.ts`) |
 | S43-02 | "Run it in three steps" shows the commands to get, configure and start OpenTrack, each one exactly as the install guides write it, and leads to the install page. | U, E | covered (`website.test.ts`, `website.spec.ts`) |
-| S43-03 | The install page shows both guides from `docker/guides/` (the same text, so it cannot drift), each with its no-sign-in warning first, links to the rest of the documentation that open on GitHub, and code that scrolls inside its box rather than the page on a phone. | U, E | covered (`website.test.ts`, `website.spec.ts`) |
-| S43-04 | The questions answer what self-hosters ask: cost, where the data is, hosting today (without sign-in), working as a team, backups and moving, and tracking; each opens without JavaScript. | E | covered (`website.spec.ts`) |
+| S43-03 | The install page shows both guides from `docker/guides/` (the same text, so it cannot drift), each with its note on the first sign-in first, links to the rest of the documentation that open on GitHub, and code that scrolls inside its box rather than the page on a phone. | U, E | covered (`website.test.ts`, `website.spec.ts`) |
+| S43-04 | The questions answer what self-hosters ask: cost, where the data is, hosting today (the setup token), working as a team, backups and moving, and tracking; each opens without JavaScript. | E | covered (`website.spec.ts`) |
 | S43-05 | The site shows a real capture of a task open in the demo, in the page's theme. | E | covered (`website.spec.ts`; captured by `scripts/capture-screenshots.mts`) |
 | S43-06 | The install page reads in full without JavaScript and has no WCAG 2.1 AA violations in either theme, or sideways scroll on a phone. | A, E | covered (`website.spec.ts`) |
 

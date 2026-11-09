@@ -18,8 +18,12 @@ function setup(
     result?: MaintenanceResult;
     workspaces?: { id: string; slug: string }[];
     file?: string;
+    setupToken?: string | null;
   } = {},
 ) {
+  const rotateSetupToken = vi
+    .fn()
+    .mockResolvedValue(options.setupToken === undefined ? "new-token" : options.setupToken);
   const out: string[] = [];
   const err: string[] = [];
   const end = vi.fn().mockResolvedValue(undefined);
@@ -47,6 +51,7 @@ function setup(
     exportWorkspace: exportWorkspace as never,
     importWorkspace,
     defaultWorkspace,
+    rotateSetupToken,
     readFile: async (path) => {
       if (options.file === undefined) throw new Error(`ENOENT: no such file, open '${path}'`);
       return options.file;
@@ -66,9 +71,41 @@ function setup(
     exportWorkspace,
     importWorkspace,
     defaultWorkspace,
+    rotateSetupToken,
     written,
   };
 }
+
+describe("S58-08 setup:token --rotate", () => {
+  it("prints a new setup token and closes the connection", async () => {
+    const { deps, out, end, rotateSetupToken } = setup();
+    expect(await runCli(["setup:token", "--rotate"], deps)).toBe(0);
+    expect(out).toEqual(["New setup token (shown only now): new-token"]);
+    expect(rotateSetupToken).toHaveBeenCalledTimes(1);
+    expect(end).toHaveBeenCalledTimes(1);
+  });
+
+  it("says when SETUP_TOKEN is set, since setup asks for that one", async () => {
+    const { deps, out } = setup({ env: { SETUP_TOKEN: "configured-token-123" } });
+    expect(await runCli(["setup:token", "--rotate"], deps)).toBe(0);
+    expect(out[0]).toMatch(/^SETUP_TOKEN is set/);
+  });
+
+  it("says there is nothing to set up once the instance is set up", async () => {
+    const { deps, out } = setup({ setupToken: null });
+    expect(await runCli(["setup:token", "--rotate"], deps)).toBe(0);
+    expect(out).toEqual([
+      "This instance is already set up; there is no setup token. Sign in instead.",
+    ]);
+  });
+
+  it("needs --rotate, so a token is never replaced by accident", async () => {
+    const { deps, err, rotateSetupToken } = setup();
+    expect(await runCli(["setup:token"], deps)).toBe(1);
+    expect(err.join("\n")).toMatch(/setup:token --rotate/);
+    expect(rotateSetupToken).not.toHaveBeenCalled();
+  });
+});
 
 describe("S27-08 maintenance:run", () => {
   it("runs once, prints what was done and closes the connection", async () => {
@@ -105,9 +142,9 @@ describe("S27-08 maintenance:run", () => {
   it("refuses a mistake with a message and a non-zero code, without running anything", async () => {
     const cases: [string[], Record<string, string>, RegExp][] = [
       [
-        ["maintenance:run", "--task", "sessions"],
+        ["maintenance:run", "--task", "cleanup"],
         {},
-        /Unknown task sessions\. The tasks are purge-deleted/,
+        /Unknown task cleanup\. The tasks are purge-deleted/,
       ],
       [["maintenance:run", "--task"], {}, /--task needs a task name/],
       [["maintenance:run", "--task", "--task=renormalise"], {}, /--task needs a task name/],

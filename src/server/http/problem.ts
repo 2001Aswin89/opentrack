@@ -20,6 +20,9 @@ const STATUS: Record<ErrorCode, number> = {
   project_archived: 409,
   last_status: 409,
   too_many_tasks: 409,
+  invalid_credentials: 401,
+  invalid_setup_token: 403,
+  setup_completed: 409,
   rate_limited: 429,
   internal_error: 500,
 };
@@ -39,6 +42,9 @@ const TITLE: Record<ErrorCode, string> = {
   project_archived: "Project is archived",
   last_status: "A project needs a status",
   too_many_tasks: "Too many tasks",
+  invalid_credentials: "Wrong email or password",
+  invalid_setup_token: "Wrong setup token",
+  setup_completed: "Already set up",
   rate_limited: "Too many requests",
   internal_error: "Something went wrong",
 };

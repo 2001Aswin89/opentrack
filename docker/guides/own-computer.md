@@ -3,9 +3,9 @@
 About 15 minutes on Windows, macOS or Linux. Your data stays on your computer, and OpenTrack runs
 whenever Docker Desktop does.
 
-> **There is no sign-in yet.** Anyone who can open OpenTrack can read and change everything in
-> it. These steps open it to your computer only, so other people on your network cannot reach it.
-> Leave `APP_BIND` as it is until a release with sign-in is out.
+> **Your first sign-in.** The first time you open OpenTrack it asks for a setup token, which it
+> prints in its log when it first starts; step 4 shows where. These steps open it to your computer
+> only (`APP_BIND`), so other people on your network cannot reach it.
 
 ## 1. Install Docker Desktop
 
@@ -38,7 +38,14 @@ docker compose up -d --build
 ```
 
 The first start takes a few minutes while the image builds. Then open
-<http://localhost:3000/app>. OpenTrack starts again by itself whenever Docker Desktop starts.
+<http://localhost:3000/app>. It asks for the setup token, which this shows:
+
+```bash
+docker compose logs app
+```
+
+Enter it with your name, email, a password and your workspace's name; that makes your account and
+signs you in. OpenTrack starts again by itself whenever Docker Desktop starts.
 
 ## 5. Stop, back up and upgrade
 

@@ -53,6 +53,7 @@ describe("S26-03 rate limit settings", () => {
       readPerMinute: 600,
       writePerMinute: 120,
       exportPerMinute: 1,
+      signInPerTenMinutes: 10,
     });
     expect(
       loadRateLimitSettings({ RATE_LIMIT_READ_PER_MIN: "5", RATE_LIMIT_WRITE_PER_MIN: "0" }),

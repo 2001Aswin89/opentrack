@@ -14,6 +14,8 @@ export type HttpOptions = {
   /** Where the API lives, e.g. "/api/v1" in the browser or "http://localhost:3000/api/v1". */
   baseUrl: string;
   fetch?: typeof fetch;
+  /** Called when the server says the session has ended, so the app can ask to sign in again. */
+  onUnauthenticated?: () => void;
 };
 
 type Query = Record<string, string | number | boolean | undefined> | URLSearchParams;
@@ -22,7 +24,7 @@ const isErrorCode = (value: unknown): value is ErrorCode =>
   typeof value === "string" && (ERROR_CODES as readonly string[]).includes(value);
 
 /** A failed response as the error the UI already understands. */
-async function toError(response: Response): Promise<AppError> {
+export async function toError(response: Response): Promise<AppError> {
   let body: unknown;
   try {
     body = await response.json();
@@ -62,7 +64,11 @@ export function createHttpRepositories(options: HttpOptions): Repositories {
       // No answer at all: offline, or the server is down.
       throw new AppError("internal_error", "The server could not be reached");
     }
-    if (!response.ok) throw await toError(response);
+    if (!response.ok) {
+      const error = await toError(response);
+      if (error.code === "unauthenticated") options.onUnauthenticated?.();
+      throw error;
+    }
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   }

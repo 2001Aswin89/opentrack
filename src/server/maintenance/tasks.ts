@@ -4,6 +4,7 @@ import {
   columnsWithLongKeys,
   pruneActivity,
   purgeDeletedTasks,
+  purgeEndedSessions,
 } from "../data/queries/maintenance.ts";
 import type { Db } from "../data/tx";
 import { freshKeys } from "../../shared/domain/ordering.ts";
@@ -14,7 +15,12 @@ import { freshKeys } from "../../shared/domain/ordering.ts";
  * transaction, and this file imports no path aliases (the command line runs it under plain Node).
  */
 
-export const TASK_NAMES = ["purge-deleted", "activity-retention", "renormalise"] as const;
+export const TASK_NAMES = [
+  "purge-deleted",
+  "activity-retention",
+  "renormalise",
+  "sessions",
+] as const;
 export type TaskName = (typeof TASK_NAMES)[number];
 
 export type BatchResult = { handled: number; more: boolean };
@@ -71,10 +77,19 @@ const renormalise: MaintenanceTask = {
   },
 };
 
+/** Sessions that ended (30 days unused, LLD-backend 8): their rows are no use to anyone. */
+const sessions: MaintenanceTask = {
+  name: "sessions",
+  async runBatch(db, now, settings) {
+    return batchOf(await purgeEndedSessions(db, now, settings.batchSize), settings.batchSize);
+  },
+};
+
 export const MAINTENANCE_TASKS: readonly MaintenanceTask[] = [
   purgeDeleted,
   activityRetention,
   renormalise,
+  sessions,
 ];
 
 export function isTaskName(value: string): value is TaskName {

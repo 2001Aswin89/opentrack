@@ -2,7 +2,7 @@
 
 Free, self-hosted project tracking for freelancers and small businesses.
 
-> **Status: preview.** The whole interface works as a demo in your browser, with sample projects; nothing you type leaves your computer. It also runs on your own server with Postgres, for one person until sign-in and teams arrive in v0.1. The plan and the design are public in [`PLAN.md`](PLAN.md) and [`docs/`](docs/).
+> **Status: preview.** The whole interface works as a demo in your browser, with sample projects; nothing you type leaves your computer. It also runs on your own server with Postgres, with sign-in, for one person until teams arrive in v0.1. The plan and the design are public in [`PLAN.md`](PLAN.md) and [`docs/`](docs/).
 
 ## Run it on your own server
 
@@ -13,8 +13,9 @@ cp .env.example .env           # set POSTGRES_PASSWORD
 docker compose up -d --build   # then open http://localhost:3000/app
 ```
 
-There is no sign-in yet, so it opens to your own computer only; reach a server through an SSH
-tunnel until a release with accounts is out. Step by step:
+The first visit asks for the setup token the app prints in its log (`docker compose logs app`),
+then you make your account. It opens to your own computer only until you give it a domain with
+HTTPS. Step by step:
 [on a 1 GB server](docker/guides/vps.md) or [on your own computer](docker/guides/own-computer.md).
 [`docker/README.md`](docker/README.md) covers your own domain with HTTPS, backups, moving data with
 an export (the demo can download one too), upgrades and every setting.

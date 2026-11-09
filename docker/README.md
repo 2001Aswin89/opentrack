@@ -6,11 +6,11 @@ any machine with Docker: a 1 GB virtual server, a home server or your own comput
 Step by step from nothing: [on a 1 GB virtual server](guides/vps.md) or
 [on your own computer](guides/own-computer.md).
 
-> **There is no sign-in yet.** Anyone who can open OpenTrack can read and change everything in
-> it. Until sign-in arrives, keep it private: Compose opens the app to this computer only, and you
-> reach a server through an SSH tunnel (`ssh -L 3000:localhost:3000 you@your-server`) or a private
-> network such as Tailscale or WireGuard. Do not set `APP_BIND=0.0.0.0` or start the `https`
-> profile on a machine the internet can reach.
+> **Your first sign-in.** The first time you open OpenTrack it asks for a setup token, then you
+> make the owner account. The app prints the token in its log when it first starts
+> (`docker compose logs app`), or uses `SETUP_TOKEN` if you set one in `.env`. Compose opens the
+> app to this computer only (`APP_BIND`); to reach it from the internet, use your own domain with
+> HTTPS (section 2), so passwords and sessions never cross the network in the clear.
 
 ## 1. Start it
 
@@ -29,11 +29,13 @@ docker compose up -d --build
 
 The first start builds the image from this checkout, creates the database and applies the
 migrations (with a published image in `OPENTRACK_IMAGE`, leave out `--build`). Open
-<http://localhost:3000/app>. `docker compose logs -f app` shows what it is doing.
+<http://localhost:3000/app>, enter the setup token from `docker compose logs app` and make your
+account. `docker compose logs -f app` shows what it is doing. Lost the token? Make a new one with
+`docker compose exec app node --experimental-strip-types scripts/cli.mts setup:token --rotate`.
 
 ## 2. Your own domain with HTTPS
 
-For when sign-in exists, or for a domain only your private network can reach.
+To reach OpenTrack from anywhere, on your own domain. Sign-in cookies are marked Secure on HTTPS.
 
 1. Point your domain's DNS (an `A` record) at the server.
 2. In `.env`, set `DOMAIN=tracker.example.com` and `TRUST_PROXY=true`.
@@ -162,10 +164,12 @@ Set these in `docker/.env`; Compose passes every one of them to the app.
 | `DB_POOLED` | false | True when `DATABASE_URL` points at PgBouncer in transaction mode. |
 | `IDLE_TX_TIMEOUT_MS` | 30000 | Postgres ends a connection left idle inside a transaction after this many milliseconds. |
 | `MIGRATE_ON_BOOT` | true | False when migrations run as a separate step (`scripts/db-migrate.mts`). |
-| `TRUST_PROXY` | false | True behind a reverse proxy that sets `X-Forwarded-Host`. |
+| `TRUST_PROXY` | false | True behind a reverse proxy that sets `X-Forwarded-Host`, `-Proto` and `-For` (Caddy with the `https` profile does). |
+| `SETUP_TOKEN` | made at first start | The token first-run setup asks for, at least 16 characters; without it the app makes one and prints it once in its log. |
 | `RATE_LIMIT_READ_PER_MIN` | 600 | Reads per person per minute; 0 turns the limit off. |
 | `RATE_LIMIT_WRITE_PER_MIN` | 120 | Changes per person per minute; 0 turns the limit off. |
 | `RATE_LIMIT_EXPORT_PER_MIN` | 1 | Exports per workspace per minute. |
+| `RATE_LIMIT_SIGN_IN_PER_10MIN` | 10 | Tries at signing in or setting up per email (and per address behind a trusted proxy) in 10 minutes; each address gets five times as many across all emails. 0 turns it off. |
 | `MAINTENANCE_ENABLED` | true | Housekeeping inside the app; false when cron runs `maintenance:run` instead. |
 | `MAINTENANCE_INTERVAL_MIN` | 15 | Minutes between housekeeping runs. |
 | `SOFT_DELETE_RETENTION_DAYS` | 30 | Deleted tasks are removed for good after this many days. |
@@ -198,7 +202,7 @@ DATABASE_URL=postgres://user:password@localhost:5432/opentrack node .next/standa
 
 `node --experimental-strip-types scripts/cli.mts --help` inside the container (or
 `npm run cli -- --help` in a checkout) lists the admin commands: `maintenance:run`,
-`workspace:export` and `workspace:import`.
+`workspace:export`, `workspace:import` and `setup:token --rotate` (a new first-run setup token).
 
 ## 8. Checking a release
 

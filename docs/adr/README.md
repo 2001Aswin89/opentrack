@@ -22,7 +22,7 @@ yet**, **Amended** (decided, then changed; the record says how), **Pending** (no
 | [0006](0006-repository-adapter-seam-for-frontend-first-development.md) | Repository adapter seam for frontend-first development | Accepted |
 | [0007](0007-fractional-indexing-for-ordering.md) | Fractional indexing for ordering | Accepted |
 | [0008](0008-drizzle-forward-only-sql-migrations-at-boot.md) | Drizzle; forward-only SQL migrations at boot with an advisory lock over a direct connection | Amended |
-| [0009](0009-better-auth-behind-serverauth-with-a.md) | Better Auth behind `server/auth`, with a specified in-house fallback | Pending |
+| [0009](0009-better-auth-behind-serverauth-with-a.md) | Better Auth behind `server/auth`, with a specified in-house fallback | Amended |
 | [0010](0010-postgres-for-search-and-later-pubsub.md) | Postgres for search and (later) pub/sub; Redis and Elasticsearch only as optional adapters | Accepted |
 | [0011](0011-npm-as-the-package-manager.md) | npm as the package manager | Accepted |
 | [0012](0012-composite-workspaceid-id-primary-keys-every.md) | Composite `(workspace_id, id)` primary keys; every query leads with `workspace_id` | Accepted |
@@ -34,7 +34,7 @@ yet**, **Amended** (decided, then changed; the record says how), **Pending** (no
 | [0018](0018-global-lock-order-with-per-column-advisory.md) | Global lock order with per-column advisory locks | Accepted |
 | [0019](0019-maintenance-runner-with-transaction-scoped-advisory-lock.md) | Maintenance runner with transaction-scoped advisory lock instead of a job queue for v0.1 | Accepted |
 | [0020](0020-navigation-adapter-and-static-demo-build.md) | Navigation adapter and static demo build (hash routing) | Accepted |
-| [0021](0021-session-lookup-through-the-auth-librarys.md) | Session lookup through the auth library's API plus one membership query | Pending |
+| [0021](0021-session-lookup-through-the-auth-librarys.md) | Session lookup through the auth library's API plus one membership query | Amended |
 | [0022](0022-invite-by-link-team-onboarding-without-email.md) | Invite-by-link team onboarding without email | Accepted, not built yet |
 | [0023](0023-design-system-in-designmd-ink-primary.md) | Design system in DESIGN.md: ink primary buttons, single accent, category palette stored by name | Accepted |
 | [0024](0024-geist-fonts-self-hosted-and-phosphor-icons.md) | Geist fonts self-hosted and Phosphor icons | Accepted |

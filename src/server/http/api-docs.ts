@@ -1,6 +1,11 @@
 import * as z from "zod/mini";
 
 import { ActivitySchema } from "@/shared/schemas/activity";
+import {
+  ChangePasswordInputSchema,
+  SetupInputSchema,
+  SignInInputSchema,
+} from "@/shared/schemas/auth";
 import { CommentInputSchema, CommentSchema } from "@/shared/schemas/comment";
 import {
   CreateLabelInputSchema,
@@ -79,6 +84,46 @@ const docs: Record<string, RouteDoc> = {
     response: { type: "object" },
   },
 
+  "GET /setup/status": {
+    tag: "Session",
+    summary: "Whether this instance still needs first-run setup (a setup token is always required)",
+    response: {
+      type: "object",
+      required: ["needsSetup", "requiresToken"],
+      properties: { needsSetup: { type: "boolean" }, requiresToken: { const: true } },
+    },
+  },
+  "POST /setup": {
+    tag: "Session",
+    summary:
+      "First-run setup: make the owner and the workspace, and sign in (sets the session cookie; 403 invalid_setup_token, 409 setup_completed, 429 when tried too often)",
+    body: SetupInputSchema,
+    status: created,
+    response: {
+      type: "object",
+      required: ["userId", "workspaceId"],
+      properties: { userId: { type: "string" }, workspaceId: { type: "string" } },
+    },
+  },
+  "POST /auth/sign-in": {
+    tag: "Session",
+    summary:
+      "Sign in with email and password (sets the session cookie; 401 invalid_credentials, 429 when tried too often)",
+    body: SignInInputSchema,
+    status: noContent,
+  },
+  "POST /auth/sign-out": {
+    tag: "Session",
+    summary: "Sign out: end this session and clear its cookie",
+    status: noContent,
+  },
+  "PUT /me/password": {
+    tag: "Session",
+    summary: "Change the password, given the current one; the person's other sessions end",
+    body: ChangePasswordInputSchema,
+    status: noContent,
+  },
+
   "GET /me": {
     tag: "Session",
     summary: "Who is calling, and for which workspace",
@@ -88,7 +133,11 @@ const docs: Record<string, RouteDoc> = {
       properties: {
         user: {
           type: "object",
-          properties: { id: { type: ["string", "null"] }, name: { type: "string" } },
+          properties: {
+            id: { type: ["string", "null"] },
+            name: { type: "string" },
+            email: { type: ["string", "null"] },
+          },
         },
         workspace: {
           type: "object",

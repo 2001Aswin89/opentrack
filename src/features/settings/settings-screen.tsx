@@ -13,12 +13,13 @@ import { useCommandState } from "@/lib/commands/commands";
 import { useShortcutsEnabled } from "@/lib/commands/shortcuts-preference";
 import { t } from "@/lib/i18n";
 import { useDocumentTitle } from "@/lib/use-document-title";
+import { AccountSection } from "@/features/account/account-section";
 
 import { LabelsSection } from "./labels-section";
 
 /**
- * Workspace settings (LLD-frontend 4.8): theme, shortcuts, labels, then on the server downloading
- * an export, and in the demo resetting its data.
+ * Workspace settings (LLD-frontend 4.8): on the server your account first (S58-10); then theme,
+ * shortcuts, labels, then on the server downloading an export, and in the demo resetting its data.
  */
 export function SettingsScreen() {
   useDocumentTitle([t("settings.title")]);
@@ -29,6 +30,8 @@ export function SettingsScreen() {
   return (
     <div className="mx-auto flex w-full max-w-(--width-page) flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <h1 className="text-xl font-semibold text-fg">{t("settings.title")}</h1>
+
+      <AccountSection />
 
       <section
         aria-labelledby="settings-appearance"

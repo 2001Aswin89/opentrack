@@ -4,6 +4,11 @@
     "title": "OpenTrack API",
     "version": "0.0.0"
   },
+  "security": [
+    {
+      "session": []
+    }
+  ],
   "paths": {
     "/api/v1/healthz": {
       "get": {
@@ -120,6 +125,235 @@
         "security": []
       }
     },
+    "/api/v1/setup/status": {
+      "get": {
+        "operationId": "getSetupStatus",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Whether this instance still needs first-run setup (a setup token is always required)",
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "needsSetup",
+                    "requiresToken"
+                  ],
+                  "properties": {
+                    "needsSetup": {
+                      "type": "boolean"
+                    },
+                    "requiresToken": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/setup": {
+      "post": {
+        "operationId": "postSetup",
+        "tags": [
+          "Session"
+        ],
+        "summary": "First-run setup: make the owner and the workspace, and sign in (sets the session cookie; 403 invalid_setup_token, 409 setup_completed, 429 when tried too often)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "setupToken": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "pattern": "^[^\\s@]+@[^\\s@]+$"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 200
+                  },
+                  "workspaceName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "setupToken",
+                  "name",
+                  "email",
+                  "password",
+                  "workspaceName"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "userId",
+                    "workspaceId"
+                  ],
+                  "properties": {
+                    "userId": {
+                      "type": "string"
+                    },
+                    "workspaceId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/auth/sign-in": {
+      "post": {
+        "operationId": "postAuthSignIn",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Sign in with email and password (sets the session cookie; 401 invalid_credentials, 429 when tried too often)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 254
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done. No content."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/auth/sign-out": {
+      "post": {
+        "operationId": "postAuthSignOut",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Sign out: end this session and clear its cookie",
+        "responses": {
+          "204": {
+            "description": "Done. No content."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/me/password": {
+      "put": {
+        "operationId": "putMePassword",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Change the password, given the current one; the person's other sessions end",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "currentPassword": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "currentPassword",
+                  "newPassword"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done. No content."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "operationId": "getMe",
@@ -151,6 +385,12 @@
                         },
                         "name": {
                           "type": "string"
+                        },
+                        "email": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       }
                     },
@@ -2574,6 +2814,14 @@
     }
   },
   "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "opentrack_session",
+        "description": "Set by POST /auth/sign-in or POST /setup; HttpOnly, 30 days from last use."
+      }
+    },
     "schemas": {
       "Problem": {
         "type": "object",

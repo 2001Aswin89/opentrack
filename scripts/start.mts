@@ -9,7 +9,9 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { announceSetupToken } from "../src/server/auth/announce.ts";
 import { loadDatabaseSettings } from "../src/server/config/database.ts";
+import { createPool } from "../src/server/data/client.ts";
 import { loadServerSettings } from "../src/server/config/server.ts";
 import { runMigrations } from "../src/server/data/run-migrations.ts";
 
@@ -38,6 +40,21 @@ if (server?.migrateOnBoot && database?.migrateUrl) {
     );
   } catch (error) {
     fail(`Could not apply migrations: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+// A new instance's setup token, printed before the server starts so it is near the top of the log.
+if (database?.url) {
+  const pool = createPool(database);
+  try {
+    await announceSetupToken(pool, { configured: server?.setupToken, log: console.log });
+  } catch (error) {
+    // The server prints it on its first request instead, or says why setup cannot start.
+    console.error(
+      `Could not prepare first-run setup yet: ${error instanceof Error ? error.message : error}`,
+    );
+  } finally {
+    await pool.end();
   }
 }
 
