@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+} from "react";
 
 import { errorMessageKey } from "@/client/errors";
 import { useMe } from "@/client/session";
@@ -34,6 +42,7 @@ export function QuickAdd({
   focusRequest,
   onCancel,
   variant = "row",
+  draft,
 }: {
   projectId: string;
   /** Omitted: the project's first status. */
@@ -46,13 +55,19 @@ export function QuickAdd({
   focusRequest?: number;
   onCancel?: () => void;
   variant?: "row" | "bar";
+  /**
+   * The text, kept by the caller, so it outlives this field: the empty list's quick add is
+   * replaced by the list's own when the first task arrives (S60-01). Omitted: kept here.
+   */
+  draft?: [string, Dispatch<SetStateAction<string>>];
 }) {
   const create = useCreateTask();
   const { toast } = useToast();
   const me = useMe();
   const today = useToday();
   const labels = useLabels().data ?? [];
-  const [title, setTitle] = useState("");
+  const own = useState("");
+  const [title, setTitle] = draft ?? own;
   const [titleNeeded, setTitleNeeded] = useState(false);
   const parsed = parseQuickAdd(title, { today, labels });
   const preview = describe(parsed, labels, today);
@@ -65,8 +80,13 @@ export function QuickAdd({
   const inputId = useId();
   const noteId = useId();
 
-  useEffect(() => {
-    if (focusRequest) input.current?.focus();
+  // Before paint, so keys typed as this field replaces another land here; the caret goes after
+  // any text carried over.
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (!focusRequest || !field) return;
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
   }, [focusRequest]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -77,6 +97,7 @@ export function QuickAdd({
       return;
     }
     busy.current = true;
+    const submitted = title;
     try {
       const task = await create.mutateAsync({
         projectId,
@@ -88,7 +109,8 @@ export function QuickAdd({
         assigneeId: parsed.assignToMe ? me.id : undefined,
         repeat: parsed.repeat,
       });
-      setTitle("");
+      // Only what was saved is cleared: the next title may already be typed (S60-01).
+      setTitle((current) => (current === submitted ? "" : current));
       setAnnouncement(t("quickAdd.added", { key: task.key }));
       if (openAfter.current) {
         const state = parseListState(navigation.search);

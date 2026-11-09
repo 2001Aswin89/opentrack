@@ -888,6 +888,14 @@ From the post-MVP backlog (PLAN 6, "saved filters"). A project's filters, sort a
 | S59-04 | The view in use can be deleted from Saved views; with nothing filtered, sorted or grouped there is nothing to save, and Saved views says how views are made. | E | covered (`saved-views.spec.ts`) |
 | S59-05 | Saved views and the save dialog have no WCAG 2.1 AA violations in either theme, and Saved views fits a 320 px phone. | A, E | covered (`saved-views.spec.ts`) |
 
+### Quick add keeps what is typed
+
+Found by the golden path after saved views: text typed for the next task while the first one was being saved, in a project with no tasks yet, disappeared.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S60-01 | In quick add, the next title typed while the previous task is still being saved is kept, also when it is the project's first task and the empty list turns into the list; pressing Enter then adds it. | E | covered (`quick-add-draft.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

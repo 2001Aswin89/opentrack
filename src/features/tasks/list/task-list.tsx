@@ -9,7 +9,16 @@ import {
   ListBulletsIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
-import { useCallback, useDeferredValue, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { Button } from "@/components/ui/button";
@@ -97,6 +106,8 @@ const PRIORITIES_HIGH_FIRST = [...PRIORITIES].reverse();
 /** The tasks ticked for bulk actions (S56-01), by id, in the order they were ticked. */
 type Selection = ReadonlyMap<string, Task>;
 type SelectTasks = (tasks: readonly Task[], checked: boolean) => void;
+/** A quick add field's text and its setter, as `useState` gives them. */
+type Draft = [string, Dispatch<SetStateAction<string>>];
 const NO_SELECTION: Selection = new Map();
 
 /**
@@ -130,6 +141,17 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
 
   // Which group shows quick add, and a counter that asks it to take focus.
   const [adding, setAdding] = useState<{ groupId: string; request: number } | null>(null);
+  // What each group's quick add holds, kept here so it outlives the field: the empty list's quick
+  // add is replaced by the group's own when the first task arrives (S60-01).
+  const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
+  const draftFor = (groupId: string): Draft => [
+    drafts[groupId] ?? "",
+    (next) =>
+      setDrafts((all) => ({
+        ...all,
+        [groupId]: typeof next === "function" ? next(all[groupId] ?? "") : next,
+      })),
+  ];
   // The empty list's New task button, where focus goes back after cancelling (S44-01).
   const newTaskButton = useRef<HTMLButtonElement>(null);
   const startAdding = (groupId: string) => {
@@ -247,6 +269,7 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
             priority={first.add.priority}
             label={first.add.label}
             focusRequest={adding.request}
+            draft={draftFor(first.id)}
             onCancel={cancelFirst}
           />
         ) : null}
@@ -322,6 +345,7 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
           addRequest={adding?.groupId === group.id ? adding.request : 0}
           onAdd={() => startAdding(group.id)}
           onCancelAdd={() => setAdding(null)}
+          draft={draftFor(group.id)}
           selection={selection}
           selectTasks={readOnly ? undefined : selectTasks}
         />
@@ -437,6 +461,7 @@ function TaskGroup({
   onCancelAdd,
   selection,
   selectTasks,
+  draft,
 }: ListProps & {
   group: GroupSpec;
   hidden: ReadonlySet<ListColumn>;
@@ -452,6 +477,8 @@ function TaskGroup({
   selection: Selection;
   /** Absent in an archived project, which has no selection. */
   selectTasks?: SelectTasks;
+  /** The quick add's text, kept by the list (S60-01). */
+  draft: Draft;
 }) {
   const { count } = group;
   const collapsed = state.collapsed.includes(group.id);
@@ -514,6 +541,7 @@ function TaskGroup({
           priority={group.add.priority}
           label={group.add.label}
           focusRequest={addRequest}
+          draft={draft}
           onCancel={() => {
             onCancelAdd();
             addButton.current?.focus();
