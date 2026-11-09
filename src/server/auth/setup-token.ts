@@ -34,10 +34,10 @@ async function lockedTx<T>(pool: Pool, work: (db: Db) => Promise<T>): Promise<T>
 
 /** Whether nobody has set the instance up yet (no user exists). */
 export async function needsSetup(db: Pick<Db, "query">): Promise<boolean> {
-  const { rows } = await db.query<{ any: boolean }>(
-    "select exists (select 1 from app_user) as any",
+  const { rows } = await db.query<{ has_user: boolean }>(
+    "select exists (select 1 from app_user) as has_user",
   );
-  return !rows[0]?.any;
+  return !rows[0]?.has_user;
 }
 
 /**
