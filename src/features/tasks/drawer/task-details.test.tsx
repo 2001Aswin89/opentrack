@@ -40,6 +40,7 @@ async function setup(
     labels: { ...local.labels, create: options.createLabel?.(local) ?? local.labels.create },
     tasks: { ...local.tasks, update },
     comments: local.comments,
+    members: local.members,
   };
   const onClose = vi.fn();
   const closeRequestRef = createRef<() => void>() as RefObject<() => void>;

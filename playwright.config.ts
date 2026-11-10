@@ -68,7 +68,9 @@ export default defineConfig({
       ? [
           {
             // The built app and a fresh database (scripts/serve-e2e-server.mts).
-            command: `npm run build && node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/serve-e2e-server.mts`,
+            // OPENTRACK_SERVER_E2E_PREBUILT=1 uses the build already in .next, for machines that
+            // cannot build while the database runs.
+            command: `${process.env.OPENTRACK_SERVER_E2E_PREBUILT === "1" ? "" : "npm run build && "}node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/serve-e2e-server.mts`,
             env: { SERVER_E2E_PORT: String(SERVER_PORT) },
             url: `http://localhost:${SERVER_PORT}/api/v1/healthz`,
             reuseExistingServer: false,

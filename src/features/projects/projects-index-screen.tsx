@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
+import { useCan } from "@/client/session";
 import { useCommand } from "@/lib/commands/commands";
 import { cn } from "@/lib/cn";
 import { NavLink, useNavigation } from "@/lib/nav/context";
@@ -29,7 +30,9 @@ export function ProjectsIndexScreen() {
   const open = (project: Project) => navigation.navigate({ name: "project", key: project.key });
   // The command palette's "New project" opens the dialog in the header.
   const [newRequest, setNewRequest] = useState(0);
-  useCommand("new-project", () => setNewRequest((n) => n + 1));
+  // Members work on tasks; owners and admins make projects (S61-09).
+  const manages = useCan("project.manage");
+  useCommand("new-project", () => setNewRequest((n) => n + 1), manages);
 
   const newProject = (
     <NewProjectDialog
@@ -59,10 +62,12 @@ export function ProjectsIndexScreen() {
     <div className="mx-auto flex w-full max-w-(--width-page) flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-fg">{t("projects.title")}</h1>
-        <div className="flex flex-wrap gap-2">
-          {fromTemplate}
-          {newProject}
-        </div>
+        {manages ? (
+          <div className="flex flex-wrap gap-2">
+            {fromTemplate}
+            {newProject}
+          </div>
+        ) : null}
       </div>
 
       <div
@@ -111,12 +116,14 @@ export function ProjectsIndexScreen() {
               size="page"
               icon={<FolderSimpleIcon />}
               heading={t("projects.emptyHeading")}
-              body={t("projects.emptyBody")}
+              body={t(manages ? "projects.emptyBody" : "projects.emptyBodyMember")}
               actions={
-                <>
-                  {newProject}
-                  {fromTemplate}
-                </>
+                manages ? (
+                  <>
+                    {newProject}
+                    {fromTemplate}
+                  </>
+                ) : undefined
               }
             />
           )

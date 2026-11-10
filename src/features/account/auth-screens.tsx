@@ -25,7 +25,7 @@ import {
 
 type Errors = Partial<Record<string, string>>;
 
-function AuthLayout({
+export function AuthLayout({
   heading,
   intro,
   children,

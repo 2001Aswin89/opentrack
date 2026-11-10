@@ -2,7 +2,7 @@
 
 Free, self-hosted project tracking for freelancers and small businesses.
 
-> **Status: preview.** The whole interface works as a demo in your browser, with sample projects; nothing you type leaves your computer. It also runs on your own server with Postgres, with sign-in, for one person until teams arrive in v0.1. The plan and the design are public in [`PLAN.md`](PLAN.md) and [`docs/`](docs/).
+> **Status: preview.** The whole interface works as a demo in your browser, with sample projects; nothing you type leaves your computer. It also runs on your own server with Postgres, with sign-in and a team: invite people with a link, give them a role, assign them tasks. The plan and the design are public in [`PLAN.md`](PLAN.md) and [`docs/`](docs/).
 
 ## Run it on your own server
 
@@ -25,7 +25,7 @@ an export (the demo can download one too), upgrades and every setting.
 - **Free and open source** under the Apache 2.0 licence. Anyone may run it, change it and offer it to others.
 - **Your data stays with you.** It runs on your own server, or on your own computer; nothing is sent anywhere else.
 - **Small and simple.** One container and a Postgres database, sized to run on the cheapest servers.
-- **Built for real work.** Projects, tasks, list and board views, labels and comments, and (in v0.1) invite links and roles for small teams.
+- **Built for real work.** Projects, tasks, list and board views, labels and comments, and invite links and roles for small teams.
 
 ## Documentation
 

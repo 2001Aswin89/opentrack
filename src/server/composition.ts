@@ -50,6 +50,7 @@ function start(): Running {
     pool,
     authenticate: sessionAuthenticator({ pool, now }),
     setupToken: server.setupToken,
+    inviteTtlHours: server.inviteTtlHours,
     now,
     newId,
     translate: t,

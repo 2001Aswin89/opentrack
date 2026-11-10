@@ -8,6 +8,13 @@ import {
 } from "@/shared/schemas/auth";
 import { CommentInputSchema, CommentSchema } from "@/shared/schemas/comment";
 import {
+  AcceptInvitationInputSchema,
+  CreateInvitationInputSchema,
+  InvitationSchema,
+  MemberSchema,
+  UpdateMemberInputSchema,
+} from "@/shared/schemas/member";
+import {
   CreateLabelInputSchema,
   LabelSchema,
   UpdateLabelInputSchema,
@@ -48,6 +55,8 @@ export const API_SCHEMAS = {
   Task: TaskSchema,
   Activity: ActivitySchema,
   Comment: CommentSchema,
+  Member: MemberSchema,
+  Invitation: InvitationSchema,
 } as const;
 
 const created = 201;
@@ -122,6 +131,69 @@ const docs: Record<string, RouteDoc> = {
     summary: "Change the password, given the current one; the person's other sessions end",
     body: ChangePasswordInputSchema,
     status: noContent,
+  },
+
+  "GET /members": {
+    tag: "Members",
+    summary: "The workspace's members, owner first (any member)",
+    response: listOf(ref("Member")),
+  },
+  "PATCH /members/:userId": {
+    tag: "Members",
+    summary:
+      "Change a member's role to admin or member (owners and admins; 409 last_owner for the owner)",
+    body: UpdateMemberInputSchema,
+    response: ref("Member"),
+  },
+  "DELETE /members/:userId": {
+    tag: "Members",
+    summary:
+      "Remove a member: their sessions end and their tasks are unassigned; their work stays (owners and admins)",
+    status: noContent,
+  },
+  "GET /invitations": {
+    tag: "Members",
+    summary: "Invite links that still work, without their tokens (owners and admins)",
+    response: listOf(ref("Invitation")),
+  },
+  "POST /invitations": {
+    tag: "Members",
+    summary:
+      "Make a single-use invite link for a role; its path (/invite/<token>) is returned only now (owners and admins)",
+    body: CreateInvitationInputSchema,
+    status: created,
+    response: {
+      type: "object",
+      required: ["invitation", "path"],
+      properties: { invitation: ref("Invitation"), path: { type: "string" } },
+    },
+  },
+  "DELETE /invitations/:id": {
+    tag: "Members",
+    summary: "Revoke an invite link (owners and admins)",
+    status: noContent,
+  },
+  "GET /invite/:token/status": {
+    tag: "Members",
+    summary:
+      "What an invite link is for (public; 410 invite_invalid for any link that does not work; 429 when asked too often)",
+    response: {
+      type: "object",
+      required: ["workspaceName", "role"],
+      properties: { workspaceName: { type: "string" }, role: { enum: ["admin", "member"] } },
+    },
+  },
+  "POST /invite/:token/accept": {
+    tag: "Members",
+    summary:
+      "Join with an invite link: makes the person and signs them in (public; sets the session cookie; 410 invite_invalid, 409 email_taken, 429)",
+    body: AcceptInvitationInputSchema,
+    status: created,
+    response: {
+      type: "object",
+      required: ["userId", "workspaceId"],
+      properties: { userId: { type: "string" }, workspaceId: { type: "string" } },
+    },
   },
 
   "GET /me": {

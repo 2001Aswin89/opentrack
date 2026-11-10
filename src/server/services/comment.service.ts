@@ -1,4 +1,5 @@
 import type { Page } from "@/client/repositories";
+import { can } from "@/shared/domain/permissions";
 import { AppError } from "@/shared/errors";
 import { clampPageSize, parseOffsetCursor } from "@/shared/pagination";
 import {
@@ -34,11 +35,23 @@ async function requireLiveTask(db: Db, ctx: ServiceContext, taskId: string) {
   return task;
 }
 
-/** The caller's own live comment, on a task that still takes comments. */
-async function requireOwnComment(db: Db, ctx: ServiceContext, id: string): Promise<Comment> {
+/**
+ * A live comment the caller may change, on a task that still takes comments: their own, or, to
+ * delete, anyone's when their role moderates comments (owners and admins, S61-06). A caller
+ * whose role is not known moderates nothing.
+ */
+async function requireOwnComment(
+  db: Db,
+  ctx: ServiceContext,
+  id: string,
+  options: { moderating?: boolean } = {},
+): Promise<Comment> {
   const comment = isUuid(id) ? await findComment(db, ctx.workspaceId, id, true) : undefined;
   if (!comment || comment.rawDeleted) throw notFound(`comment ${id}`);
-  if (comment.authorId === null || comment.authorId !== ctx.actorId) {
+  const own = comment.authorId !== null && comment.authorId === ctx.actorId;
+  const moderates =
+    options.moderating && ctx.role !== undefined && can(ctx.role, "comment.moderate");
+  if (!own && !moderates) {
     throw new AppError("forbidden", "Only the author can change a comment");
   }
   const task = await requireLiveTask(db, ctx, comment.taskId);
@@ -101,7 +114,7 @@ export async function updateComment(
 
 export async function deleteComment(ctx: ServiceContext, id: string): Promise<void> {
   await withWorkspaceTx(ctx.pool, ctx.workspaceId, async (db) => {
-    await requireOwnComment(db, ctx, id);
+    await requireOwnComment(db, ctx, id, { moderating: true });
     await softDeleteComment(db, ctx.workspaceId, id, ctx.now().toISOString());
   });
 }

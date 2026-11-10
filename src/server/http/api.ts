@@ -1,4 +1,5 @@
 import type { MessageKey } from "@/lib/i18n";
+import { can } from "@/shared/domain/permissions";
 import { AppError } from "@/shared/errors";
 import { searchToFilter } from "@/shared/task-query";
 import type { ReorderStatusInput } from "@/shared/schemas/status";
@@ -52,8 +53,10 @@ import type { Role } from "../auth/accounts";
 
 import { API_DOCS, API_SCHEMAS } from "./api-docs";
 import { authRoutes } from "./auth-routes";
+import { teamRoutes } from "./team-routes";
 import { buildOpenApi } from "./openapi";
 import { problemResponse } from "./problem";
+import { ROUTE_PERMISSIONS } from "./route-permissions";
 import type { RateLimiter } from "./rate-limit";
 import { noContent, object, ok, page, type Result } from "./result";
 import { findRoute, type Route } from "./router";
@@ -84,6 +87,8 @@ export type ApiDeps = {
   authenticate: (request: Request) => Promise<Caller>;
   /** `SETUP_TOKEN` when the operator set one (TEST-PLAN S58-03). */
   setupToken?: string;
+  /** How long an invite link works (`INVITE_TTL_HOURS`; S61-02). */
+  inviteTtlHours?: number;
   now: () => Date;
   newId: () => string;
   translate: (key: MessageKey) => string;
@@ -176,6 +181,9 @@ const routes: Route<Handler>[] = [
 
   // ----- signing in, setup and the account (src/server/http/auth-routes.ts)
   ...authRoutes,
+
+  // ----- members and invite links (src/server/http/team-routes.ts)
+  ...teamRoutes,
 
   // ----- who is calling
   {
@@ -549,11 +557,19 @@ export function createApi(deps: ApiDeps): (request: Request) => Promise<Response
       const caller = match.route.isPublic
         ? { workspaceId: "", actorId: null }
         : await deps.authenticate(request);
-      if (!match.route.isPublic) limit(deps, changes ? "write" : "read", caller);
+      if (!match.route.isPublic) {
+        // The permission table (S61-06). A caller without a role is a test's stand-in: owner.
+        const action = ROUTE_PERMISSIONS[`${match.route.method} ${match.route.pattern}`];
+        if (!action || !can(caller.role ?? "owner", action)) {
+          throw new AppError("forbidden", "Not allowed for your role");
+        }
+        limit(deps, changes ? "write" : "read", caller);
+      }
       const ctx: ServiceContext = {
         pool: deps.pool,
         workspaceId: caller.workspaceId,
         actorId: caller.actorId,
+        role: caller.role,
         now: deps.now,
         newId: deps.newId,
         translate: deps.translate,

@@ -35,7 +35,7 @@ yet**, **Amended** (decided, then changed; the record says how), **Pending** (no
 | [0019](0019-maintenance-runner-with-transaction-scoped-advisory-lock.md) | Maintenance runner with transaction-scoped advisory lock instead of a job queue for v0.1 | Accepted |
 | [0020](0020-navigation-adapter-and-static-demo-build.md) | Navigation adapter and static demo build (hash routing) | Accepted |
 | [0021](0021-session-lookup-through-the-auth-librarys.md) | Session lookup through the auth library's API plus one membership query | Amended |
-| [0022](0022-invite-by-link-team-onboarding-without-email.md) | Invite-by-link team onboarding without email | Accepted, not built yet |
+| [0022](0022-invite-by-link-team-onboarding-without-email.md) | Invite-by-link team onboarding without email | Accepted |
 | [0023](0023-design-system-in-designmd-ink-primary.md) | Design system in DESIGN.md: ink primary buttons, single accent, category palette stored by name | Accepted |
 | [0024](0024-geist-fonts-self-hosted-and-phosphor-icons.md) | Geist fonts self-hosted and Phosphor icons | Accepted |
 | [0025](0025-single-theme-source-srcthemetokenscss-with-a.md) | Single theme source (`src/theme/tokens.css`) with a runtime `THEME_FILE` override | Accepted, partly built |

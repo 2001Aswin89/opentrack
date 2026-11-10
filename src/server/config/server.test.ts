@@ -10,6 +10,7 @@ describe("S30-01 server settings", () => {
       trustProxy: false,
       migrateOnBoot: true,
       setupToken: undefined,
+      inviteTtlHours: 168,
     });
   });
 
@@ -18,6 +19,7 @@ describe("S30-01 server settings", () => {
       trustProxy: true,
       migrateOnBoot: false,
       setupToken: undefined,
+      inviteTtlHours: 168,
     });
     expect(() => loadServerSettings({ TRUST_PROXY: "yes", MIGRATE_ON_BOOT: "1" })).toThrow(
       "Invalid server settings:\n  - TRUST_PROXY must be true or false.\n  - MIGRATE_ON_BOOT must be true or false.",
@@ -34,5 +36,16 @@ describe("S58-03 the setup token setting", () => {
     expect(() => loadServerSettings({ SETUP_TOKEN: "short" })).toThrow(
       "SETUP_TOKEN must be at least 16 characters.",
     );
+  });
+});
+
+describe("S61-02 how long an invite link works", () => {
+  it("is a week unless INVITE_TTL_HOURS says 1 to 720 hours", () => {
+    expect(loadServerSettings({ INVITE_TTL_HOURS: "24" }).inviteTtlHours).toBe(24);
+    for (const bad of ["0", "721", "1.5", "soon"]) {
+      expect(() => loadServerSettings({ INVITE_TTL_HOURS: bad })).toThrow(
+        "INVITE_TTL_HOURS must be a whole number from 1 to 720.",
+      );
+    }
   });
 });

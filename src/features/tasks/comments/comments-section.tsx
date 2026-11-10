@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import { useId, useState, type KeyboardEvent } from "react";
 
-import { useMe } from "@/client/session";
+import { useCan, useMe } from "@/client/session";
+import { useMemberNames } from "@/features/members/queries";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { LoadError } from "@/components/ui/load-error";
@@ -97,11 +98,15 @@ function CommentItem({
   taskId: string;
 }) {
   const me = useMe();
+  const nameOf = useMemberNames();
+  // Owners and admins may delete anyone's comment (S61-06); editing stays the author's.
+  const moderates = useCan("comment.moderate");
   const { update, remove } = useCommentActions(taskId);
   const { toast } = useToast();
   const [editing, setEditing] = useState<string | null>(null);
   const mine = comment.authorId === me.id;
-  const author = mine ? t("comments.you") : t("comments.someone");
+  // Someone who has left keeps their comments; their name goes with them (S61-05).
+  const author = mine ? t("comments.you") : (nameOf(comment.authorId) ?? t("comments.someone"));
 
   if (comment.deletedAt !== null) {
     return <li className="text-sm text-fg-muted italic">{t("comments.deleted")}</li>;
@@ -173,11 +178,13 @@ function CommentItem({
           </div>
         </div>
       )}
-      {mine && !readOnly && editing === null ? (
+      {(mine || moderates) && !readOnly && editing === null ? (
         <div className="flex gap-1">
-          <Button variant="ghost" size="compact" onClick={() => setEditing(comment.body)}>
-            {t("comments.edit")}
-          </Button>
+          {mine ? (
+            <Button variant="ghost" size="compact" onClick={() => setEditing(comment.body)}>
+              {t("comments.edit")}
+            </Button>
+          ) : null}
           <ConfirmDialog
             trigger={
               <Button variant="ghost" size="compact">

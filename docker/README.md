@@ -165,6 +165,7 @@ Set these in `docker/.env`; Compose passes every one of them to the app.
 | `IDLE_TX_TIMEOUT_MS` | 30000 | Postgres ends a connection left idle inside a transaction after this many milliseconds. |
 | `MIGRATE_ON_BOOT` | true | False when migrations run as a separate step (`scripts/db-migrate.mts`). |
 | `TRUST_PROXY` | false | True behind a reverse proxy that sets `X-Forwarded-Host`, `-Proto` and `-For` (Caddy with the `https` profile does). |
+| `INVITE_TTL_HOURS` | 168 | How long an invite link works, 1 to 720 hours. |
 | `SETUP_TOKEN` | made at first start | The token first-run setup asks for, at least 16 characters; without it the app makes one and prints it once in its log. |
 | `RATE_LIMIT_READ_PER_MIN` | 600 | Reads per person per minute; 0 turns the limit off. |
 | `RATE_LIMIT_WRITE_PER_MIN` | 120 | Changes per person per minute; 0 turns the limit off. |

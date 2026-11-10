@@ -638,6 +638,23 @@ From HLD 9, LLD-backend 4.2, 5.1, 5.4 and ADR 0009 (decided: the in-house design
 | S58-10 | Settings on the server has Your account, where the password is changed (the current one is checked, the new one confirmed); the demo has no such section. | E | covered (`server-app.spec.ts`, `account-demo.spec.ts`) |
 | S58-11 | The README, the install guides and the website describe signing in and the setup token instead of warning that there is no sign-in, and `SETUP_TOKEN` is in the settings tables. | U | covered (`install-docs.test.mjs`, `website.spec.ts`) |
 
+### M2.5: Members and invites
+
+From HLD 9, LLD-backend 4.1 and 4.9, LLD-frontend 4.8 and ADR 0022. The v0.1 exit: two people on one instance share a project, assign tasks to each other and discuss them in comments. Scenarios written before building. Checklist: wrong, used, expired and revoked links, two accepts at once, the owner's protection, removed members' sessions and assignments, every route's permission and the demo are below.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S61-01 | One permission table decides every action: the owner may do everything; an admin everything but owner-only acts; a member reads everything and works on tasks, labels and comments (their own comments only) but does not manage projects, statuses, members or exports; a guest nothing. | U | covered (`permissions.test.ts`) |
+| S61-02 | An owner or admin makes an invite link for the admin or member role; only the token's hash is kept, the link works for `INVITE_TTL_HOURS` (default 168), pending links are listed with their role, maker and end but never the token, and a link can be revoked; a member cannot make, list or revoke links. | I | covered (`team.int.test.ts`, `server.test.ts`) |
+| S61-03 | Anyone with a link may ask what it is for (the workspace's name and the role); an unknown, expired, revoked or used link always gets the same `invite_invalid`; asking and joining are limited per address. | I | covered (`team.int.test.ts`) |
+| S61-04 | Joining with a name, email and password makes the person, adds them with the link's role, signs them in and uses the link up; using it again is `invite_invalid`; an email already in use is `email_taken`; of two joins at once exactly one succeeds. | I | covered (`team.int.test.ts`) |
+| S61-05 | Everyone sees the members with their name, email, role and when they joined; an owner or admin moves others between admin and member and removes them; the owner cannot be demoted or removed (`last_owner`); a removed member's sessions stop working and their tasks become unassigned, while their tasks and comments stay. | I | covered (`team.int.test.ts`) |
+| S61-06 | The API enforces the table: a member's attempts to create, edit or archive projects, change statuses, export or manage members are `forbidden`, while tasks, labels and comments work; an admin may delete others' comments, a member only their own. | I | covered (`team.int.test.ts`, `route-permissions.test.ts`) |
+| S61-07 | A task can be assigned to any member of the workspace and to nobody else (`validation_failed`); the browser store, with one person, lists that person as its only member. | U, I | covered (`team.int.test.ts`, `members.test.ts`) |
+| S61-08 | On the server, the owner makes an invite link in Settings, Members; in another browser the link shows the workspace and joins as a member; the owner sees them listed, assigns them a task, and they find it among their own tasks and comment on it, their name showing on the comment. | E | covered (`server-app.spec.ts`) |
+| S61-09 | A member sees no New project, project settings, export or member management; the owner changes a member's role and removes them, and revokes a link; a used link's page says to ask for a new one; Members and the join page have no WCAG 2.1 AA violations in either theme. | E | covered (`server-app.spec.ts`) |
+| S61-10 | The demo has no Members section, and its assignee picker offers you and Unassigned. | E | covered (`account-demo.spec.ts`) |
+
 ### M3 step 3: Migration lint
 
 From HLD 7 and LLD-backend 3.5. Migrations run at start on people's own servers and only move forward, so a statement that removes or rewrites data, or breaks the running version, fails `npm run lint:migrations` (part of `npm run check` and CI) unless the file says why it is safe.

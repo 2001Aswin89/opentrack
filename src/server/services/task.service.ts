@@ -79,9 +79,18 @@ const entry = (
   createdAt: at,
 });
 
-/** Until members exist (M2.5), the one person using the workspace is the only valid assignee. */
-function requireAssignee(ctx: ServiceContext, assigneeId: string | null | undefined): void {
-  if (assigneeId && assigneeId !== ctx.actorId) throw invalid("assigneeId", "not_a_member");
+/** A task is assigned to a member of its workspace, or to nobody (S61-07). */
+async function requireAssignee(
+  db: Db,
+  ctx: ServiceContext,
+  assigneeId: string | null | undefined,
+): Promise<void> {
+  if (!assigneeId || assigneeId === ctx.actorId) return;
+  const { rowCount } = await db.query(
+    "select 1 from membership where workspace_id = $1 and user_id::text = $2",
+    [ctx.workspaceId, assigneeId],
+  );
+  if (!rowCount) throw invalid("assigneeId", "not_a_member");
 }
 
 /** The labels' names in the order given (duplicates once); unknown ones are a validation error. */
@@ -178,7 +187,7 @@ export async function createTask(ctx: ServiceContext, input: CreateTaskInput): P
       );
     }
     const labels = await requireLabels(db, ctx, parsed.labelIds);
-    requireAssignee(ctx, parsed.assigneeId);
+    await requireAssignee(db, ctx, parsed.assigneeId);
 
     const now = ctx.now().toISOString();
     const id = ctx.newId();
@@ -354,7 +363,7 @@ export async function updateTask(
       assertTextVersion(original.textVersion, parsed.textVersion);
     }
     const labels = parsed.labelIds ? await requireLabels(db, ctx, parsed.labelIds) : undefined;
-    if (parsed.assigneeId !== undefined) requireAssignee(ctx, parsed.assigneeId);
+    if (parsed.assigneeId !== undefined) await requireAssignee(db, ctx, parsed.assigneeId);
 
     if (parsed.statusId !== undefined && parsed.statusId !== original.statusId) {
       await moveWithin(db, ctx, original, { statusId: parsed.statusId }); // to the end

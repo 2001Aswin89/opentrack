@@ -9,6 +9,7 @@ import {
   type SetupStatus,
 } from "@/shared/schemas/auth";
 import { parseOrThrow } from "@/shared/validation";
+import type { Role } from "@/shared/schemas/member";
 
 import type { Pool } from "../data/client";
 import { withTx, type Db } from "../data/tx";
@@ -30,7 +31,7 @@ const SESSION_MS = SESSION_DAYS * DAY_MS;
 /** A session's end moves forward on use, but at most once a day, to keep reads cheap. */
 const TOUCH_AFTER_MS = DAY_MS;
 
-export type Role = "owner" | "admin" | "member" | "guest";
+export type { Role };
 
 /** The signed-in person and their workspace (LLD-backend 5.2). */
 export type Principal = {
@@ -43,7 +44,7 @@ export type Principal = {
 
 type Clock = { now: () => Date };
 
-async function startSession(db: Db, userId: string, now: Date): Promise<string> {
+export async function startSession(db: Db, userId: string, now: Date): Promise<string> {
   const token = newToken();
   await db.query(
     `insert into session (token_hash, user_id, created_at, last_used_at, expires_at)

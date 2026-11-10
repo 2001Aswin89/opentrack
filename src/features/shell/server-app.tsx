@@ -6,10 +6,12 @@ import { useState } from "react";
 import { AccountProvider, type Account } from "@/client/account";
 import { DataExportProvider } from "@/client/data-export";
 import { createAuthClient, type AuthClient } from "@/client/http/auth-client";
+import { createTeamClient } from "@/client/http/team-client";
 import { createHttpRepositories } from "@/client/http/http-repositories";
 import { RepositoryProvider } from "@/client/provider";
 import { createQueryClient } from "@/client/query";
 import { SessionProvider, type Me } from "@/client/session";
+import { TeamProvider } from "@/client/team";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { LoadError } from "@/components/ui/load-error";
 import { ToastProvider } from "@/components/ui/toast";
@@ -53,6 +55,7 @@ export function ServerApp() {
   const navigation = usePathNavigation(APP_BASE_PATH);
   const [queryClient] = useState(createQueryClient);
   const [auth] = useState(() => createAuthClient(API_BASE_URL));
+  const [team] = useState(() => createTeamClient(API_BASE_URL));
   const [repositories] = useState(() =>
     createHttpRepositories({
       baseUrl: API_BASE_URL,
@@ -68,26 +71,28 @@ export function ServerApp() {
           {({ me, email }) => (
             <SessionProvider value={me}>
               <AccountProvider value={accountOf(auth, email, () => startOver(queryClient))}>
-                <DataExportProvider value={DATA_EXPORT}>
-                  <LeaveGuardProvider navigation={navigation}>
-                    <ToastProvider>
-                      <TooltipProvider>
-                        <CommandsProvider>
-                          <AppShell>
-                            <ErrorBoundary
-                              resetKey={
-                                navigation.ready ? routeToPath(navigation.route) : "loading"
-                              }
-                              onReset={() => queryClient.resetQueries()}
-                            >
-                              <DemoOutlet />
-                            </ErrorBoundary>
-                          </AppShell>
-                        </CommandsProvider>
-                      </TooltipProvider>
-                    </ToastProvider>
-                  </LeaveGuardProvider>
-                </DataExportProvider>
+                <TeamProvider value={team}>
+                  <DataExportProvider value={DATA_EXPORT}>
+                    <LeaveGuardProvider navigation={navigation}>
+                      <ToastProvider>
+                        <TooltipProvider>
+                          <CommandsProvider>
+                            <AppShell>
+                              <ErrorBoundary
+                                resetKey={
+                                  navigation.ready ? routeToPath(navigation.route) : "loading"
+                                }
+                                onReset={() => queryClient.resetQueries()}
+                              >
+                                <DemoOutlet />
+                              </ErrorBoundary>
+                            </AppShell>
+                          </CommandsProvider>
+                        </TooltipProvider>
+                      </ToastProvider>
+                    </LeaveGuardProvider>
+                  </DataExportProvider>
+                </TeamProvider>
               </AccountProvider>
             </SessionProvider>
           )}
@@ -131,7 +136,12 @@ function WhoIsThis({
       const answer = await auth.me();
       if (!answer) return null;
       return {
-        me: { id: answer.user.id, name: answer.user.name, workspaceName: answer.workspace.name },
+        me: {
+          id: answer.user.id,
+          name: answer.user.name,
+          workspaceName: answer.workspace.name,
+          role: answer.role,
+        },
         email: answer.user.email,
       };
     },

@@ -24,6 +24,7 @@ describe("L-10 simulation switches", () => {
       tasks: local.tasks,
       labels: local.labels,
       comments: local.comments,
+      members: local.members,
     };
     expect(withSimulation(repositories, { latencyMs: 0, failRate: 0 })).toBe(repositories);
   });

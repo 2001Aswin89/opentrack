@@ -111,7 +111,7 @@ test.describe("without JavaScript", () => {
       ["What does it cost?", /^Nothing\./],
       ["Where is my data?", /^In the demo, only in your browser/],
       ["Can I host it today?", /asks for a setup token/],
-      ["Can my team use it together?", /^Not yet\./],
+      ["Can my team use it together?", /^Yes\. On your own server, owners and admins invite/],
       ["How do I back up or move my data?", /^Download an export in Settings/],
       ["Do you track visitors?", /^No\./],
     ] as const) {

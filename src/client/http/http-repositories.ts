@@ -1,4 +1,5 @@
 import { AppError, ERROR_CODES, type ErrorCode, type FieldError } from "@/shared/errors";
+import type { Member } from "@/shared/schemas/member";
 import type { Task } from "@/shared/schemas/task";
 import { filterToSearch } from "@/shared/task-query";
 
@@ -146,6 +147,9 @@ export function createHttpRepositories(options: HttpOptions): Repositories {
       create: (taskId, input) => call("POST", `/tasks/${id(taskId)}/comments`, { body: input }),
       update: (commentId, input) => call("PATCH", `/comments/${id(commentId)}`, { body: input }),
       remove: (commentId) => call("DELETE", `/comments/${id(commentId)}`),
+    },
+    members: {
+      list: async () => (await call<Page<Member>>("GET", "/members")).data,
     },
   };
 }

@@ -1,3 +1,4 @@
+import type { Member } from "@/shared/schemas/member";
 import type { Activity } from "@/shared/schemas/activity";
 import type { Comment, CommentInput } from "@/shared/schemas/comment";
 import type {
@@ -120,10 +121,17 @@ export interface CommentRepository {
   remove(id: string): Promise<void>;
 }
 
+/** The people in the workspace (M2.5, TEST-PLAN S61-07): who tasks can be assigned to. */
+export interface MemberRepository {
+  /** The owner first, then admins, then members, each by name. */
+  list(): Promise<Member[]>;
+}
+
 export interface Repositories {
   projects: ProjectRepository;
   statuses: StatusRepository;
   tasks: TaskRepository;
   labels: LabelRepository;
   comments: CommentRepository;
+  members: MemberRepository;
 }

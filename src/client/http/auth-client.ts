@@ -6,6 +6,8 @@ import type {
   SignInInput,
 } from "@/shared/schemas/auth";
 
+import type { Role } from "@/shared/schemas/member";
+
 import { toError } from "./http-repositories";
 
 /**
@@ -16,6 +18,7 @@ import { toError } from "./http-repositories";
 export type MeResponse = {
   user: { id: string; name: string; email: string | null };
   workspace: { name: string };
+  role: Role;
 };
 
 export function createAuthClient(baseUrl: string, fetcher: typeof fetch = (...a) => fetch(...a)) {

@@ -6,7 +6,11 @@ import type { LocalCommands } from "./commands";
  * The repository interfaces over the synchronous commands. Every method is async, so a thrown
  * AppError reaches the UI as a rejected promise, exactly like a failed HTTP call.
  */
-export function createRepositoriesFromCommands(commands: LocalCommands): Repositories {
+export function createRepositoriesFromCommands(
+  commands: LocalCommands,
+  /** The browser's one person, its only member (S61-07). */
+  currentUserId: string,
+): Repositories {
   return {
     projects: {
       list: async (options) => commands.listProjects(options),
@@ -47,6 +51,18 @@ export function createRepositoriesFromCommands(commands: LocalCommands): Reposit
       create: async (taskId, input) => commands.createComment(taskId, input),
       update: async (id, input) => commands.updateComment(id, input),
       remove: async (id) => commands.deleteComment(id),
+    },
+    members: {
+      // Screens name the current person from the session; the store keeps no name or email.
+      list: async () => [
+        {
+          id: currentUserId,
+          name: "",
+          email: null,
+          role: "owner",
+          joinedAt: new Date(0).toISOString(),
+        },
+      ],
     },
   };
 }

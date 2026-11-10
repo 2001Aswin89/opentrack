@@ -23,6 +23,10 @@ export const qk = {
   comments: (taskId: string) => ["comments", taskId] as const,
   /** Labels, with how many tasks use each when `counts` (the labels manager). */
   labels: (counts = false) => ["labels", { counts }] as const,
+  /** The workspace's people (S61-07). */
+  members: () => ["members"] as const,
+  /** Pending invite links (S61-02); on the server only. */
+  invitations: () => ["invitations"] as const,
 };
 
 /** Everything that shows tasks or counts them; refreshed after any task change. */

@@ -298,3 +298,135 @@ test("S36-02 the app on the server has no WCAG 2.1 AA violations", async ({ page
   await expect(page.getByRole("link", { name: "Download export" })).toBeVisible();
   expect(await audit(page)).toEqual([]);
 });
+
+/** The second person, invited by the owner in S61-08. */
+const RAVI = { name: "Ravi Kumar", email: "ravi@example.com", password: "ravi's long passphrase" };
+
+const drawerOf = (page: Page) =>
+  page
+    .getByRole("complementary", { name: /^Task / })
+    .or(page.getByRole("dialog", { name: /^Task / }));
+
+test("S61-08 the owner invites someone, assigns them a task, and they comment on it", async ({
+  page,
+  browser,
+}) => {
+  await signIn(page);
+  await page.goto("/app/settings");
+  const members = page.getByRole("region", { name: "Members" });
+  await members.getByRole("button", { name: "Create invite link" }).click();
+  const link = await members.getByRole("textbox", { name: "Invite link" }).inputValue();
+  expect(link).toMatch(/\/invite\/[\w-]{43}$/);
+
+  // Another browser, signed in as nobody, opens the link and joins.
+  const ravi = await (await browser.newContext()).newPage();
+  await ravi.goto(link);
+  await expect(ravi.getByRole("heading", { level: 1, name: "Join on OpenTrack" })).toBeVisible();
+  await expect(ravi.getByText(`You're invited to ${OWNER.workspace} as member.`)).toBeVisible();
+  await ravi.getByLabel("Your name").fill(RAVI.name);
+  await ravi.getByLabel("Email").fill(RAVI.email);
+  await ravi.getByLabel("Password").fill(RAVI.password);
+  await ravi.getByRole("button", { name: `Join ${OWNER.workspace}` }).click();
+  await expect(ravi.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+
+  await page.reload();
+  await expect(members.getByText(RAVI.name)).toBeVisible();
+
+  // The owner gives Ravi a task.
+  const project = (await (
+    await page.request.post("/api/v1/projects", { data: { name: "Team work", key: "TEAM" } })
+  ).json()) as { id: string };
+  await page.request.post("/api/v1/tasks", {
+    data: { projectId: project.id, title: "Menu photos" },
+  });
+  await page.goto("/app/projects/TEAM/list?task=TEAM-1");
+  await drawerOf(page)
+    .getByRole("button", { name: /^Assignee/ })
+    .click();
+  await page.getByRole("menuitemradio", { name: RAVI.name }).click();
+  await expect(
+    drawerOf(page).getByRole("button", { name: `Assignee: ${RAVI.name}` }),
+  ).toBeVisible();
+
+  // Ravi sees it as theirs and comments.
+  await ravi.goto("/app/projects/TEAM/list?task=TEAM-1");
+  await expect(drawerOf(ravi).getByRole("button", { name: "Assignee: Me" })).toBeVisible();
+  const comments = drawerOf(ravi).getByRole("region", { name: "Comments" });
+  await comments.getByLabel("Add a comment").fill("On it today");
+  await comments.getByRole("button", { name: "Comment" }).click();
+  await expect(comments.getByText("On it today")).toBeVisible();
+
+  // The owner sees whose comment it is.
+  await page.reload();
+  const ownerComments = drawerOf(page).getByRole("region", { name: "Comments" });
+  await expect(ownerComments.getByText("On it today")).toBeVisible();
+  await expect(ownerComments.getByText(RAVI.name, { exact: true })).toBeVisible();
+});
+
+test("S61-09 a member sees no managing controls; the owner changes roles, removes and revokes", async ({
+  page,
+  browser,
+}) => {
+  const ravi = await (await browser.newContext()).newPage();
+  const signedIn = await ravi.request.post("/api/v1/auth/sign-in", {
+    data: { email: RAVI.email, password: RAVI.password },
+  });
+  expect(signedIn.status()).toBe(204);
+
+  await ravi.goto("/app");
+  await expect(ravi.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+  await expect(ravi.getByRole("button", { name: "New project" })).toHaveCount(0);
+  await ravi.goto("/app/projects/TEAM/list");
+  await expect(ravi.getByRole("heading", { level: 1, name: "Team work" })).toBeVisible();
+  await expect(ravi.getByRole("link", { name: "Project settings" })).toHaveCount(0);
+  await ravi.goto("/app/settings");
+  const theirMembers = ravi.getByRole("region", { name: "Members" });
+  await expect(theirMembers.getByText(OWNER.name)).toBeVisible();
+  await expect(theirMembers.getByRole("button", { name: "Create invite link" })).toHaveCount(0);
+  await expect(theirMembers.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+  await expect(ravi.getByRole("link", { name: "Download export" })).toHaveCount(0);
+
+  // The owner: a role change, a link made and revoked, and Ravi removed.
+  await signIn(page);
+  await page.goto("/app/settings");
+  const members = page.getByRole("region", { name: "Members" });
+  await members.getByRole("button", { name: `Role of ${RAVI.name}: Member` }).click();
+  await page.getByRole("menuitemradio", { name: "Admin" }).click();
+  await expect(page.getByText(`${RAVI.name} is now Admin.`).first()).toBeVisible();
+
+  await members.getByRole("button", { name: "Create invite link" }).click();
+  const link = await members.getByRole("textbox", { name: "Invite link" }).inputValue();
+  await members
+    .getByRole("list", { name: "Open invite links" })
+    .getByRole("button", { name: "Revoke" })
+    .click();
+  await expect(members.getByText("No open invite links.")).toBeVisible();
+  const stranger = await (await browser.newContext()).newPage();
+  await stranger.goto(link);
+  await expect(
+    stranger.getByRole("heading", { level: 1, name: "This invite link doesn't work" }),
+  ).toBeVisible();
+
+  await members.getByRole("button", { name: `Remove ${RAVI.name}` }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByText(`${RAVI.name} was removed.`).first()).toBeVisible();
+  await ravi.goto("/app");
+  await expect(ravi.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+});
+
+test("S61-09 Members and the join page have no WCAG 2.1 AA violations", async ({
+  page,
+  browser,
+}) => {
+  await signIn(page);
+  await page.goto("/app/settings");
+  const members = page.getByRole("region", { name: "Members" });
+  await members.getByRole("button", { name: "Create invite link" }).click();
+  const link = await members.getByRole("textbox", { name: "Invite link" }).inputValue();
+  await auditBothThemes(page);
+
+  const someone = await (await browser.newContext()).newPage();
+  await someone.goto(link);
+  await expect(someone.getByRole("heading", { level: 1, name: "Join on OpenTrack" })).toBeVisible();
+  await auditBothThemes(someone);
+});

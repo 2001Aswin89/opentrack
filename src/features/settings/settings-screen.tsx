@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useId } from "react";
 
 import { useDataExport } from "@/client/data-export";
+import { useCan } from "@/client/session";
 import { useDemoControls } from "@/client/demo-controls";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -14,6 +15,7 @@ import { useShortcutsEnabled } from "@/lib/commands/shortcuts-preference";
 import { t } from "@/lib/i18n";
 import { useDocumentTitle } from "@/lib/use-document-title";
 import { AccountSection } from "@/features/account/account-section";
+import { MembersSection } from "@/features/members/members-section";
 
 import { LabelsSection } from "./labels-section";
 
@@ -32,6 +34,8 @@ export function SettingsScreen() {
       <h1 className="text-xl font-semibold text-fg">{t("settings.title")}</h1>
 
       <AccountSection />
+
+      <MembersSection />
 
       <section
         aria-labelledby="settings-appearance"
@@ -91,7 +95,9 @@ function saveFile(file: Blob, name: string) {
 
 function DataSection() {
   const dataExport = useDataExport();
-  if (!dataExport) return null;
+  // Exports hold the whole workspace: owners and admins only (S61-09).
+  const exports = useCan("export.run");
+  if (!dataExport || !exports) return null;
   return (
     <section
       aria-labelledby="settings-data"

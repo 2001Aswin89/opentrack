@@ -21,6 +21,7 @@ import {
 
 import { errorMessageKey } from "@/client/errors";
 import { useMe } from "@/client/session";
+import { useMembers } from "@/features/members/queries";
 import { CategoryChip } from "@/components/ui/category-chip";
 import {
   DropdownMenu,
@@ -311,6 +312,11 @@ export function AssigneeField({
   lazy?: boolean;
 }) {
   const me = useMe();
+  const members = useMembers().data ?? [];
+  const person = <UserCircleIcon aria-hidden className="size-4 shrink-0 text-fg-secondary" />;
+  const others = members.filter((member) => member.id !== me.id);
+  // Someone who has left still shows on the tasks they had, until those are reassigned.
+  const gone = value !== null && value !== me.id && !others.some((member) => member.id === value);
   return (
     <MenuField
       label={label}
@@ -327,6 +333,9 @@ export function AssigneeField({
             <UserCircleIcon aria-hidden weight="fill" className="size-4 shrink-0 text-accent" />
           ),
         },
+        // The workspace's other people (S61-07), by name.
+        ...others.map((member) => ({ value: member.id, text: member.name, icon: person })),
+        ...(gone ? [{ value, text: t("task.formerMember"), icon: person }] : []),
         {
           value: UNASSIGNED,
           text: t("task.unassigned"),

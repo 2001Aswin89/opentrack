@@ -34,13 +34,16 @@ function clientAddress(request: Request, trustProxy: boolean): string {
  * trusted proxy, plus a larger allowance per address across all emails. Without a trusted proxy
  * the address can be made up, so the per-email count does not depend on it.
  */
-function limitSignIn(request: Request, deps: ApiDeps, email: unknown) {
+export function limitSignIn(request: Request, deps: ApiDeps, email: unknown) {
   const perTenMinutes = deps.rateLimits?.signInPerTenMinutes ?? 0;
   if (!deps.rateLimiter || perTenMinutes === 0) return;
   const address = clientAddress(request, deps.trustProxy);
   const who = typeof email === "string" ? email.trim().toLowerCase() : "";
   const keys = [
-    { key: `sign-in:${deps.trustProxy ? address : "*"}:${who}`, limit: perTenMinutes },
+    // Without an email (asking what an invite link is for) only the address counts.
+    ...(who
+      ? [{ key: `sign-in:${deps.trustProxy ? address : "*"}:${who}`, limit: perTenMinutes }]
+      : []),
     { key: `sign-in-address:${address}`, limit: perTenMinutes * ADDRESS_FACTOR },
   ];
   for (const { key, limit } of keys) {

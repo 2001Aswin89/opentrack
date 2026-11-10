@@ -684,6 +684,9 @@ Runs in a read-only `REPEATABLE READ` transaction to get a consistent snapshot. 
 
 ### 4.9 Members and invitations (M2.5)
 
+**Built in M2.5 (2026-11-10):** as below, with these choices. Links are for the admin or member role (one owner, set at first-run setup); the API returns the link's path (`/invite/<token>`) and the page adds its own address, so `PUBLIC_URL` is not needed. Joining makes a new person (an email already in use is `409 email_taken`); joining while signed in waits for multi mode, where one person can belong to several workspaces. The owner cannot be demoted or removed (`409 last_owner`); ownership transfer and the audit events wait for the audit log. Removing a member also ends their sessions. One permission table (`src/shared/domain/permissions.ts`) is checked for every signed-in route through `src/server/http/route-permissions.ts`, whose test fails for a route without an entry; screens use the same table to leave out what a role cannot do. A task's assignee must be a member (`validation_failed`, `not_a_member`).
+
+
 - `POST /invitations { role }` (admin+): creates a random 32-byte token, stores only its SHA-256 hash, expiry `INVITE_TTL_HOURS`, and returns the link `PUBLIC_URL/invite/<token>` **once**. `GET /invitations` lists pending ones (no tokens); `DELETE /invitations/{id}` revokes.
 - `GET /invite/{token}/status` (public, rate-limited per IP): `{ valid, workspaceName, role }` or a generic invalid result (`410 invite_invalid` covers unknown, expired, revoked and used, so tokens can't be probed).
 - `POST /invite/{token}/accept { email, password, name }` or, when signed in, an empty body. One transaction: lock the invitation row (`for update`), check it is still valid, create the user through the auth library if needed, insert the membership with the invitation's role, set `accepted_by/accepted_at`. A second accept gets `410`.

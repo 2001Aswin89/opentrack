@@ -1,3 +1,4 @@
+import { listMembers } from "../services/member.service";
 import type { Repositories } from "@/client/repositories";
 
 import {
@@ -83,6 +84,9 @@ export function serviceRepositories(ctx: ServiceContext): Repositories {
       create: (taskId, input) => createComment(ctx, taskId, input),
       update: (id, input) => updateComment(ctx, id, input),
       remove: (id) => deleteComment(ctx, id),
+    },
+    members: {
+      list: () => listMembers(ctx),
     },
   };
 }

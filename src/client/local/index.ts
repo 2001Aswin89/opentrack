@@ -63,5 +63,5 @@ export function createLocalRepositories(options: LocalRepositoriesOptions): {
     seed();
   };
 
-  return { store, reset, repositories: createRepositoriesFromCommands(commands) };
+  return { store, reset, repositories: createRepositoriesFromCommands(commands, currentUserId) };
 }

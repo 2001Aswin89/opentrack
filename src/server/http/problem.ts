@@ -23,6 +23,9 @@ const STATUS: Record<ErrorCode, number> = {
   invalid_credentials: 401,
   invalid_setup_token: 403,
   setup_completed: 409,
+  invite_invalid: 410,
+  email_taken: 409,
+  last_owner: 409,
   rate_limited: 429,
   internal_error: 500,
 };
@@ -45,6 +48,9 @@ const TITLE: Record<ErrorCode, string> = {
   invalid_credentials: "Wrong email or password",
   invalid_setup_token: "Wrong setup token",
   setup_completed: "Already set up",
+  invite_invalid: "Invite link not valid",
+  email_taken: "Email already in use",
+  last_owner: "The owner stays",
   rate_limited: "Too many requests",
   internal_error: "Something went wrong",
 };
