@@ -104,7 +104,9 @@ describe("S39-03 each guide explains the first sign-in before its first command"
     it(`${guide}: the setup token, and that APP_BIND keeps it private`, () => {
       const text = read(guide);
       const note = text.indexOf("Your first sign-in.");
-      const firstCommand = text.indexOf("```bash");
+      // A guide with no commands at all (Render) still explains it first.
+      const command = text.indexOf("```bash");
+      const firstCommand = command === -1 ? text.length : command;
       expect(note).toBeGreaterThan(-1);
       expect(note).toBeLessThan(firstCommand);
       expect(text.slice(note, firstCommand)).toMatch(/setup token/);

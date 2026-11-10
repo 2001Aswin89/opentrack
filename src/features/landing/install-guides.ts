@@ -10,4 +10,5 @@ export type InstallGuideFile = { id: string; label: MessageKey; path: string };
 export const INSTALL_GUIDES: InstallGuideFile[] = [
   { id: "server", label: "install.onServer", path: "docker/guides/vps.md" },
   { id: "computer", label: "install.onComputer", path: "docker/guides/own-computer.md" },
+  { id: "render", label: "install.onRender", path: "docker/guides/render.md" },
 ];

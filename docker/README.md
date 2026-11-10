@@ -3,8 +3,8 @@
 OpenTrack is one container and a Postgres database. These steps run both with Docker Compose on
 any machine with Docker: a 1 GB virtual server, a home server or your own computer.
 
-Step by step from nothing: [on a 1 GB virtual server](guides/vps.md) or
-[on your own computer](guides/own-computer.md).
+Step by step from nothing: [on a 1 GB virtual server](guides/vps.md),
+[on your own computer](guides/own-computer.md) or [on Render](guides/render.md) (no command line).
 
 > **Your first sign-in.** The first time you open OpenTrack it asks for a setup token, then you
 > make the owner account. The app prints the token in its log when it first starts

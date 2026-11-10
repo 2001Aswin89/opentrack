@@ -16,7 +16,8 @@ docker compose up -d --build   # then open http://localhost:3000/app
 The first visit asks for the setup token the app prints in its log (`docker compose logs app`),
 then you make your account. It opens to your own computer only until you give it a domain with
 HTTPS. Step by step:
-[on a 1 GB server](docker/guides/vps.md) or [on your own computer](docker/guides/own-computer.md).
+[on a 1 GB server](docker/guides/vps.md), [on your own computer](docker/guides/own-computer.md)
+or [on Render](docker/guides/render.md), with no command line.
 [`docker/README.md`](docker/README.md) covers your own domain with HTTPS, backups, moving data with
 an export (the demo can download one too), upgrades and every setting.
 
@@ -39,6 +40,8 @@ an export (the demo can download one too), upgrades and every setting.
 | [`docs/LLD-frontend.md`](docs/LLD-frontend.md) | Screens, state, drag and drop |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | Design system: colours, type, components, writing style |
 | [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md) | Test scenarios for every step |
+| [`CHANGELOG.md`](CHANGELOG.md) | What changed in each release |
+| [`docs/RELEASING.md`](docs/RELEASING.md) | Making a release |
 | [`docs/PUBLISHING.md`](docs/PUBLISHING.md) | Publishing the demo site, screenshots and brand files |
 | [`docker/README.md`](docker/README.md) | Self-hosting: install, HTTPS, backups, export and import, upgrades, settings |
 | [`docs/api/openapi.json`](docs/api/openapi.json) | The HTTP API (OpenAPI 3.1), also served at `/api/v1/openapi.json` |

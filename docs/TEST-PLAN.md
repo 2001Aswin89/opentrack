@@ -913,6 +913,16 @@ Found by the golden path after saved views: text typed for the next task while t
 |---|---|---|---|
 | S60-01 | In quick add, the next title typed while the previous task is still being saved is kept, also when it is the project's first task and the empty list turns into the list; pressing Enter then adds it. | E | covered (`quick-add-draft.spec.ts`) |
 
+### Release v0.1
+
+From PLAN.md M3 (release workflow, one-click templates) and M4 (semantic versions with a changelog). Scenarios written before building. Checklist: a wrong tag, a missing date, the gates before tagging, a hosting template that sets only real settings.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S62-01 | A release's notes are its section of `CHANGELOG.md`; a tag that is not `package.json`'s version, or a section without its date, is refused before the image is published; the changelog has a section for the current version. | U | covered (`release.test.mjs`) |
+| S62-02 | `docs/RELEASING.md` names only real npm scripts and files and runs every gate before the tag. | U | covered (`release.test.mjs`) |
+| S62-03 | The Render blueprint sets only settings in the settings reference, including the database, the setup token and the proxy, checks the real health address on the image's port and uses the Compose file's Postgres version; its guide passes the install-guide checks and is on the install page. | U | covered (`release.test.mjs`, `install-docs.test.mjs`, `website.test.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

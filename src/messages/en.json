@@ -498,6 +498,7 @@
   "install.choose": "Where to run it",
   "install.onServer": "On a server",
   "install.onComputer": "On your computer",
+  "install.onRender": "On Render",
   "install.moreHeading": "Everything else",
   "install.moreBody": "HTTPS on your own domain, other reverse proxies, every setting, backups and upgrades are in the full self-hosting guide.",
   "shortcuts.title": "Keyboard shortcuts",
