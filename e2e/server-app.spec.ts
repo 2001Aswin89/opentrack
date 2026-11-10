@@ -78,7 +78,10 @@ test("S58-09 a new instance is set up on its screen, and the owner signs out and
   await page.getByLabel("Email").fill(OWNER.email);
   await page.getByLabel("Password").fill("not the password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("alert")).toHaveText(/That email and password don't match/);
+  // Within the page: Next.js has an alert region of its own, for announcing route changes.
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    /That email and password don't match/,
+  );
 
   await page.getByLabel("Password").fill(OWNER.password);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -103,12 +106,23 @@ test("S58-10 settings change the password, checking the current one", async ({ p
   await expect(account.getByText("The two new passwords are different.")).toBeVisible();
   await change("not it", "a newer passphrase");
   await expect(account.getByText("That isn't your current password.")).toBeVisible();
+  // The form empties once the server has taken the new password.
+  const changed = async () => {
+    await expect(account.getByLabel("Current password")).toHaveValue("");
+    await expect(page.getByText("Password changed.").first()).toBeVisible();
+  };
   await change(OWNER.password, "a newer passphrase");
-  await expect(page.getByText("Password changed.").first()).toBeVisible();
+  await changed();
+  // The new password signs in; the old one no longer does.
+  const signInWith = (password: string) =>
+    page.request.post("/api/v1/auth/sign-in", { data: { email: OWNER.email, password } });
+  expect((await signInWith(OWNER.password)).status()).toBe(401);
+  expect((await signInWith("a newer passphrase")).status()).toBe(204);
 
   // Back again, for the tests that follow.
   await change("a newer passphrase", OWNER.password);
-  await expect(page.getByText("Password changed.").first()).toBeVisible();
+  await changed();
+  expect((await signInWith(OWNER.password)).status()).toBe(204);
 });
 
 test("S25-01 the app opens on the server, knows the workspace and the person", async ({ page }) => {
