@@ -17,6 +17,7 @@ describe("S4-03 S4-27 list state in the URL", () => {
       ...NO_FILTERS,
       sort: "due",
       dir: "desc",
+      group: "status",
       collapsed: ["a", "b"],
       task: "MBW-12",
     });
@@ -27,9 +28,18 @@ describe("S4-03 S4-27 list state in the URL", () => {
       ...NO_FILTERS,
       sort: "board",
       dir: undefined,
+      group: "status",
       collapsed: [],
       task: undefined,
     });
+  });
+
+  it("S11-01 reads the grouping, falling back to status, and keeps it out of the URL by default", () => {
+    expect(parse("group=priority").group).toBe("priority");
+    expect(parse("group=none").group).toBe("none");
+    expect(parse("group=assignee").group).toBe("status");
+    expect(toSearchParams(listStateToSearch(parse("group=none"))).toString()).toBe("group=none");
+    expect(toSearchParams(listStateToSearch(parse("group=status"))).toString()).toBe("");
   });
 
   it("leaves defaults out of the URL and round-trips the rest", () => {

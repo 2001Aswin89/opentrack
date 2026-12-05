@@ -395,5 +395,15 @@
   "palette.shortcuts": "Keyboard shortcuts",
   "palette.noResults": "Nothing matches “{query}”.",
   "palette.keysHint": "Ctrl K",
-  "palette.keysHintMac": "⌘K"
+  "palette.keysHintMac": "⌘K",
+  "list.groupBy": "Group by: {group}",
+  "list.groupByLabel": "Group by",
+  "list.groupStatus": "Status",
+  "list.groupPriority": "Priority",
+  "list.groupNone": "No grouping",
+  "list.allTasks": "All tasks",
+  "list.columns": "Columns",
+  "list.columnsLabel": "Show columns",
+  "quickAdd.addWithPriority": "Add a task with priority {priority}",
+  "quickAdd.addToList": "Add a task"
 }

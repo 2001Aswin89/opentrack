@@ -48,6 +48,7 @@ function matchesAssignee(task: StoredTask, assignee: string | undefined, me: str
 export function matchesFilter(task: StoredTask, filter: TaskFilter, ctx: QueryContext): boolean {
   if (task.deletedAt !== null || task.projectId !== filter.projectId) return false;
   if (filter.statusId && task.statusId !== filter.statusId) return false;
+  if (filter.statusIds?.length && !filter.statusIds.includes(task.statusId)) return false;
 
   const parent = filter.parentId ?? "none";
   if (parent === "none" ? task.parentId !== null : task.parentId !== parent) return false;

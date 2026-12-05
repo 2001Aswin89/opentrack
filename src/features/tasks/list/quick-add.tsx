@@ -6,6 +6,7 @@ import { errorMessageKey } from "@/client/errors";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
+import type { Priority } from "@/shared/schemas/task";
 
 import { useCreateTask } from "../queries";
 
@@ -17,6 +18,7 @@ import { useCreateTask } from "../queries";
 export function QuickAdd({
   projectId,
   statusId,
+  priority,
   label,
   focusRequest,
   onCancel,
@@ -25,6 +27,8 @@ export function QuickAdd({
   projectId: string;
   /** Omitted: the project's first status. */
   statusId?: string;
+  /** The group's priority, when the list is grouped by priority. */
+  priority?: Priority;
   /** Names the field for screen readers, e.g. "Add a task to To do". */
   label: string;
   /** Changes each time focus is asked for (the + button, `c` or New task); 0 means never. */
@@ -50,7 +54,7 @@ export function QuickAdd({
     if (!text || busy.current) return;
     busy.current = true;
     try {
-      const task = await create.mutateAsync({ projectId, statusId, title: text });
+      const task = await create.mutateAsync({ projectId, statusId, priority, title: text });
       setTitle("");
       setAnnouncement(t("quickAdd.added", { key: task.key }));
     } catch (error) {

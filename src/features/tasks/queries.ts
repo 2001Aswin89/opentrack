@@ -15,6 +15,7 @@ import type { CreateLabelInput } from "@/shared/schemas/label";
 import type {
   CreateTaskInput,
   MoveTaskInput,
+  TaskCountGroup,
   TaskFilter,
   UpdateTaskInput,
 } from "@/shared/schemas/task";
@@ -34,7 +35,18 @@ export function useBoard(projectId: string, filter: BoardFilter = {}) {
   });
 }
 
-/** One status group of the list, loaded a page at a time. */
+/** Matching tasks per status or priority, for list group headers (S11-06). */
+export function useTaskCounts(filter: TaskFilter, by: TaskCountGroup, enabled: boolean) {
+  const { tasks } = useRepositories();
+  return useQuery({
+    queryKey: qk.taskCounts(filter, by),
+    queryFn: () => tasks.counts(filter, by),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+/** One group of the list, loaded a page at a time. */
 export function useStatusTasks(filter: TaskFilter, enabled: boolean) {
   const { tasks } = useRepositories();
   return useInfiniteQuery({

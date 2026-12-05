@@ -618,6 +618,8 @@ limit? (1..200, default 50)  cursor?
 
 **Board** (`GET /projects/{id}/board`, R31): accepts the same filters as `GET /tasks` plus `perColumn` (default 30, max 100) and returns `{ columns: [{ statusId, count, tasks, nextCursor }] }` for every status in one request: one lateral-join query for the first page of each column and one grouped count. "Load more" in a column uses `GET /tasks?statusId=...&cursor=...`. Counts and cards exclude deleted tasks and subtasks.
 
+**Counts** (`GET /tasks/counts?by=status|priority`, added in M1.5 step 3 for list groups): accepts the same filters as `GET /tasks`, including `statusIds` (any of several statuses), and returns `{ [statusId or priority]: count }` from one grouped count; groups with no tasks are left out.
+
 Subtasks never appear as board cards. They keep a status (for completion) and a position in their status column, but in v0.1 they are listed under their parent ordered by `number`.
 
 **Project counts**: `GET /projects?include=counts` adds `taskCount` and `openTaskCount` (one grouped query). Only the project index page requests them; the sidebar never does (R31).

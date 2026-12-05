@@ -15,6 +15,8 @@ import {
   type CreateTaskInput,
   type MoveTaskInput,
   type Task,
+  type TaskCountGroup,
+  type TaskCounts,
   type TaskFilter,
   type UpdateTaskInput,
 } from "@/shared/schemas/task";
@@ -42,6 +44,17 @@ export function createTaskCommands(ctx: CommandContext) {
       options?.limit ?? DEFAULT_PAGE_SIZE,
     );
     return { data: result.data.map(createTaskView(data())), nextCursor: result.nextCursor };
+  }
+
+  function countTasks(filter: TaskFilter, by: TaskCountGroup): TaskCounts {
+    const parsed = parseOrThrow(TaskFilterSchema, filter);
+    ctx.requireProject(parsed.projectId);
+    const counts: TaskCounts = {};
+    for (const task of ctx.queryTasks(parsed)) {
+      const key = by === "status" ? task.statusId : String(task.priority);
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    return counts;
   }
 
   function getTask(id: string): Task {
@@ -229,6 +242,7 @@ export function createTaskCommands(ctx: CommandContext) {
 
   return {
     listTasks,
+    countTasks,
     getTask,
     getTaskByKey,
     createTask,

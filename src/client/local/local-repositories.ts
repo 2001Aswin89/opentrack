@@ -22,6 +22,7 @@ export function createRepositoriesFromCommands(commands: LocalCommands): Reposit
     },
     tasks: {
       list: async (filter, options) => commands.listTasks(filter, options),
+      counts: async (filter, by) => commands.countTasks(filter, by),
       get: async (id) => commands.getTask(id),
       getByKey: async (key) => commands.getTaskByKey(key),
       create: async (input) => commands.createTask(input),

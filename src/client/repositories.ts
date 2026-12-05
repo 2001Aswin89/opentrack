@@ -12,6 +12,8 @@ import type {
   CreateTaskInput,
   MoveTaskInput,
   Task,
+  TaskCountGroup,
+  TaskCounts,
   TaskFilter,
   UpdateTaskInput,
 } from "@/shared/schemas/task";
@@ -54,6 +56,8 @@ export interface StatusRepository {
 
 export interface TaskRepository {
   list(filter: TaskFilter, options?: { cursor?: string; limit?: number }): Promise<Page<Task>>;
+  /** Matching tasks per status or priority, for list group headers (one request). */
+  counts(filter: TaskFilter, by: TaskCountGroup): Promise<TaskCounts>;
   get(id: string): Promise<Task>;
   /** "WEB-12"; rejects with AppError("not_found"). */
   getByKey(key: string): Promise<Task>;

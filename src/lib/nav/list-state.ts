@@ -14,11 +14,16 @@ import type { SearchInit } from "./routes";
 
 /**
  * List view state kept in the URL (LLD-frontend 5.1), so it survives a reload and can be shared:
- * filters (`q`, `status`, `priority`, `label`, `due`), `sort`, `dir`, `collapsed` (status ids)
- * and `task` (the open task's key). Invalid values are dropped silently; defaults are left out.
+ * filters (`q`, `status`, `priority`, `label`, `due`), `sort`, `dir`, `group`, `collapsed` (group
+ * ids) and `task` (the open task's key). Invalid values are dropped silently; defaults are left out.
  */
 
 export type SortDirection = "asc" | "desc";
+
+/** How the list groups its tasks (LLD-frontend 4.3); by assignee waits for members (M2.5). */
+export const LIST_GROUPS = ["status", "priority", "none"] as const;
+export type ListGroup = (typeof LIST_GROUPS)[number];
+export const DEFAULT_GROUP: ListGroup = "status";
 
 export type ListFilters = {
   q: string;
@@ -31,6 +36,7 @@ export type ListFilters = {
 export type ListState = ListFilters & {
   sort: TaskSort;
   dir: SortDirection | undefined;
+  group: ListGroup;
   collapsed: string[];
   task: string | undefined;
 };
@@ -47,6 +53,8 @@ export const NO_FILTERS: ListFilters = {
 
 const isSort = (value: string | null): value is TaskSort =>
   (TASK_SORTS as readonly (string | null)[]).includes(value);
+const isGroup = (value: string | null): value is ListGroup =>
+  (LIST_GROUPS as readonly (string | null)[]).includes(value);
 const isDue = (value: string | null): value is DueFilter =>
   (DUE_FILTERS as readonly (string | null)[]).includes(value);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -60,6 +68,7 @@ export function parseListState(search: URLSearchParams): ListState {
   const dir = search.get("dir");
   const task = search.get("task");
   const due = search.get("due");
+  const group = search.get("group");
   const parsedTask = task ? parseTaskKey(task) : null;
   return {
     q: (search.get("q") ?? "").slice(0, TASK_SEARCH_MAX_LENGTH),
@@ -71,6 +80,7 @@ export function parseListState(search: URLSearchParams): ListState {
     due: isDue(due) ? due : undefined,
     sort: isSort(sort) ? sort : DEFAULT_SORT,
     dir: dir === "asc" || dir === "desc" ? dir : undefined,
+    group: isGroup(group) ? group : DEFAULT_GROUP,
     collapsed: list(search, "collapsed"),
     task: parsedTask ? `${parsedTask.projectKey}-${parsedTask.number}` : undefined,
   };
@@ -89,6 +99,7 @@ export function listStateToSearch(state: ListState): SearchInit {
     due: state.due,
     sort: state.sort === DEFAULT_SORT ? undefined : state.sort,
     dir: state.dir,
+    group: state.group === DEFAULT_GROUP ? undefined : state.group,
     collapsed: joined(state.collapsed),
     task: state.task,
   };
@@ -105,9 +116,9 @@ export function hasFilters(state: ListFilters): boolean {
 }
 
 /**
- * The repository filter for the list's state. Status is not part of it: the list shows one group
- * per status and a status filter only chooses which groups appear. `today` is the viewer's date,
- * so "overdue" never depends on the server's time zone (LLD-backend 4.4).
+ * The repository filter for the list's state. Grouped by status, the status filter is not part of
+ * it (it only chooses which groups appear); grouped otherwise, it is (`statusIds`). `today` is the
+ * viewer's date, so "overdue" never depends on the server's time zone (LLD-backend 4.4).
  */
 export function toTaskFilter(
   state: ListState,
@@ -117,6 +128,7 @@ export function toTaskFilter(
   return {
     projectId,
     q: state.q.trim() || undefined,
+    statusIds: state.group !== "status" && state.status.length > 0 ? state.status : undefined,
     priority: state.priority.length > 0 ? state.priority : undefined,
     labelId: state.label.length > 0 ? state.label : undefined,
     due: state.due,
