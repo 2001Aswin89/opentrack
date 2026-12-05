@@ -5,6 +5,9 @@ import { createRef, type RefObject } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setupLocal } from "@/client/local/testing";
+// The app loads the Markdown renderer when Preview first opens; loading it here keeps the
+// Preview tests from waiting on that import, whose speed varies (S13-03).
+import "@/components/markdown-text";
 import type { Repositories } from "@/client/repositories";
 import { parseListState } from "@/lib/nav/list-state";
 import { renderWithApp, TEST_ME } from "@/test/render-with-app";
