@@ -34,3 +34,23 @@ export const ReorderStatusInputSchema = z.strictObject({
 });
 
 export type ReorderStatusInput = z.input<typeof ReorderStatusInputSchema>;
+
+/**
+ * Rename or change category (LLD-backend 4.5); `version` is the status version the edit is based
+ * on. A category change makes the tasks in the status done or not done to match.
+ */
+export const UpdateStatusInputSchema = z.strictObject({
+  name: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(STATUS_NAME_MAX_LENGTH))),
+  category: z.optional(z.enum(STATUS_CATEGORIES)),
+  version: z.int().check(z.positive()),
+});
+
+export type UpdateStatusInput = z.input<typeof UpdateStatusInputSchema>;
+
+/** A status is deleted only after its tasks move to another status of the same project. */
+export const DeleteStatusInputSchema = z.strictObject({ moveTasksTo: z.uuid() });
+
+export type DeleteStatusInput = z.input<typeof DeleteStatusInputSchema>;
+
+/** At most this many live tasks move in one status deletion (LLD-backend 4.5). */
+export const MAX_TASKS_MOVED_ON_DELETE = 1000;

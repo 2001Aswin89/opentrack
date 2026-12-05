@@ -3,10 +3,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useRepositories } from "@/client/provider";
-import { qk } from "@/client/query";
+import { qk, TASK_QUERY_ROOTS } from "@/client/query";
 import { createProjectFromTemplate } from "@/client/templates";
 import { t } from "@/lib/i18n";
 import type { CreateProjectInput, Project, UpdateProjectInput } from "@/shared/schemas/project";
+import type {
+  CreateStatusInput,
+  DeleteStatusInput,
+  ReorderStatusInput,
+  UpdateStatusInput,
+} from "@/shared/schemas/status";
 import type { ProjectTemplate } from "@/shared/templates";
 
 /** The sidebar list: no counts (R31). */
@@ -82,5 +88,57 @@ export function useSetProjectArchived() {
     mutationFn: ({ id, archived }: { id: string; archived: boolean }) =>
       projects.setArchived(id, archived),
     onSuccess: refresh,
+  });
+}
+
+/**
+ * After a status change (M2.5 step 2): the project's statuses, and everything that shows tasks,
+ * as columns, groups, completion and history follow.
+ */
+function useRefreshStatuses(projectKey: string) {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: qk.project(projectKey) }),
+      ...TASK_QUERY_ROOTS.map((root) => queryClient.invalidateQueries({ queryKey: [root] })),
+    ]);
+}
+
+export function useCreateStatus(project: { id: string; key: string }) {
+  const { statuses } = useRepositories();
+  const refresh = useRefreshStatuses(project.key);
+  return useMutation({
+    mutationFn: (input: CreateStatusInput) => statuses.create(project.id, input),
+    onSettled: refresh,
+  });
+}
+
+export function useUpdateStatus(projectKey: string) {
+  const { statuses } = useRepositories();
+  const refresh = useRefreshStatuses(projectKey);
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdateStatusInput }) =>
+      statuses.update(id, input),
+    onSettled: refresh,
+  });
+}
+
+export function useReorderStatus(projectKey: string) {
+  const { statuses } = useRepositories();
+  const refresh = useRefreshStatuses(projectKey);
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: ReorderStatusInput }) =>
+      statuses.reorder(id, input),
+    onSettled: refresh,
+  });
+}
+
+export function useDeleteStatus(projectKey: string) {
+  const { statuses } = useRepositories();
+  const refresh = useRefreshStatuses(projectKey);
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: DeleteStatusInput }) =>
+      statuses.remove(id, input),
+    onSettled: refresh,
   });
 }

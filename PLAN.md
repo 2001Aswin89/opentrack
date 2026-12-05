@@ -119,6 +119,7 @@ Estimates assume **one developer working full-time: about 11-15 weeks to v0.1**.
 - Exit: two people on one instance can share a project, assign tasks to each other and discuss them in comments.
 - **Built ahead of M2, on the browser store** (frontend first, as in M1; the server implements the same repository methods in M2):
   - **Step 1 done (2026-10-22): labels manager.** Settings lists every label with its colour and how many tasks use it; rename in place, recolour from the swatch, delete after a confirmation that says how many tasks lose it (history keeps the name), and add new labels. All 7 scenarios covered.
+  - **Step 2 done (2026-10-22): statuses editor.** Project settings list the statuses in board order: rename in place, change category (tasks become done or not done to match), reorder by dragging, with the keyboard or with Move up and Move down, add up to 20, and delete after choosing where the tasks go (each moved task's history says why; the last status stays). Archived projects show them read-only. All 8 scenarios covered. Left for M2.5 proper: members, invites, comments and the real assignee picker (these need users and sign-in), and the full accessibility audit.
 
 **M3: Self-hosting release, v0.1 (about 1 week)**
 - Dockerfile (multi-stage, non-root), `docker-compose.yml` (app + Postgres + volume), `.env.example`, migrations on boot (direct connection), `/healthz` and `/readyz`.

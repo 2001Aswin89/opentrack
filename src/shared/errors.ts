@@ -10,6 +10,8 @@ export const ERROR_CODES = [
   "key_taken",
   "label_exists",
   "status_name_taken",
+  "last_status",
+  "too_many_tasks",
   "project_archived",
   "version_conflict",
   "forbidden",
