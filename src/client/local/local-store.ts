@@ -1,4 +1,4 @@
-import type { Project } from "@/shared/schemas/project";
+import { emptyDemoData, type DemoData } from "./local-data";
 
 /**
  * Browser storage for the demo (docs/LLD-frontend.md 3.2): data lives in memory and is written
@@ -7,12 +7,6 @@ import type { Project } from "@/shared/schemas/project";
  */
 
 export const DEMO_STORAGE_KEY = "opentrack.demo.v1";
-export const DEMO_SCHEMA_VERSION = 1;
-
-export type DemoData = {
-  schemaVersion: typeof DEMO_SCHEMA_VERSION;
-  projects: Project[];
-};
 
 /** The subset of the Web Storage API the store needs (window.localStorage satisfies it). */
 export interface KeyValueStorage {
@@ -24,33 +18,22 @@ export type LocalStoreOptions = {
   storage: KeyValueStorage | null;
   /** "immediate" for tests; "batched" (end of the current task) in the browser. */
   writes?: "immediate" | "batched";
+  /** Upgrades stored data from older schema versions; null when unreadable. */
+  upgrade?: (raw: unknown) => DemoData | null;
 };
-
-function emptyData(): DemoData {
-  return { schemaVersion: DEMO_SCHEMA_VERSION, projects: [] };
-}
-
-function load(storage: KeyValueStorage | null): DemoData {
-  if (!storage) return emptyData();
-  try {
-    const raw = storage.getItem(DEMO_STORAGE_KEY);
-    if (!raw) return emptyData();
-    const parsed = JSON.parse(raw) as Partial<DemoData>;
-    if (parsed.schemaVersion !== DEMO_SCHEMA_VERSION || !Array.isArray(parsed.projects)) {
-      return emptyData();
-    }
-    return { schemaVersion: DEMO_SCHEMA_VERSION, projects: parsed.projects };
-  } catch {
-    return emptyData();
-  }
-}
 
 export class LocalStore {
   private data: DemoData;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** True when nothing usable was in storage, so the caller may add sample data. */
+  readonly startedEmpty: boolean;
 
   constructor(private readonly options: LocalStoreOptions) {
-    this.data = load(options.storage);
+    const loaded = this.load();
+    this.data = loaded?.data ?? emptyDemoData();
+    this.startedEmpty = loaded === null;
+    // Save upgraded data at once, so ids created by the upgrade stay the same on every load.
+    if (loaded?.upgraded) this.flush();
   }
 
   read(): DemoData {
@@ -60,7 +43,7 @@ export class LocalStore {
   /** Re-reads storage, for example after another tab changed it. */
   reload(): void {
     if (this.timer) return; // a local write is pending; it will overwrite storage anyway
-    this.data = load(this.options.storage);
+    this.data = this.load()?.data ?? emptyDemoData();
   }
 
   update(change: (data: DemoData) => DemoData): void {
@@ -76,6 +59,21 @@ export class LocalStore {
       this.options.storage?.setItem(DEMO_STORAGE_KEY, JSON.stringify(this.data));
     } catch {
       // Storage full or blocked (private mode): the demo keeps working in memory.
+    }
+  }
+
+  private load(): { data: DemoData; upgraded: boolean } | null {
+    const { storage, upgrade } = this.options;
+    if (!storage) return null;
+    try {
+      const raw = storage.getItem(DEMO_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed: unknown = JSON.parse(raw);
+      if (!upgrade) return { data: parsed as DemoData, upgraded: false };
+      const data = upgrade(parsed);
+      return data ? { data, upgraded: data !== parsed } : null;
+    } catch {
+      return null;
     }
   }
 

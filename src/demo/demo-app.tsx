@@ -7,6 +7,8 @@ import { createLocalRepositories } from "@/client/local";
 import { DEMO_STORAGE_KEY } from "@/client/local/local-store";
 import { RepositoryProvider } from "@/client/provider";
 import { createQueryClient } from "@/client/query";
+import { ThemeSelect } from "@/components/ui/theme-select";
+import { ToastProvider } from "@/components/ui/toast";
 import { NavigationProvider } from "@/lib/nav/context";
 import { useHashNavigation } from "@/lib/nav/hash-navigation";
 import { t } from "@/lib/i18n";
@@ -28,7 +30,13 @@ function browserStorage() {
 export function DemoApp() {
   const navigation = useHashNavigation();
   const [{ repositories, store }] = useState(() =>
-    createLocalRepositories({ storage: browserStorage(), writes: "batched" }),
+    createLocalRepositories({
+      storage: browserStorage(),
+      writes: "batched",
+      translate: t,
+      // Sample projects on a first visit; never while prerendering the page, which has no storage.
+      seed: typeof window === "undefined" ? "none" : "sample",
+    }),
   );
   const [queryClient] = useState(createQueryClient);
 
@@ -52,14 +60,18 @@ export function DemoApp() {
     <RepositoryProvider value={repositories}>
       <QueryClientProvider client={queryClient}>
         <NavigationProvider value={navigation}>
-          <div className="flex min-h-dvh flex-col">
-            <p className="border-b border-border bg-surface-muted px-4 py-2 text-xs text-fg-secondary">
-              {t("app.demoNotice")}
-            </p>
-            <main className="flex flex-1 flex-col">
-              <DemoOutlet />
-            </main>
-          </div>
+          <ToastProvider>
+            <div className="flex min-h-dvh flex-col">
+              {/* Demo chrome; the theme choice moves to the user menu with the app shell (M1 step 3). */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-muted px-4 py-1.5">
+                <p className="text-xs text-fg-secondary">{t("app.demoNotice")}</p>
+                <ThemeSelect />
+              </div>
+              <main className="flex flex-1 flex-col">
+                <DemoOutlet />
+              </main>
+            </div>
+          </ToastProvider>
         </NavigationProvider>
       </QueryClientProvider>
     </RepositoryProvider>

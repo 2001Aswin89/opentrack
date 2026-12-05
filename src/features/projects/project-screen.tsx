@@ -9,6 +9,8 @@ import { t, type MessageKey } from "@/lib/i18n";
 import { isAppError } from "@/shared/errors";
 import { paletteVar } from "@/shared/palette";
 
+import { TaskPreview } from "@/features/tasks/task-preview";
+
 import { useProject } from "./queries";
 
 const VIEW_LABELS: Record<ProjectView, MessageKey> = {
@@ -78,6 +80,7 @@ export function ProjectScreen({ projectKey, view }: { projectKey: string; view: 
           </nav>
 
           <p className="text-sm text-fg-muted">{t(VIEW_PLACEHOLDERS[view])}</p>
+          <TaskPreview project={project.data} view={view} />
         </>
       )}
     </div>

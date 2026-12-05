@@ -32,6 +32,7 @@ export const TOKEN_SCALES = {
     "danger-fill-hover",
     "warning",
     "success",
+    "overlay",
   ],
   text: ["xs", "sm", "base", "md", "lg", "xl", "2xl"],
   radius: ["control", "chip", "card", "dialog"],

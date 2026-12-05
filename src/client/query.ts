@@ -6,6 +6,9 @@ import { isAppError } from "@/shared/errors";
 export const qk = {
   projects: (archived = false) => ["projects", { archived }] as const,
   project: (key: string) => ["project", key.toUpperCase()] as const,
+  board: (projectId: string, filter: Record<string, unknown> = {}) =>
+    ["board", projectId, filter] as const,
+  task: (key: string) => ["task", key.toUpperCase()] as const,
 };
 
 const LIST_STALE_TIME_MS = 30_000;

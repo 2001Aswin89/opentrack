@@ -8,6 +8,8 @@ export const ERROR_CODES = [
   "not_found",
   "conflict",
   "key_taken",
+  "label_exists",
+  "project_archived",
   "version_conflict",
   "forbidden",
   "unauthenticated",

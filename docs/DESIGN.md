@@ -271,7 +271,7 @@ Rules:
 
 ## 9. Components
 
-Built on shadcn/ui components copied into `components/ui`, **restyled with these tokens; none ships in its default look**.
+Built in `components/ui` as our own shadcn-style components on Radix primitives, styled only with these tokens (no third-party default look).
 
 | Component | Appearance and behaviour |
 |---|---|
