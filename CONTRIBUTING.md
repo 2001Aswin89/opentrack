@@ -38,6 +38,23 @@ These come from [`docs/HLD.md`](docs/HLD.md) section 4.4 and [`docs/DESIGN.md`](
 4. **Accessibility.** Keyboard access, visible focus, labels on every control, and WCAG AA contrast (the token tests enforce contrast).
 5. **Tests.** New logic comes with unit tests; bug fixes come with a test that fails without the fix.
 
+## Branches
+
+OpenTrack uses **feature branches**. `main` is always releasable; nobody commits to it directly.
+
+1. Start every change from an up-to-date `main`:
+
+   ```bash
+   git switch main
+   git pull
+   git switch -c feat/label-picker
+   ```
+
+2. Name the branch `<type>/<short-description>` in lowercase with hyphens. Types match the commit types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`. Examples: `feat/m1-board-view`, `fix/key-taken-message`, `docs/self-hosting-guide`.
+3. Keep one feature or fix per branch, and keep it short-lived (days, not weeks). Bring in new work from `main` with `git rebase main` while the branch is private, or `git merge main` once others have pulled it.
+4. Push the branch and open a pull request into `main`. It merges only when CI passes (and, once there are co-maintainers, after one approval).
+5. Pull requests are **squash-merged**, so each feature lands on `main` as one commit with a Conventional Commit title. Delete the branch after merging.
+
 ## Sign your commits (DCO)
 
 OpenTrack uses the [Developer Certificate of Origin](https://developercertificate.org/) instead of a CLA. Sign every commit to confirm you have the right to contribute it under the project's licence:

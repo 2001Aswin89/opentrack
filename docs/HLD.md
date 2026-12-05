@@ -455,7 +455,7 @@ Definition of done: schema and types, service and data code, tests, UI states, d
 
 ## 16. Build, release and governance
 
-- **Branching**: trunk-based on `main`; squash merges; CI must pass; one approval once co-maintainers exist.
+- **Branching**: feature branches off `main` (`<type>/<short-description>`, for example `feat/m1-board-view`), one feature or fix each, short-lived; merged into `main` only through a pull request with passing CI (plus one approval once co-maintainers exist); squash merges; branches deleted after merging. `main` is always releasable and gets branch protection against direct pushes as soon as GitHub allows it (public repository or paid plan). Details: `CONTRIBUTING.md`.
 - **Commits**: DCO sign-off enforced; Conventional Commits for the changelog.
 - **Versioning**: SemVer; `0.x` until the data model and API stabilise.
 - **Release vs announcement**: v0.1 is tagged and published at M3; it is **announced publicly at M4**, once at least two maintainers exist.

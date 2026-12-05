@@ -1,0 +1,20 @@
+import type { z } from "zod";
+
+import { AppError } from "./errors";
+
+/** Parses with a zod schema, turning failures into a `validation_failed` AppError. */
+export function parseOrThrow<Schema extends z.ZodType>(
+  schema: Schema,
+  value: unknown,
+): z.output<Schema> {
+  const result = schema.safeParse(value);
+  if (result.success) return result.data;
+  throw new AppError(
+    "validation_failed",
+    "Validation failed",
+    result.error.issues.map((issue) => ({
+      path: issue.path.map(String).join("."),
+      message: issue.message,
+    })),
+  );
+}

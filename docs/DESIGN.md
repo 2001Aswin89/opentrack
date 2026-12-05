@@ -72,8 +72,10 @@ Body text is never pure black; dark-theme text is never pure white.
 | `--accent-strong` | `#1D4ED8` | `#93C5FD` | Accent text on `--accent-subtle`, link hover |
 | `--accent-subtle` | `#EFF6FF` | `#172554` | Selected rows, selected cards, text selection |
 | `--accent-fill` | `#2563EB` | `#2563EB` | Background of the rare accent button; text on it is `#FFFFFF` |
+| `--accent-fill-hover` | `#1D4ED8` | `#1D4ED8` | Accent button hover |
 | `--ink` | `#18181B` | `#F4F4F5` | **Primary buttons** (ink fill) |
 | `--ink-fg` | `#FAFAFA` | `#18181B` | Text on primary buttons |
+| `--ink-hover` | `#3F3F46` | `#D4D4D8` | Primary button hover |
 
 Primary buttons are ink, not accent: the interface stays calm and the accent keeps its meaning ("this is interactive or selected"). The accent-filled button is reserved for at most one onboarding call to action.
 
@@ -83,6 +85,7 @@ Primary buttons are ink, not accent: the interface stays calm and the accent kee
 |---|---|---|---|
 | `--danger` | `#DC2626` | `#F87171` | Overdue dates, destructive actions, errors |
 | `--danger-fill` | `#DC2626` | `#DC2626` | Destructive button background (text `#FFFFFF`) |
+| `--danger-fill-hover` | `#B91C1C` | `#B91C1C` | Destructive button hover |
 | `--warning` | `#B45309` | `#FBBF24` | Due within 2 days, warnings |
 | `--success` | `#15803D` | `#4ADE80` | Success messages |
 
@@ -131,6 +134,7 @@ Checked with the WCAG 2.1 relative-luminance formula:
 
 - All text tokens on every surface they appear on: **4.6:1 or higher** (requirement 4.5:1). Lowest pairs: `--text-muted` on `--surface-muted` (4.81 light, 5.35 dark).
 - Input outlines (`--border-strong`): 3.42 (light) and 3.71 (dark) on surfaces (requirement 3:1).
+- Button text on every button background, including hover states: 4.5:1 or higher. Each filled button has its own hover token; borrowing text colours for hover backgrounds failed contrast in the dark theme and was rejected.
 - Accent text and focus ring: 5.17 (light) and 7.36 (dark).
 - Label chips: 4.98 to 11.06. Category dots: 3.30 to 12.22 (requirement 3:1 for graphics).
 

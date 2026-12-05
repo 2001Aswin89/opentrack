@@ -76,6 +76,9 @@ describe.each(THEMES)("design tokens: contrast in the %s theme", (_theme, tokens
     expectContrast(tokens, "--ink-fg", "--ink", CONTRAST.text);
     expectContrast(tokens, "--accent-fill-fg", "--accent-fill", CONTRAST.text);
     expectContrast(tokens, "--danger-fill-fg", "--danger-fill", CONTRAST.text);
+    expectContrast(tokens, "--ink-fg", "--ink-hover", CONTRAST.text);
+    expectContrast(tokens, "--accent-fill-fg", "--accent-fill-hover", CONTRAST.text);
+    expectContrast(tokens, "--danger-fill-fg", "--danger-fill-hover", CONTRAST.text);
   });
 
   it("keeps input outlines and the focus ring visible", () => {

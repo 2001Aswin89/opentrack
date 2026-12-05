@@ -61,6 +61,9 @@
   --focus-width: 2px;
   --focus-offset: 2px;
 
+  /* Disabled controls */
+  --opacity-disabled: 0.5;
+
   /* Layers (DESIGN.md 5.5): the only z-index values allowed */
   --layer-sticky: 10;
   --layer-sidebar-overlay: 20;
@@ -128,13 +131,16 @@
   --accent-subtle: #eff6ff;
   --accent-fill: #2563eb;
   --accent-fill-fg: #ffffff;
+  --accent-fill-hover: #1d4ed8;
   --ink: #18181b;
   --ink-fg: #fafafa;
+  --ink-hover: #3f3f46;
 
   /* Semantic (DESIGN.md 3.4) */
   --danger: #dc2626;
   --danger-fill: #dc2626;
   --danger-fill-fg: #ffffff;
+  --danger-fill-hover: #b91c1c;
   --warning: #b45309;
   --success: #15803d;
 
@@ -195,12 +201,15 @@
   --accent-subtle: #172554;
   --accent-fill: #2563eb;
   --accent-fill-fg: #ffffff;
+  --accent-fill-hover: #1d4ed8;
   --ink: #f4f4f5;
   --ink-fg: #18181b;
+  --ink-hover: #d4d4d8;
 
   --danger: #f87171;
   --danger-fill: #dc2626;
   --danger-fill-fg: #ffffff;
+  --danger-fill-hover: #b91c1c;
   --warning: #fbbf24;
   --success: #4ade80;
 
