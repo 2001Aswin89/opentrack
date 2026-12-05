@@ -6,7 +6,9 @@ import { useEffect, useState } from "react";
 import { createLocalRepositories } from "@/client/local";
 import { DEMO_STORAGE_KEY } from "@/client/local/local-store";
 import { DemoControlsProvider, type DemoControls } from "@/client/demo-controls";
+import { DEMO_USER_ID } from "@/client/local/local-data";
 import { RepositoryProvider } from "@/client/provider";
+import { SessionProvider, type Me } from "@/client/session";
 import { parseSimulation, withSimulation } from "@/client/simulate";
 import { createQueryClient } from "@/client/query";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -49,6 +51,7 @@ export function DemoApp() {
       parseSimulation(typeof window === "undefined" ? "" : window.location.search),
     ),
   );
+  const [me] = useState<Me>(() => ({ id: DEMO_USER_ID, name: t("userMenu.demoUser") }));
   const [demoControls] = useState<DemoControls>(() => ({ resetData: async () => reset() }));
 
   useEffect(() => {
@@ -68,20 +71,22 @@ export function DemoApp() {
   }, [store, queryClient]);
 
   return (
-    <RepositoryProvider value={simulated}>
-      <DemoControlsProvider value={demoControls}>
-        <QueryClientProvider client={queryClient}>
-          <NavigationProvider value={navigation}>
-            <ToastProvider>
-              <TooltipProvider>
-                <AppShell notice={t("app.demoNotice")}>
-                  <DemoOutlet />
-                </AppShell>
-              </TooltipProvider>
-            </ToastProvider>
-          </NavigationProvider>
-        </QueryClientProvider>
-      </DemoControlsProvider>
-    </RepositoryProvider>
+    <SessionProvider value={me}>
+      <RepositoryProvider value={simulated}>
+        <DemoControlsProvider value={demoControls}>
+          <QueryClientProvider client={queryClient}>
+            <NavigationProvider value={navigation}>
+              <ToastProvider>
+                <TooltipProvider>
+                  <AppShell notice={t("app.demoNotice")}>
+                    <DemoOutlet />
+                  </AppShell>
+                </TooltipProvider>
+              </ToastProvider>
+            </NavigationProvider>
+          </QueryClientProvider>
+        </DemoControlsProvider>
+      </RepositoryProvider>
+    </SessionProvider>
   );
 }

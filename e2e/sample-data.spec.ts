@@ -29,10 +29,11 @@ test("S2-20 the board preview shows tasks by status with their details", async (
   await expect(todo.getByText("Waiting")).toBeVisible();
 });
 
-test("S2-21 the list preview groups tasks by status", async ({ page }) => {
+test("S2-21 the list groups tasks by status", async ({ page }) => {
+  // Since step 4 the list view is the real list (S4-01); the grouping still holds.
   await page.goto("/#/projects/GST/list");
-  const done = page.getByRole("region", { name: /^Done, 1$/ });
-  await expect(done.getByRole("listitem")).toHaveText([/Download sales invoices/]);
+  const done = page.getByRole("main").getByRole("region", { name: /^Done\b/ });
+  await expect(done.getByRole("link")).toHaveText(["Download sales invoices from the billing app"]);
 });
 
 for (const view of ["board", "list"]) {

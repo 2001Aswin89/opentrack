@@ -70,3 +70,21 @@ export function ListSkeleton() {
     </div>
   );
 }
+
+/** The task drawer while its task loads: title, property rows and description. */
+export function DrawerSkeleton() {
+  return (
+    <div className="flex flex-col gap-5">
+      <Skeleton className="h-7 w-4/5" />
+      <div className="grid grid-cols-[7rem_1fr] items-center gap-x-3 gap-y-3">
+        {[0, 1, 2, 3, 4].map((row) => (
+          <div key={row} className="contents">
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-6 w-32" />
+          </div>
+        ))}
+      </div>
+      <Skeleton className="h-24 w-full" />
+    </div>
+  );
+}

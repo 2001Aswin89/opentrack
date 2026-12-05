@@ -103,3 +103,17 @@ describe("S2-14 board", () => {
     expect(board.columns.map((c) => c.count)).toEqual([1, 0, 0, 0]);
   });
 });
+
+describe("S4-04 sort ties", () => {
+  it("keeps board order between tasks with the same due date", async () => {
+    const local = setupLocal();
+    const project = await local.projects.create({ name: "Website", key: "WEB" });
+    for (const title of ["First", "Second", "Third"]) {
+      await local.tasks.create({ projectId: project.id, title, dueDate: "2026-11-01" });
+    }
+    const { data } = await local.tasks.list({ projectId: project.id, sort: "due" });
+    expect(data.map((t) => t.title)).toEqual(["First", "Second", "Third"]);
+    const desc = await local.tasks.list({ projectId: project.id, sort: "due", dir: "desc" });
+    expect(desc.data.map((t) => t.title)).toEqual(["First", "Second", "Third"]);
+  });
+});

@@ -183,6 +183,8 @@ Grid/list of projects with name, key, open/total tasks (requested with `includeC
 - Pagination: infinite scroll per group via `useInfiniteQuery` + IntersectionObserver sentinel (pages of 50). From M1, rows use `content-visibility: auto` with `contain-intrinsic-size` (36 px desktop, 48 px touch) so off-screen rows cost almost nothing. Full virtualisation with TanStack Virtual is **M1.5**, only if `?seed=large` shows a need.
 - Selection (post-MVP bulk actions): checkbox column reserved but hidden.
 
+- **Built in M1 step 4**: list columns respond to the list's own width (container queries), because the drawer can take half the screen: title, priority (icon) and due date always; key and status from 672 px; assignee and updated from 896 px. The drawer is non-modal beside the list from 1280 px and a modal panel below that. Dropdown menus are non-modal (axe `aria-hidden-focus`). Title and description share `useTextAutosave` (queue, 800 ms debounce, flush on blur and close, conflict banner, `beforeunload` guard, and a "close without saving?" confirmation after a failed save); other fields use `useTaskEdit` (optimistic, rolled back with a notification on failure).
+
 ### 4.4 Board view
 
 - One **column per status** in project order, each with header (name, count from the board response, `+` quick-add) and a scroll container of cards; horizontal scroll for the board; column widths per DESIGN.md section 5.2. Board and column scroll containers use `overscroll-behavior: contain` and `touch-action: pan-x pan-y` so drag and scroll don't fight.
