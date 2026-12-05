@@ -254,6 +254,8 @@ Zustand store (or context) only for: drag state (active id, over id), command pa
 
 `@dnd-kit/core` + `@dnd-kit/sortable`; sensors: `PointerSensor` (activation distance 6 px to allow click), `TouchSensor` (delay 200 ms, tolerance 8 px) and `KeyboardSensor` with the sortable coordinate getter. Screen-reader announcements customised ("Picked up WEB-12. Over column In Progress, position 3 of 7.").
 
+- **Built in M1 step 6 (deviations from the text above):** `MouseSensor` instead of `PointerSensor`, because touch also fires pointer events and would start a drag before the long press (dnd-kit's advice when combining with `TouchSensor`). Collision picks what is under the pointer (a card before its column), falling back to closest corners for the keyboard; droppables are measured continuously. Left and right arrows move a card to the neighbouring column (a small coordinate getter), up and down use the sortable default. Moves that are still saving are shown as an overlay on the fetched columns (`applyMoves`) instead of patching the query cache; on settle the task queries are refreshed and the overlay entry removed (on failure: removed, then a toast with Retry). Columns grow with their cards and the page scrolls vertically; only the board scrolls sideways.
+
 ### 6.2 Non-drag alternative
 
 Card/row menu "Move to…" -> status submenu, plus `Move up/down` for same-column reorder, plus keyboard shortcuts in the drawer (`s` change status). Required for accessibility and used by touch devices where drag is awkward.

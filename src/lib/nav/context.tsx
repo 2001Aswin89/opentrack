@@ -1,6 +1,12 @@
 "use client";
 
-import { createContext, useContext, type AnchorHTMLAttributes, type MouseEvent } from "react";
+import {
+  createContext,
+  useContext,
+  type AnchorHTMLAttributes,
+  type MouseEvent,
+  type Ref,
+} from "react";
 
 import type { Navigation } from "./navigation";
 import type { Route, SearchInit } from "./routes";
@@ -22,6 +28,7 @@ export function useRoute(): Route {
 type NavLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   to: Route;
   search?: SearchInit;
+  ref?: Ref<HTMLAnchorElement>;
 };
 
 function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {

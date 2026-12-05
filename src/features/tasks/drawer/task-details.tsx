@@ -15,6 +15,7 @@ import { cn } from "@/lib/cn";
 import type { ListState } from "@/lib/nav/list-state";
 import type { ProjectView } from "@/lib/nav/routes";
 import { t } from "@/lib/i18n";
+import { useCommand } from "@/lib/commands/commands";
 import { useToday } from "@/lib/use-today";
 import { isAppError } from "@/shared/errors";
 import type { Task } from "@/shared/schemas/task";
@@ -31,7 +32,7 @@ import { useTextAutosave, type SaveState } from "./use-text-autosave";
 type DetailsProps = {
   project: ProjectWithStatuses;
   taskKey: string;
-  view: ProjectView;
+  view: ProjectView | undefined;
   state: ListState;
   /** Closes the drawer. */
   onClose: () => void;
@@ -114,8 +115,11 @@ function LoadedTask(props: DetailsProps & { task: Task }) {
   const { toast } = useToast();
   const [titleError, setTitleError] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  // `s` opens the status menu (LLD-frontend 6.2).
+  const [statusMenuOpen, setStatusMenuOpen] = useState(false);
   const fieldId = useId();
   const readOnly = project.archivedAt !== null;
+  useCommand("change-status", () => setStatusMenuOpen(true), !readOnly);
   const status = project.statuses.find((s) => s.id === edit.statusId);
   const failed = text.state === "error" || text.state === "conflict";
 
@@ -241,6 +245,8 @@ function LoadedTask(props: DetailsProps & { task: Task }) {
               value={edit.statusId}
               disabled={readOnly}
               onChange={(statusId) => edit.change({ statusId })}
+              open={statusMenuOpen}
+              onOpenChange={setStatusMenuOpen}
             />,
           )}
           {property(

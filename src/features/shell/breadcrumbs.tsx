@@ -36,7 +36,7 @@ function crumbsFor(route: Route): Crumb[] {
         projects,
         {
           label: <ProjectName projectKey={route.key} />,
-          to: { name: "project", key: route.key, view: "board" },
+          to: { name: "project", key: route.key },
         },
         { label: t("projectSettings.title") },
       ];

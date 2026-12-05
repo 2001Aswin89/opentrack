@@ -18,13 +18,15 @@ import { shortcutsPreference } from "./shortcuts-preference";
  * registered it. Screens stay unaware of keys and buttons; the shell stays unaware of screens.
  */
 
-export const COMMANDS = ["new-task", "focus-search"] as const;
+export const COMMANDS = ["new-task", "focus-search", "change-status"] as const;
 export type CommandName = (typeof COMMANDS)[number];
 
 /** Core shortcuts in M1 (LLD-frontend 4.1); Enter and Escape are handled by each control. */
 export const KEY_BINDINGS: Readonly<Record<string, CommandName>> = {
   c: "new-task",
   "/": "focus-search",
+  // In the task drawer (LLD-frontend 6.2): open the status menu.
+  s: "change-status",
 };
 
 type Handler = () => void;
@@ -81,10 +83,16 @@ export function isTypingContext(event: KeyboardEvent): boolean {
   if (target instanceof HTMLInputElement) {
     return !["checkbox", "radio", "button", "submit", "reset"].includes(target.type);
   }
-  return target.closest("[role='menu'], [role='listbox'], [role='dialog'], [role='alertdialog']")
-    ? true
-    : false;
+  if (target.closest("[role='menu'], [role='listbox'], [role='alertdialog']")) return true;
+  // Dialogs block shortcuts, except the keys a dialog lists in data-shortcut-keys (the drawer).
+  const dialog = target.closest("[role='dialog']");
+  if (dialog)
+    return !(dialog.getAttribute("data-shortcut-keys") ?? "").split(" ").includes(event.key);
+  return false;
 }
+
+/** For a dialog that accepts some shortcuts: `data-shortcut-keys={SHORTCUT_KEYS_IN_DRAWER}`. */
+export const SHORTCUT_KEYS_IN_DRAWER = "s";
 
 export function CommandsProvider({ children }: { children: ReactNode }) {
   const [registry] = useState(createRegistry);

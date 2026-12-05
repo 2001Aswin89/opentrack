@@ -40,7 +40,8 @@ for (const view of ["board", "list"]) {
   test(`S2-22 the ${view} preview never scrolls the page sideways on a phone`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(`/#/projects/MBW/${view}`);
-    await expect(page.getByText("Design the home page")).toBeVisible();
+    // On a phone the board shows one column at a time; wait for any task.
+    await expect(page.locator("[data-task-link]").first()).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

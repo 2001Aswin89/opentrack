@@ -183,7 +183,7 @@ test("S5-12 filter changes do not fill the history", async ({ page }) => {
   await page.getByRole("searchbox", { name: "Search tasks" }).fill("domain");
   await expect(titles(page)).toHaveText(["Set up the domain and hosting"]);
   await page.goBack();
-  await expect(page).toHaveURL(/#\/projects\/MBW\/board$/);
+  await expect(page).toHaveURL(/#\/projects\/MBW$/);
 });
 
 test("S5-13 no matches says so and offers to clear the filters", async ({ page }) => {

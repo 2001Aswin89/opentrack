@@ -6,6 +6,7 @@ import { useEffect, useId, useRef } from "react";
 import type { ProjectWithStatuses } from "@/client/repositories";
 import type { ListState } from "@/lib/nav/list-state";
 import type { ProjectView } from "@/lib/nav/routes";
+import { SHORTCUT_KEYS_IN_DRAWER } from "@/lib/commands/commands";
 import { t } from "@/lib/i18n";
 
 import { TaskDetails } from "./task-details";
@@ -16,7 +17,7 @@ export const DRAWER_BESIDE_QUERY = "(min-width: 1280px)";
 type DrawerProps = {
   project: ProjectWithStatuses;
   taskKey: string;
-  view: ProjectView;
+  view: ProjectView | undefined;
   state: ListState;
   onClose: () => void;
   /** Beside the list (wide screens) or over it (a modal panel). */
@@ -62,6 +63,7 @@ export function TaskDrawer({ beside, onClose, ...props }: DrawerProps) {
         <DialogPrimitive.Overlay className="fixed inset-0 z-(--layer-drawer) bg-overlay data-[state=open]:animate-fade-in" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          data-shortcut-keys={SHORTCUT_KEYS_IN_DRAWER}
           onCloseAutoFocus={(event) => event.preventDefault()}
           onEscapeKeyDown={(event) => {
             // A field that undoes its own edit on Escape (the title) keeps the drawer open.

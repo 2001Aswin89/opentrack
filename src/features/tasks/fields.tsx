@@ -40,6 +40,9 @@ type MenuFieldProps<T extends string> = {
   disabled?: boolean;
   /** Show only the icon, with the text kept for screen readers (narrow list columns). */
   iconOnly?: boolean;
+  /** Open the menu from code (a keyboard shortcut). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 function MenuField<T extends string>({
@@ -49,10 +52,12 @@ function MenuField<T extends string>({
   onChange,
   disabled,
   iconOnly,
+  open,
+  onOpenChange,
 }: MenuFieldProps<T>) {
   const current = options.find((option) => option.value === value);
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger
         disabled={disabled}
         aria-label={`${label}: ${current?.text ?? ""}`}
@@ -82,18 +87,24 @@ export function StatusField({
   value,
   onChange,
   disabled,
+  open,
+  onOpenChange,
 }: {
   label: string;
   statuses: Status[];
   value: string;
   onChange: (statusId: string) => void;
   disabled?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
     <MenuField
       label={label}
       value={value}
       disabled={disabled}
+      open={open}
+      onOpenChange={onOpenChange}
       onChange={onChange}
       options={statuses.map((status) => ({
         value: status.id,

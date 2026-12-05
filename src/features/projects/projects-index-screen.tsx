@@ -23,8 +23,7 @@ export function ProjectsIndexScreen() {
   const navigation = useNavigation();
   const [archived, setArchived] = useState(false);
   const projects = useProjectIndex(archived);
-  const open = (project: Project) =>
-    navigation.navigate({ name: "project", key: project.key, view: "board" });
+  const open = (project: Project) => navigation.navigate({ name: "project", key: project.key });
 
   const newProject = (
     <NewProjectDialog
@@ -124,7 +123,7 @@ export function ProjectsIndexScreen() {
             {projects.data.data.map((project) => (
               <li key={project.id}>
                 <NavLink
-                  to={{ name: "project", key: project.key, view: "board" }}
+                  to={{ name: "project", key: project.key }}
                   className="flex min-h-(--size-row) min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 hover:bg-surface-muted"
                 >
                   <span

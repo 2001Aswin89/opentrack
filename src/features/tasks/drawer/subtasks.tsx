@@ -27,7 +27,7 @@ export function Subtasks({
 }: {
   project: ProjectWithStatuses;
   task: Task;
-  view: ProjectView;
+  view: ProjectView | undefined;
   state: ListState;
   readOnly: boolean;
 }) {
