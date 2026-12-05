@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
+import { useCommand } from "@/lib/commands/commands";
 import { cn } from "@/lib/cn";
 import { NavLink, useNavigation } from "@/lib/nav/context";
 import { t } from "@/lib/i18n";
@@ -24,9 +25,13 @@ export function ProjectsIndexScreen() {
   const [archived, setArchived] = useState(false);
   const projects = useProjectIndex(archived);
   const open = (project: Project) => navigation.navigate({ name: "project", key: project.key });
+  // The command palette's "New project" opens the dialog in the header.
+  const [newRequest, setNewRequest] = useState(0);
+  useCommand("new-project", () => setNewRequest((n) => n + 1));
 
   const newProject = (
     <NewProjectDialog
+      openRequest={newRequest}
       onCreated={open}
       trigger={
         <Button>

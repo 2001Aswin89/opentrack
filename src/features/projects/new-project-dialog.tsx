@@ -21,11 +21,19 @@ type FieldErrors = { name?: string; key?: string; form?: string };
 export function NewProjectDialog({
   trigger,
   onCreated,
+  openRequest = 0,
 }: {
   trigger: ReactNode;
   onCreated: (project: Project) => void;
+  /** Changes each time something else (the command palette) asks for the dialog; 0 never. */
+  openRequest?: number;
 }) {
   const [open, setOpen] = useState(false);
+  const [seenRequest, setSeenRequest] = useState(openRequest);
+  if (openRequest !== seenRequest) {
+    setSeenRequest(openRequest);
+    if (openRequest) setOpen(true);
+  }
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>

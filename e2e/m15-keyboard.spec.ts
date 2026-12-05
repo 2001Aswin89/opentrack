@@ -181,6 +181,8 @@ test("S9-07 project settings ask before leaving with unsaved edits", async ({ pa
   await expect(ask).toBeVisible();
   await ask.getByRole("button", { name: "Stay" }).click();
   await expect(name).toHaveValue("Malabar Bakes shop");
+  // Focus goes back to the link that asked to leave.
+  await expect(allProjects).toBeFocused();
 
   // Closing the tab gets the browser's question.
   const question = page.waitForEvent("dialog");

@@ -11,6 +11,8 @@ export const qk = {
   task: (key: string) => ["task", key.toUpperCase()] as const,
   /** One page sequence of tasks, e.g. a status group in the list. */
   tasks: (filter: Record<string, unknown>) => ["tasks", filter] as const,
+  /** A few tasks matching a search (the command palette); refreshed with the other task queries. */
+  taskSearch: (filter: Record<string, unknown>) => ["tasks", "search", filter] as const,
   activity: (taskId: string) => ["activity", taskId] as const,
   labels: () => ["labels"] as const,
 };

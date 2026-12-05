@@ -1,8 +1,8 @@
 "use client";
 
-import { ListIcon, PlusIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
+import { ListIcon, MagnifyingGlassIcon, PlusIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import { Dialog as DialogPrimitive, VisuallyHidden } from "radix-ui";
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/tooltip";
@@ -10,6 +10,7 @@ import { useCommandState } from "@/lib/commands/commands";
 import { t } from "@/lib/i18n";
 
 import { Breadcrumbs } from "./breadcrumbs";
+import { CommandPalette } from "./command-palette";
 import { ShortcutsSheet } from "./shortcuts-sheet";
 import { Sidebar } from "./sidebar";
 import { useSidebarOpen } from "./sidebar-preference";
@@ -26,6 +27,38 @@ function NewTaskButton() {
       <PlusIcon aria-hidden className="size-4" />
       {t("quickAdd.newTask")}
     </Button>
+  );
+}
+
+const isApple = () => /Mac|iPhone|iPad/.test(navigator.platform);
+const noSubscription = () => () => {};
+
+/** Opens the command palette; on desktop it also shows the keys that do (S10-01). */
+function SearchButton() {
+  const palette = useCommandState("open-palette");
+  const apple = useSyncExternalStore(noSubscription, isApple, () => false);
+  if (!palette.available) return null;
+  return (
+    <>
+      <Button
+        variant="secondary"
+        size="compact"
+        className="hidden w-56 justify-start text-fg-muted md:inline-flex"
+        onClick={palette.run}
+      >
+        <MagnifyingGlassIcon aria-hidden className="size-4" />
+        <span className="flex-1 text-start">{t("palette.open")}</span>
+        <kbd className="font-mono text-xs">
+          {t(apple ? "palette.keysHintMac" : "palette.keysHint")}
+        </kbd>
+      </Button>
+      <IconButton
+        className="md:hidden"
+        label={t("palette.open")}
+        icon={<MagnifyingGlassIcon />}
+        onClick={palette.run}
+      />
+    </>
   );
 }
 
@@ -81,6 +114,7 @@ export function AppShell({ children, notice }: { children: ReactNode; notice?: R
             />
             <Breadcrumbs />
             <div className="ms-auto flex items-center gap-2">
+              <SearchButton />
               <NewTaskButton />
               <UserMenu />
             </div>
@@ -89,6 +123,7 @@ export function AppShell({ children, notice }: { children: ReactNode; notice?: R
             {children}
           </main>
           <ShortcutsSheet />
+          <CommandPalette />
         </div>
       </div>
     </DialogPrimitive.Root>
