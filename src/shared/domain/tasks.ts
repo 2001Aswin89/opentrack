@@ -1,9 +1,15 @@
 import { AppError } from "../errors";
 import type { StatusCategory } from "../schemas/status";
+import type { TaskSort } from "../schemas/task";
 
 /**
  * Task rules shared by the server services and the in-browser store (HLD section 4.2, rule 4).
  */
+
+/** The order a sort uses unless the caller names one (LLD-backend 4.4). */
+export function defaultSortDirection(sort: TaskSort): "asc" | "desc" {
+  return sort === "board" || sort === "due" ? "asc" : "desc";
+}
 
 /** "WEB" + 12 -> "WEB-12". */
 export function taskKey(projectKey: string, number: number): string {

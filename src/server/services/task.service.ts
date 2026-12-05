@@ -1,0 +1,357 @@
+import { keyAfter, placeAmong } from "@/shared/domain/ordering";
+import {
+  assertTextVersion,
+  assertValidParent,
+  completedAtAfterMove,
+  diffFields,
+  parseTaskKey,
+} from "@/shared/domain/tasks";
+import { clampPageSize, DEFAULT_PAGE_SIZE, parseOffsetCursor } from "@/shared/pagination";
+import type { Activity, ActivityPayload } from "@/shared/schemas/activity";
+import {
+  CreateTaskInputSchema,
+  MoveTaskInputSchema,
+  TaskFilterSchema,
+  UpdateTaskInputSchema,
+  type CreateTaskInput,
+  type MoveTaskInput,
+  type Task,
+  type TaskCountGroup,
+  type TaskCounts,
+  type TaskFilter,
+  type UpdateTaskInput,
+} from "@/shared/schemas/task";
+import { parseOrThrow } from "@/shared/validation";
+
+import type { Page } from "@/client/repositories";
+
+import { insertActivity } from "../data/queries/activity";
+import { findProject } from "../data/queries/projects";
+import { findStatus, listStatuses } from "../data/queries/statuses";
+import {
+  columnTasks,
+  countBy,
+  findParentCandidate,
+  findTask,
+  findTaskByKey,
+  findTaskIncludingDeleted,
+  insertTask,
+  labelNames,
+  listActivity,
+  listTasks as selectTasks,
+  lockColumns,
+  nextTaskNumber,
+  placeTask,
+  restoreTask as undoDelete,
+  setTaskLabels,
+  softDeleteTask,
+  updateTaskFields,
+} from "../data/queries/tasks";
+import { withWorkspaceTx, type Db } from "../data/tx";
+
+import { invalid, isUuid, notFound, queryContext, type ServiceContext } from "./context";
+import { requireWritableProject } from "./project.service";
+
+/** Tasks (LLD-backend 4.4). Each change runs in one transaction: a rejected part changes nothing. */
+
+const entry = (
+  ctx: ServiceContext,
+  taskId: string,
+  payload: ActivityPayload,
+  at: string,
+): Activity => ({
+  id: ctx.newId(),
+  taskId,
+  actorId: ctx.actorId,
+  payload,
+  createdAt: at,
+});
+
+/** Until members exist (M2.5), the one person using the workspace is the only valid assignee. */
+function requireAssignee(ctx: ServiceContext, assigneeId: string | null | undefined): void {
+  if (assigneeId && assigneeId !== ctx.actorId) throw invalid("assigneeId", "not_a_member");
+}
+
+/** The labels' names in the order given (duplicates once); unknown ones are a validation error. */
+async function requireLabels(db: Db, ctx: ServiceContext, ids: readonly string[]) {
+  const unique = [...new Set(ids)];
+  const names = await labelNames(db, ctx.workspaceId, unique);
+  if (unique.some((id) => !names.has(id))) throw invalid("labelIds", "unknown_label");
+  return { ids: unique, names: unique.map((id) => names.get(id) ?? "") };
+}
+
+async function requireTask(db: Db, ctx: ServiceContext, id: string, lock = false): Promise<Task> {
+  const task = isUuid(id) ? await findTask(db, ctx.workspaceId, id, lock) : undefined;
+  if (!task) throw notFound(`task ${id}`);
+  return task;
+}
+
+async function requireStatus(db: Db, ctx: ServiceContext, projectId: string, statusId: string) {
+  const status = isUuid(statusId) ? await findStatus(db, ctx.workspaceId, statusId) : undefined;
+  if (!status || status.projectId !== projectId) throw invalid("statusId", "not_in_project");
+  return status;
+}
+
+export async function listTasks(
+  ctx: ServiceContext,
+  filter: TaskFilter,
+  options?: { cursor?: string; limit?: number },
+): Promise<Page<Task>> {
+  const parsed = parseOrThrow(TaskFilterSchema, filter);
+  const offset = parseOffsetCursor(options?.cursor);
+  if (offset === null) throw invalid("cursor", "invalid_cursor");
+  const limit = clampPageSize(options?.limit ?? DEFAULT_PAGE_SIZE);
+  return withWorkspaceTx(ctx.pool, ctx.workspaceId, async (db) => {
+    await requireProjectById(db, ctx, parsed.projectId);
+    // One more than asked for, to know whether another page follows.
+    const rows = await selectTasks(db, parsed, queryContext(ctx), { limit: limit + 1, offset });
+    const more = rows.length > limit;
+    return { data: rows.slice(0, limit), nextCursor: more ? String(offset + limit) : null };
+  });
+}
+
+async function requireProjectById(db: Db, ctx: ServiceContext, projectId: string) {
+  const project = await findProject(db, ctx.workspaceId, { id: projectId });
+  if (!project) throw notFound(`project ${projectId}`);
+  return project;
+}
+
+export async function countTasks(
+  ctx: ServiceContext,
+  filter: TaskFilter,
+  by: TaskCountGroup,
+): Promise<TaskCounts> {
+  const parsed = parseOrThrow(TaskFilterSchema, filter);
+  return withWorkspaceTx(ctx.pool, ctx.workspaceId, async (db) => {
+    await requireProjectById(db, ctx, parsed.projectId);
+    return countBy(db, parsed, queryContext(ctx), by);
+  });
+}
+
+export async function getTask(ctx: ServiceContext, id: string): Promise<Task> {
+  return withWorkspaceTx(ctx.pool, ctx.workspaceId, (db) => requireTask(db, ctx, id));
+}
+
+export async function getTaskByKey(ctx: ServiceContext, key: string): Promise<Task> {
+  const parsed = parseTaskKey(key);
+  const task = parsed
+    ? await withWorkspaceTx(ctx.pool, ctx.workspaceId, (db) =>
+        findTaskByKey(db, ctx.workspaceId, parsed.projectKey, parsed.number),
+      )
+    : undefined;
+  if (!task) throw notFound(`task ${key}`);
+  return task;
+}
+
+export async function createTask(ctx: ServiceContext, input: CreateTaskInput): Promise<Task> {
+  const parsed = parseOrThrow(CreateTaskInputSchema, input);
+  return withWorkspaceTx(ctx.pool, ctx.workspaceId, async (db) => {
+    const project = await requireWritableProject(db, ctx, parsed.projectId);
+    const status = parsed.statusId
+      ? await requireStatus(db, ctx, project.id, parsed.statusId)
+      : (await listStatuses(db, ctx.workspaceId, project.id))[0];
+    if (!status) throw invalid("statusId", "project_has_no_statuses");
+    if (parsed.parentId) {
+      assertValidParent(
+        await findParentCandidate(db, ctx.workspaceId, parsed.parentId),
+        project.id,
+      );
+    }
+    const labels = await requireLabels(db, ctx, parsed.labelIds);
+    requireAssignee(ctx, parsed.assigneeId);
+
+    const now = ctx.now().toISOString();
+    const id = ctx.newId();
+    await lockColumns(db, ctx.workspaceId, [status.id]);
+    const last = (await columnTasks(db, ctx.workspaceId, status.id)).at(-1);
+    await insertTask(db, ctx.workspaceId, {
+      id,
+      projectId: project.id,
+      number: await nextTaskNumber(db, ctx.workspaceId, project.id),
+      title: parsed.title,
+      description: parsed.description,
+      statusId: status.id,
+      priority: parsed.priority,
+      assigneeId: parsed.assigneeId ?? null,
+      parentId: parsed.parentId ?? null,
+      dueDate: parsed.dueDate ?? null,
+      position: keyAfter(last?.position ?? null),
+      createdBy: ctx.actorId,
+      at: now,
+      completedAt: status.category === "done" ? now : null,
+    });
+    await setTaskLabels(db, ctx.workspaceId, id, labels.ids);
+    await insertActivity(db, ctx.workspaceId, [
+      entry(ctx, id, { type: "task.created", title: parsed.title }, now),
+    ]);
+    return requireTask(db, ctx, id);
+  });
+}
+
+/** Moves within a transaction that already holds the task's row lock. */
+async function moveWithin(
+  db: Db,
+  ctx: ServiceContext,
+  task: Task,
+  input: { statusId: string; afterId?: string | null; beforeId?: string | null },
+): Promise<void> {
+  const from = await findStatus(db, ctx.workspaceId, task.statusId);
+  const to = await requireStatus(db, ctx, task.projectId, input.statusId);
+  if (!from) throw notFound(`status ${task.statusId}`);
+  await lockColumns(db, ctx.workspaceId, [from.id, to.id]);
+  const siblings = await columnTasks(db, ctx.workspaceId, to.id, task.id);
+  const { position, renumbered } = placeAmong(siblings, input);
+  const at = ctx.now().toISOString();
+  await placeTask(
+    db,
+    ctx.workspaceId,
+    task.id,
+    {
+      statusId: to.id,
+      position,
+      completedAt: completedAtAfterMove({
+        fromCategory: from.category,
+        toCategory: to.category,
+        completedAt: task.completedAt,
+        now: at,
+      }),
+      at,
+    },
+    renumbered,
+  );
+  if (from.id !== to.id) {
+    await insertActivity(db, ctx.workspaceId, [
+      entry(
+        ctx,
+        task.id,
+        {
+          type: "task.moved",
+          fromStatus: { id: from.id, name: from.name },
+          toStatus: { id: to.id, name: to.name },
+        },
+        at,
+      ),
+    ]);
+  }
+}
+
+export async function moveTask(
+  ctx: ServiceContext,
+  id: string,
+  input: MoveTaskInput,
+): Promise<Task> {
+  const parsed = parseOrThrow(MoveTaskInputSchema, input);
+  return withWorkspaceTx(ctx.pool, ctx.workspaceId, async (db) => {
+    const task = await requireTask(db, ctx, id, true);
+    await requireWritableProject(db, ctx, task.projectId);
+    await moveWithin(db, ctx, task, parsed);
+    return requireTask(db, ctx, id);
+  });
+}
+
+export async function updateTask(
+  ctx: ServiceContext,
+  id: string,
+  input: UpdateTaskInput,
+): Promise<Task> {
+  const parsed = parseOrThrow(UpdateTaskInputSchema, input);
+  return withWorkspaceTx(ctx.pool, ctx.workspaceId, async (db) => {
+    const original = await requireTask(db, ctx, id, true);
+    await requireWritableProject(db, ctx, original.projectId);
+    if (parsed.title !== undefined || parsed.description !== undefined) {
+      assertTextVersion(original.textVersion, parsed.textVersion);
+    }
+    const labels = parsed.labelIds ? await requireLabels(db, ctx, parsed.labelIds) : undefined;
+    if (parsed.assigneeId !== undefined) requireAssignee(ctx, parsed.assigneeId);
+
+    if (parsed.statusId !== undefined && parsed.statusId !== original.statusId) {
+      await moveWithin(db, ctx, original, { statusId: parsed.statusId }); // to the end
+    }
+    const current = await requireTask(db, ctx, id);
+    const next = {
+      title: parsed.title ?? current.title,
+      description: parsed.description ?? current.description,
+      priority: parsed.priority ?? current.priority,
+      assigneeId: parsed.assigneeId !== undefined ? parsed.assigneeId : current.assigneeId,
+      dueDate: parsed.dueDate !== undefined ? parsed.dueDate : current.dueDate,
+    };
+    const currentLabelIds = current.labels.map((label) => label.id);
+    const nextLabelIds = labels?.ids ?? currentLabelIds;
+
+    const changes = diffFields(current, { ...current, ...next }, [
+      "title",
+      "priority",
+      "assigneeId",
+      "dueDate",
+    ]);
+    const textChanged = next.title !== current.title || next.description !== current.description;
+    if (next.description !== current.description) {
+      // History never copies description text (size and privacy); it records the lengths.
+      changes.description = { from: current.description.length, to: next.description.length };
+    }
+    if (nextLabelIds.join() !== currentLabelIds.join()) {
+      const names = await labelNames(db, ctx.workspaceId, [...currentLabelIds, ...nextLabelIds]);
+      const named = (ids: string[]) => ids.map((labelId) => names.get(labelId) ?? "");
+      changes.labels = { from: named(currentLabelIds), to: named(nextLabelIds) };
+    }
+    if (Object.keys(changes).length === 0) return current;
+
+    const now = ctx.now().toISOString();
+    await updateTaskFields(db, ctx.workspaceId, id, {
+      ...next,
+      textVersion: textChanged ? current.textVersion + 1 : current.textVersion,
+      at: now,
+    });
+    if (nextLabelIds.join() !== currentLabelIds.join()) {
+      await setTaskLabels(db, ctx.workspaceId, id, nextLabelIds);
+    }
+    await insertActivity(db, ctx.workspaceId, [
+      entry(ctx, id, { type: "task.updated", changes }, now),
+    ]);
+    return requireTask(db, ctx, id);
+  });
+}
+
+export function setTaskLabelIds(
+  ctx: ServiceContext,
+  id: string,
+  labelIds: string[],
+): Promise<Task> {
+  return updateTask(ctx, id, { labelIds });
+}
+
+/** Soft delete: the task and its subtasks leave every list but keep their numbers. */
+export async function removeTask(ctx: ServiceContext, id: string): Promise<void> {
+  await withWorkspaceTx(ctx.pool, ctx.workspaceId, async (db) => {
+    const task = await requireTask(db, ctx, id, true);
+    await requireWritableProject(db, ctx, task.projectId);
+    const now = ctx.now().toISOString();
+    await softDeleteTask(db, ctx.workspaceId, id, now);
+    await insertActivity(db, ctx.workspaceId, [entry(ctx, id, { type: "task.deleted" }, now)]);
+  });
+}
+
+/**
+ * Undo of a delete: the task comes back with the subtasks that were deleted with it (same
+ * moment). Subtasks deleted earlier on their own stay deleted.
+ */
+export async function restoreTask(ctx: ServiceContext, id: string): Promise<Task> {
+  return withWorkspaceTx(ctx.pool, ctx.workspaceId, async (db) => {
+    const found = isUuid(id) ? await findTaskIncludingDeleted(db, ctx.workspaceId, id) : undefined;
+    if (!found) throw notFound(`task ${id}`);
+    await requireWritableProject(db, ctx, found.projectId);
+    if (found.deletedAt === null) return requireTask(db, ctx, id);
+    const now = ctx.now().toISOString();
+    await undoDelete(db, ctx.workspaceId, id, found.deletedAt, now);
+    await insertActivity(db, ctx.workspaceId, [entry(ctx, id, { type: "task.restored" }, now)]);
+    return requireTask(db, ctx, id);
+  });
+}
+
+/** Newest first. */
+export async function taskActivity(ctx: ServiceContext, id: string): Promise<Activity[]> {
+  return withWorkspaceTx(ctx.pool, ctx.workspaceId, async (db) => {
+    await requireTask(db, ctx, id);
+    return listActivity(db, ctx.workspaceId, id);
+  });
+}

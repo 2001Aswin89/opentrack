@@ -1,7 +1,10 @@
 import type { MessageKey } from "@/lib/i18n";
 import { AppError } from "@/shared/errors";
 
+import { localIsoDate } from "@/shared/dates";
+
 import type { Pool } from "../data/client";
+import type { TaskQueryContext } from "../data/queries/tasks";
 
 /**
  * What every service call needs (LLD-backend 1): the database pool, the workspace the request is
@@ -17,6 +20,13 @@ export type ServiceContext = {
   translate: (key: MessageKey) => string;
   actorId: string | null;
 };
+
+/** The viewer's "today" and "me" for filters. Until workspaces have a time zone: the server's. */
+export const queryContext = (ctx: ServiceContext): TaskQueryContext => ({
+  workspaceId: ctx.workspaceId,
+  today: localIsoDate(ctx.now()),
+  actorId: ctx.actorId,
+});
 
 export const notFound = (what: string) => new AppError("not_found", `No ${what}`);
 

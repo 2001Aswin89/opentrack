@@ -495,6 +495,19 @@ From LLD-backend 4.3, 4.5, 4.6 and 14. Built ahead of sign-in. Scenarios written
 | S22-06 | Several projects created at once with the same name each get a different key (a lost race on a suggested key is retried); two asking for the same chosen key give exactly one `key_taken`. | I | covered (`catalog.int.test.ts`) |
 | S22-07 | One workspace's projects, statuses and labels are invisible to another's, by id and by key. | I | covered (`catalog.int.test.ts`) |
 
+### M2 steps 5 and 6 (part): Tasks on Postgres (done)
+
+From LLD-backend 4.4, 4.7 and 14. Built ahead of sign-in. Scenarios written before building. The task behaviours are the browser store's own tests, moved into the shared conformance suite, so both implementations must pass them. Checklist: archived projects, version conflicts, atomic rejections and unknown ids are in the shared suite; concurrency is below.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S23-01 | The task behaviours (create, numbering, subtasks, update with text versions and history, move and completion, delete and undo, filters, sorting, pages, counts, the board and project counts) pass identically on the browser store and on Postgres. | U, I | covered (`tasks.conformance.test.ts`, `tasks.conformance.int.test.ts`) |
+| S23-02 | Moving tasks into one column at once gives every task its own position, and tasks moved in opposite directions between two columns never deadlock. | I | covered (`tasks.int.test.ts`) |
+| S23-03 | Creating many tasks at once in one project gives every task its own number, without gaps. | I | covered (`tasks.int.test.ts`) |
+| S23-04 | A column whose neighbours share a position key is renumbered when a task is placed between them, so the order holds. | I | covered (`tasks.int.test.ts`) |
+| S23-05 | Two edits of the same task at once both apply or one is refused: a title edit based on a stale text version is never merged in silently. | I | covered (`tasks.int.test.ts`) |
+| S23-06 | One workspace never sees or changes another's tasks, by id, key or list. | I | covered (`tasks.int.test.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

@@ -1,14 +1,28 @@
-import type { LabelRepository, ProjectRepository, StatusRepository } from "@/client/repositories";
+import type { Repositories } from "@/client/repositories";
 
 import { createLabel, deleteLabel, listLabels, updateLabel } from "../services/label.service";
 import type { ServiceContext } from "../services/context";
 import {
+  board,
   createProject,
   getProject,
   listProjects,
   setProjectArchived,
   updateProject,
 } from "../services/project.service";
+import {
+  countTasks,
+  createTask,
+  getTask,
+  getTaskByKey,
+  listTasks,
+  moveTask,
+  removeTask,
+  restoreTask,
+  setTaskLabelIds,
+  taskActivity,
+  updateTask,
+} from "../services/task.service";
 import {
   createStatus,
   deleteStatus,
@@ -21,11 +35,7 @@ import {
  * conformance tests run against both (LLD-backend 14, step 6). The HTTP routes will call the
  * services directly; this adapter exists for tests.
  */
-export function serviceRepositories(ctx: ServiceContext): {
-  projects: Pick<ProjectRepository, "list" | "get" | "create" | "update" | "setArchived">;
-  statuses: StatusRepository;
-  labels: LabelRepository;
-} {
+export function serviceRepositories(ctx: ServiceContext): Repositories {
   return {
     projects: {
       list: async (options) => ({ data: await listProjects(ctx, options), nextCursor: null }),
@@ -33,6 +43,20 @@ export function serviceRepositories(ctx: ServiceContext): {
       create: (input) => createProject(ctx, input),
       update: (id, input) => updateProject(ctx, id, input),
       setArchived: (id, archived) => setProjectArchived(ctx, id, archived),
+      board: (projectIdOrKey, filter, perColumn) => board(ctx, projectIdOrKey, filter, perColumn),
+    },
+    tasks: {
+      list: (filter, options) => listTasks(ctx, filter, options),
+      counts: (filter, by) => countTasks(ctx, filter, by),
+      get: (id) => getTask(ctx, id),
+      getByKey: (key) => getTaskByKey(ctx, key),
+      create: (input) => createTask(ctx, input),
+      update: (id, input) => updateTask(ctx, id, input),
+      move: (id, input) => moveTask(ctx, id, input),
+      remove: (id) => removeTask(ctx, id),
+      restore: (id) => restoreTask(ctx, id),
+      setLabels: (id, labelIds) => setTaskLabelIds(ctx, id, labelIds),
+      activity: (id) => taskActivity(ctx, id),
     },
     statuses: {
       create: (projectId, input) => createStatus(ctx, projectId, input),

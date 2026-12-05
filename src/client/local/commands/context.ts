@@ -1,4 +1,5 @@
 import type { MessageKey } from "@/lib/i18n";
+import { clampPageSize, parseOffsetCursor } from "@/shared/pagination";
 import { localIsoDate } from "@/shared/dates";
 import { compareByPosition } from "@/shared/domain/ordering";
 import { AppError } from "@/shared/errors";
@@ -25,9 +26,7 @@ export type LocalCommandDeps = {
   currentUserId: string;
 };
 
-export const DEFAULT_PAGE_SIZE = 50;
-export const MAX_PAGE_SIZE = 200;
-export const DEFAULT_BOARD_COLUMN_SIZE = 30;
+export { DEFAULT_BOARD_COLUMN_SIZE, DEFAULT_PAGE_SIZE } from "@/shared/pagination";
 
 export const notFound = (what: string) => new AppError("not_found", `No ${what}`);
 
@@ -116,9 +115,9 @@ export function createCommandContext(deps: LocalCommandDeps) {
 
   /** Offset cursors; the server uses keyset cursors, and both are opaque to the UI. */
   function page<T>(items: T[], cursor: string | undefined, limit: number): Page<T> {
-    const offset = cursor === undefined ? 0 : Number(cursor);
-    if (!Number.isInteger(offset) || offset < 0) throw invalid("cursor", "invalid_cursor");
-    const end = offset + Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
+    const offset = parseOffsetCursor(cursor);
+    if (offset === null) throw invalid("cursor", "invalid_cursor");
+    const end = offset + clampPageSize(limit);
     return { data: items.slice(offset, end), nextCursor: end < items.length ? String(end) : null };
   }
 

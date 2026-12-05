@@ -1,5 +1,6 @@
 import { addDays } from "@/shared/dates";
 import { compareKeys } from "@/shared/domain/ordering";
+import { defaultSortDirection } from "@/shared/domain/tasks";
 import type { TaskFilter, TaskSort } from "@/shared/schemas/task";
 
 import type { StoredTask } from "./local-data";
@@ -66,17 +67,9 @@ export function matchesFilter(task: StoredTask, filter: TaskFilter, ctx: QueryCo
   return true;
 }
 
-const DEFAULT_DIRECTION: Record<TaskSort, "asc" | "desc"> = {
-  board: "asc",
-  updated: "desc",
-  created: "desc",
-  due: "asc",
-  priority: "desc",
-};
-
 export function compareTasks(
   sort: TaskSort = "board",
-  dir: "asc" | "desc" = DEFAULT_DIRECTION[sort],
+  dir: "asc" | "desc" = defaultSortDirection(sort),
   ctx: Pick<QueryContext, "statusPositions">,
 ): (a: StoredTask, b: StoredTask) => number {
   const sign = dir === "asc" ? 1 : -1;
