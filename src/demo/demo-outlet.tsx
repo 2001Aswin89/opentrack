@@ -2,7 +2,9 @@
 
 import { KitchenSinkScreen } from "@/features/dev/kitchen-sink-screen";
 import { ProjectScreen } from "@/features/projects/project-screen";
+import { ProjectSettingsScreen } from "@/features/projects/project-settings-screen";
 import { ProjectsIndexScreen } from "@/features/projects/projects-index-screen";
+import { SettingsScreen } from "@/features/settings/settings-screen";
 import { NotFoundScreen } from "@/features/shell/not-found-screen";
 import { useRoute } from "@/lib/nav/context";
 
@@ -14,6 +16,10 @@ export function DemoOutlet() {
       return <ProjectsIndexScreen />;
     case "project":
       return <ProjectScreen key={route.key} projectKey={route.key} view={route.view} />;
+    case "project-settings":
+      return <ProjectSettingsScreen key={route.key} projectKey={route.key} />;
+    case "settings":
+      return <SettingsScreen />;
     case "kitchen-sink":
       return <KitchenSinkScreen />;
     case "not-found":

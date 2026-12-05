@@ -1,37 +1,86 @@
 "use client";
 
-import { FolderSimpleIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, FolderSimpleIcon, PlusIcon, SquaresFourIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 
 import { errorMessageKey } from "@/client/errors";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/cn";
 import { NavLink, useNavigation } from "@/lib/nav/context";
 import { t } from "@/lib/i18n";
 import { paletteVar } from "@/shared/palette";
+import type { Project } from "@/shared/schemas/project";
 
-import { CreateProjectForm } from "./create-project-form";
-import { useProjects } from "./queries";
+import { NewProjectDialog } from "./new-project-dialog";
+import { useProjectIndex } from "./queries";
+import { TemplateDialog } from "./template-dialog";
 
+/** All projects with task counts, active or archived (LLD-frontend 4.2). */
 export function ProjectsIndexScreen() {
   const navigation = useNavigation();
-  const projects = useProjects();
+  const [archived, setArchived] = useState(false);
+  const projects = useProjectIndex(archived);
+  const open = (project: Project) =>
+    navigation.navigate({ name: "project", key: project.key, view: "board" });
+
+  const newProject = (
+    <NewProjectDialog
+      onCreated={open}
+      trigger={
+        <Button>
+          <PlusIcon aria-hidden className="size-4" />
+          {t("projects.new")}
+        </Button>
+      }
+    />
+  );
+  const fromTemplate = (
+    <TemplateDialog
+      onCreated={open}
+      trigger={
+        <Button variant="secondary">
+          <SquaresFourIcon aria-hidden className="size-4" />
+          {t("templates.open")}
+        </Button>
+      }
+    />
+  );
 
   return (
-    <div className="mx-auto flex w-full max-w-(--width-page) flex-col gap-6 px-4 py-8 sm:px-6">
-      <h1 className="text-xl font-semibold text-fg">{t("projects.title")}</h1>
+    <div className="mx-auto flex w-full max-w-(--width-page) flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold text-fg">{t("projects.title")}</h1>
+        <div className="flex flex-wrap gap-2">
+          {fromTemplate}
+          {newProject}
+        </div>
+      </div>
 
-      <CreateProjectForm
-        onCreated={(project) =>
-          navigation.navigate({ name: "project", key: project.key, view: "board" })
-        }
-      />
+      <div
+        role="group"
+        aria-label={t("projects.filterLabel")}
+        className="inline-flex w-fit rounded-control border border-border-strong bg-surface p-0.5"
+      >
+        {[false, true].map((value) => (
+          <button
+            key={String(value)}
+            type="button"
+            aria-pressed={archived === value}
+            onClick={() => setArchived(value)}
+            className={cn(
+              "inline-flex h-(--size-control-compact) items-center gap-1.5 rounded-chip px-2.5 text-sm text-fg-secondary hover:text-fg",
+              "aria-pressed:bg-surface-muted aria-pressed:text-fg",
+            )}
+          >
+            {value ? <ArchiveIcon aria-hidden className="size-4" /> : null}
+            {t(value ? "projects.archived" : "projects.active")}
+          </button>
+        ))}
+      </div>
 
-      <section aria-labelledby="all-projects-heading" className="flex flex-col gap-2">
-        <h2 id="all-projects-heading" className="text-sm font-medium text-fg-muted">
-          {t("projects.listLabel")}
-        </h2>
-
+      <section aria-label={t(archived ? "projects.archived" : "projects.active")}>
         {projects.isPending ? (
           <LoadingRegion label={t("projects.loadingLabel")} className="flex flex-col gap-2">
             <Skeleton className="h-(--size-row) w-full" />
@@ -46,26 +95,49 @@ export function ProjectsIndexScreen() {
             </Button>
           </div>
         ) : projects.data.data.length === 0 ? (
-          <EmptyState
-            icon={<FolderSimpleIcon />}
-            heading={t("projects.emptyHeading")}
-            body={t("projects.emptyBody")}
-          />
+          archived ? (
+            <EmptyState
+              icon={<ArchiveIcon />}
+              heading={t("projects.archivedEmptyHeading")}
+              body={t("projects.archivedEmptyBody")}
+            />
+          ) : (
+            <EmptyState
+              size="page"
+              icon={<FolderSimpleIcon />}
+              heading={t("projects.emptyHeading")}
+              body={t("projects.emptyBody")}
+              actions={
+                <>
+                  {newProject}
+                  {fromTemplate}
+                </>
+              }
+            />
+          )
         ) : (
           <ul className="divide-y divide-border rounded-card border border-border bg-surface">
             {projects.data.data.map((project) => (
               <li key={project.id}>
                 <NavLink
                   to={{ name: "project", key: project.key, view: "board" }}
-                  className="flex min-h-(--size-row) min-w-0 items-center gap-3 px-4 py-2 hover:bg-surface-muted"
+                  className="flex min-h-(--size-row) min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 hover:bg-surface-muted"
                 >
                   <span
                     aria-hidden
                     className="size-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: paletteVar(project.color, "dot") }}
                   />
-                  <span className="min-w-0 truncate text-fg">{project.name}</span>
-                  <span className="ms-auto font-mono text-xs text-fg-muted" translate="no">
+                  <span className="min-w-0 grow basis-40 truncate text-fg">{project.name}</span>
+                  {project.taskCount !== undefined ? (
+                    <span className="text-xs text-fg-muted">
+                      {t("projects.counts", {
+                        open: project.openTaskCount ?? 0,
+                        total: project.taskCount,
+                      })}
+                    </span>
+                  ) : null}
+                  <span className="font-mono text-xs text-fg-muted" translate="no">
                     {project.key}
                   </span>
                 </NavLink>

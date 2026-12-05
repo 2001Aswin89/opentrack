@@ -1,0 +1,76 @@
+"use client";
+
+import { ArchiveIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
+
+import { errorMessageKey } from "@/client/errors";
+import type { ProjectWithStatuses } from "@/client/repositories";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/i18n";
+import { isAppError } from "@/shared/errors";
+
+import { useProject, useSetProjectArchived } from "./queries";
+
+/** Loads a project by key and shows loading and not-found states, for every project page. */
+export function ProjectGate({
+  projectKey,
+  children,
+}: {
+  projectKey: string;
+  children: (project: ProjectWithStatuses) => ReactNode;
+}) {
+  const project = useProject(projectKey);
+  if (project.isPending) {
+    return (
+      <p className="text-sm text-fg-muted" aria-live="polite">
+        {t("project.loading")}
+      </p>
+    );
+  }
+  if (project.isError) {
+    return (
+      <div className="flex flex-col gap-1">
+        <h1 className="text-xl font-semibold text-fg">{t("project.notFoundHeading")}</h1>
+        <p className="text-sm text-fg-secondary">
+          {isAppError(project.error, "not_found")
+            ? t("project.notFoundBody", { key: projectKey })
+            : t("errors.generic")}
+        </p>
+      </div>
+    );
+  }
+  return <>{children(project.data)}</>;
+}
+
+/** Archived projects are read-only; this says so and offers the way back. */
+export function ArchivedNotice({ project }: { project: ProjectWithStatuses }) {
+  const setArchived = useSetProjectArchived();
+  const { toast } = useToast();
+  if (project.archivedAt === null) return null;
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface-muted px-4 py-3 text-sm text-fg-secondary"
+    >
+      <ArchiveIcon aria-hidden className="size-4 shrink-0" />
+      <p className="min-w-0 flex-1">{t("project.archivedNotice")}</p>
+      <Button
+        variant="secondary"
+        size="compact"
+        pending={setArchived.isPending}
+        onClick={() =>
+          setArchived.mutate(
+            { id: project.id, archived: false },
+            {
+              onSuccess: () => toast({ title: t("project.restored", { name: project.name }) }),
+              onError: (error) => toast({ title: t(errorMessageKey(error)), tone: "danger" }),
+            },
+          )
+        }
+      >
+        {t("project.restore")}
+      </Button>
+    </div>
+  );
+}

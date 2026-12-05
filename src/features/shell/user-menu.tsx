@@ -1,0 +1,60 @@
+"use client";
+
+import { UserIcon } from "@phosphor-icons/react";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { IconButton } from "@/components/ui/tooltip";
+import { useNavigation } from "@/lib/nav/context";
+import { t, type MessageKey } from "@/lib/i18n";
+import { isThemePreference, THEME_PREFERENCES, type ThemePreference } from "@/lib/theme/theme";
+import { useTheme } from "@/lib/theme/theme-provider";
+
+const THEME_LABELS: Record<ThemePreference, MessageKey> = {
+  system: "theme.system",
+  light: "theme.light",
+  dark: "theme.dark",
+};
+
+/** Account and theme (LLD-frontend 4.1). The demo has one local user and no sign-out. */
+export function UserMenu() {
+  const navigation = useNavigation();
+  const { preference, setPreference } = useTheme();
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <IconButton label={t("userMenu.open")} icon={<UserIcon />} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>{t("userMenu.demoUser")}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>{t("theme.label")}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={preference}
+          onValueChange={(value) => {
+            if (isThemePreference(value)) setPreference(value);
+          }}
+        >
+          {THEME_PREFERENCES.map((option) => (
+            <DropdownMenuRadioItem key={option} value={option}>
+              {t(THEME_LABELS[option])}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => navigation.navigate({ name: "settings" })}>
+          {t("shell.settings")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

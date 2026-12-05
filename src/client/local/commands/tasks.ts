@@ -1,0 +1,241 @@
+import { keyAfter, placeAmong } from "@/shared/domain/ordering";
+import {
+  assertTextVersion,
+  assertValidParent,
+  completedAtAfterMove,
+  diffFields,
+  parseTaskKey,
+} from "@/shared/domain/tasks";
+import type { Activity } from "@/shared/schemas/activity";
+import {
+  CreateTaskInputSchema,
+  MoveTaskInputSchema,
+  TaskFilterSchema,
+  UpdateTaskInputSchema,
+  type CreateTaskInput,
+  type MoveTaskInput,
+  type Task,
+  type TaskFilter,
+  type UpdateTaskInput,
+} from "@/shared/schemas/task";
+import { parseOrThrow } from "@/shared/validation";
+
+import type { Page } from "../../repositories";
+import type { StoredTask } from "../local-data";
+import { createTaskView } from "../local-task-view";
+
+import { DEFAULT_PAGE_SIZE, invalid, notFound, type CommandContext } from "./context";
+
+export function createTaskCommands(ctx: CommandContext) {
+  const { data, store, newId, timestamp, toTask, activityEntry } = ctx;
+  const { requireTask, requireStatus, requireWritableProject, requireLabels } = ctx;
+
+  function listTasks(
+    filter: TaskFilter,
+    options?: { cursor?: string; limit?: number },
+  ): Page<Task> {
+    const parsed = parseOrThrow(TaskFilterSchema, filter);
+    ctx.requireProject(parsed.projectId);
+    const result = ctx.page(
+      ctx.queryTasks(parsed),
+      options?.cursor,
+      options?.limit ?? DEFAULT_PAGE_SIZE,
+    );
+    return { data: result.data.map(createTaskView(data())), nextCursor: result.nextCursor };
+  }
+
+  function getTask(id: string): Task {
+    return toTask(requireTask(id));
+  }
+
+  function getTaskByKey(key: string): Task {
+    const parsed = parseTaskKey(key);
+    const project = parsed ? ctx.findProject(parsed.projectKey) : undefined;
+    const task = data().tasks.find(
+      (t) => t.projectId === project?.id && t.number === parsed?.number && t.deletedAt === null,
+    );
+    if (!task) throw notFound(`task ${key}`);
+    return toTask(task);
+  }
+
+  function createTask(input: CreateTaskInput): Task {
+    const parsed = parseOrThrow(CreateTaskInputSchema, input);
+    const project = requireWritableProject(parsed.projectId);
+    const status = parsed.statusId
+      ? requireStatus(project.id, parsed.statusId)
+      : ctx.statusesOf(project.id)[0];
+    if (!status) throw invalid("statusId", "project_has_no_statuses");
+    if (parsed.parentId) {
+      assertValidParent(
+        data().tasks.find((t) => t.id === parsed.parentId),
+        project.id,
+      );
+    }
+    requireLabels(parsed.labelIds);
+    ctx.requireAssignee(parsed.assigneeId);
+
+    // Numbers are never reused, even after a delete (the deleted task keeps its number).
+    const number =
+      data()
+        .tasks.filter((t) => t.projectId === project.id)
+        .reduce((max, t) => Math.max(max, t.number), 0) + 1;
+    const now = timestamp();
+    const stored: StoredTask = {
+      id: newId(),
+      projectId: project.id,
+      number,
+      title: parsed.title,
+      description: parsed.description,
+      statusId: status.id,
+      priority: parsed.priority,
+      assigneeId: parsed.assigneeId ?? null,
+      parentId: parsed.parentId ?? null,
+      dueDate: parsed.dueDate ?? null,
+      position: keyAfter(ctx.columnTasks(status.id).at(-1)?.position ?? null),
+      labelIds: [...new Set(parsed.labelIds)],
+      textVersion: 1,
+      createdAt: now,
+      updatedAt: now,
+      completedAt: status.category === "done" ? now : null,
+      deletedAt: null,
+    };
+    store.update((d) => ({
+      ...d,
+      tasks: [...d.tasks, stored],
+      activity: [
+        ...d.activity,
+        activityEntry(stored.id, { type: "task.created", title: stored.title }, now),
+      ],
+    }));
+    return toTask(stored);
+  }
+
+  function moveTask(id: string, input: MoveTaskInput): Task {
+    const parsed = parseOrThrow(MoveTaskInputSchema, input);
+    const task = requireTask(id);
+    requireWritableProject(task.projectId);
+    const from = requireStatus(task.projectId, task.statusId);
+    const to = requireStatus(task.projectId, parsed.statusId);
+    const { position, renumbered } = placeAmong(ctx.columnTasks(to.id, task.id), parsed);
+
+    const now = timestamp();
+    const completedAt = completedAtAfterMove({
+      fromCategory: from.category,
+      toCategory: to.category,
+      completedAt: task.completedAt,
+      now,
+    });
+    const moved =
+      from.id === to.id
+        ? []
+        : [
+            activityEntry(
+              task.id,
+              {
+                type: "task.moved",
+                fromStatus: { id: from.id, name: from.name },
+                toStatus: { id: to.id, name: to.name },
+              },
+              now,
+            ),
+          ];
+    store.update((d) => ({
+      ...d,
+      tasks: d.tasks.map((t) => {
+        if (t.id === task.id)
+          return { ...t, statusId: to.id, position, completedAt, updatedAt: now };
+        const key = renumbered.get(t.id);
+        return key === undefined ? t : { ...t, position: key };
+      }),
+      activity: [...d.activity, ...moved],
+    }));
+    return getTask(task.id);
+  }
+
+  function updateTask(id: string, input: UpdateTaskInput): Task {
+    const parsed = parseOrThrow(UpdateTaskInputSchema, input);
+    const original = requireTask(id);
+    requireWritableProject(original.projectId);
+    const editsText = parsed.title !== undefined || parsed.description !== undefined;
+    if (editsText) assertTextVersion(original.textVersion, parsed.textVersion);
+    if (parsed.labelIds) requireLabels(parsed.labelIds);
+    if (parsed.assigneeId !== undefined) ctx.requireAssignee(parsed.assigneeId);
+
+    if (parsed.statusId !== undefined && parsed.statusId !== original.statusId) {
+      moveTask(id, { statusId: parsed.statusId }); // to the end of the new column
+    }
+
+    const current = requireTask(id);
+    const next: StoredTask = {
+      ...current,
+      title: parsed.title ?? current.title,
+      description: parsed.description ?? current.description,
+      priority: parsed.priority ?? current.priority,
+      assigneeId: parsed.assigneeId !== undefined ? parsed.assigneeId : current.assigneeId,
+      dueDate: parsed.dueDate !== undefined ? parsed.dueDate : current.dueDate,
+      labelIds: parsed.labelIds ? [...new Set(parsed.labelIds)] : current.labelIds,
+    };
+
+    const changes = diffFields(current, next, ["title", "priority", "assigneeId", "dueDate"]);
+    const textChanged = next.title !== current.title || next.description !== current.description;
+    if (next.description !== current.description) {
+      // History never copies description text (size and privacy); it records the lengths.
+      changes.description = { from: current.description.length, to: next.description.length };
+    }
+    if (next.labelIds.join() !== current.labelIds.join()) {
+      const names = (ids: string[]) => requireLabels(ids).map((l) => l.name);
+      changes.labels = { from: names(current.labelIds), to: names(next.labelIds) };
+    }
+    if (Object.keys(changes).length === 0) return toTask(current);
+
+    const now = timestamp();
+    const updated: StoredTask = {
+      ...next,
+      textVersion: textChanged ? current.textVersion + 1 : current.textVersion,
+      updatedAt: now,
+    };
+    store.update((d) => ({
+      ...d,
+      tasks: d.tasks.map((t) => (t.id === id ? updated : t)),
+      activity: [...d.activity, activityEntry(id, { type: "task.updated", changes }, now)],
+    }));
+    return toTask(updated);
+  }
+
+  /** Soft delete: the task and its subtasks leave every list but keep their numbers. */
+  function removeTask(id: string): void {
+    const task = requireTask(id);
+    requireWritableProject(task.projectId);
+    const now = timestamp();
+    store.update((d) => ({
+      ...d,
+      tasks: d.tasks.map((t) =>
+        (t.id === task.id || t.parentId === task.id) && t.deletedAt === null
+          ? { ...t, deletedAt: now, updatedAt: now }
+          : t,
+      ),
+      activity: [...d.activity, activityEntry(task.id, { type: "task.deleted" }, now)],
+    }));
+  }
+
+  /** Newest first. */
+  function taskActivity(id: string): Activity[] {
+    requireTask(id);
+    const entries = data()
+      .activity.filter((a) => a.taskId === id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+    return structuredClone(entries);
+  }
+
+  return {
+    listTasks,
+    getTask,
+    getTaskByKey,
+    createTask,
+    updateTask,
+    moveTask,
+    removeTask,
+    setTaskLabels: (id: string, labelIds: string[]) => updateTask(id, { labelIds }),
+    taskActivity,
+  };
+}

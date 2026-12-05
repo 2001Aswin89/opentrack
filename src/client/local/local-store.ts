@@ -46,6 +46,12 @@ export class LocalStore {
     this.data = this.load()?.data ?? emptyDemoData();
   }
 
+  /** Replaces everything, for "Reset demo data". */
+  replace(data: DemoData): void {
+    this.data = data;
+    this.scheduleFlush();
+  }
+
   update(change: (data: DemoData) => DemoData): void {
     this.data = change(this.data);
     if (this.options.writes === "immediate") this.flush();

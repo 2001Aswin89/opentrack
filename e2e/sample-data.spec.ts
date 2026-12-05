@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 
 test("a first visit shows the sample projects, once", async ({ page }) => {
   await page.goto("/");
-  const projects = page.getByRole("list").filter({ has: page.getByRole("link") });
+  const projects = page.getByRole("main").getByRole("list");
   await expect(projects.getByRole("link")).toHaveText([
     /Asha Textiles logo/,
     /Malabar Bakes website/,

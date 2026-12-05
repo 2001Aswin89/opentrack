@@ -9,6 +9,8 @@ describe("routes", () => {
     ["/projects/WEB/list", { name: "project", key: "WEB", view: "list" }],
     ["/projects/WEB/board", { name: "project", key: "WEB", view: "board" }],
     ["/dev/ui", { name: "kitchen-sink" }],
+    ["/settings", { name: "settings" }],
+    ["/projects/WEB/settings", { name: "project-settings", key: "WEB" }],
   ];
 
   it.each(cases)("round-trips %s", (path, route) => {

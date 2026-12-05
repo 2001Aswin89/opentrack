@@ -4,8 +4,8 @@ import { newId as defaultNewId, type IdGenerator } from "@/shared/ids";
 
 import type { Repositories } from "../repositories";
 
-import { createLocalCommands } from "./local-commands";
-import { DEMO_USER_ID, upgradeDemoData } from "./local-data";
+import { createLocalCommands } from "./commands";
+import { DEMO_USER_ID, emptyDemoData, upgradeDemoData } from "./local-data";
 import { createRepositoriesFromCommands } from "./local-repositories";
 import { LocalStore, type KeyValueStorage } from "./local-store";
 import { SAMPLE_DATA } from "./sample-data";
@@ -26,6 +26,8 @@ export type LocalRepositoriesOptions = {
 export function createLocalRepositories(options: LocalRepositoriesOptions): {
   repositories: Repositories;
   store: LocalStore;
+  /** Replaces all data with the sample projects (or nothing), and saves at once. */
+  reset: () => void;
 } {
   const clock = options.clock ?? (() => new Date());
   const newId = options.newId ?? defaultNewId;
@@ -39,11 +41,19 @@ export function createLocalRepositories(options: LocalRepositoriesOptions): {
   });
   const commands = createLocalCommands({ store, clock, newId, translate, currentUserId });
 
-  if (store.startedEmpty && options.seed === "sample") {
-    seedSampleData(commands, SAMPLE_DATA, { today: localIsoDate(clock()), currentUserId });
-    // Write now, so another tab or a second instance finds the same sample data.
+  const seed = () => {
+    if (options.seed === "sample") {
+      seedSampleData(commands, SAMPLE_DATA, { today: localIsoDate(clock()), currentUserId });
+    }
+    // Write now, so another tab or a second instance finds the same data.
     store.flush();
-  }
+  };
+  if (store.startedEmpty && options.seed === "sample") seed();
 
-  return { store, repositories: createRepositoriesFromCommands(commands) };
+  const reset = () => {
+    store.replace(emptyDemoData());
+    seed();
+  };
+
+  return { store, reset, repositories: createRepositoriesFromCommands(commands) };
 }

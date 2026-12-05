@@ -10,6 +10,8 @@ export type ProjectView = (typeof PROJECT_VIEWS)[number];
 export type Route =
   | { name: "home" }
   | { name: "project"; key: string; view: ProjectView }
+  | { name: "project-settings"; key: string }
+  | { name: "settings" }
   | { name: "kitchen-sink" }
   | { name: "not-found"; path: string };
 
@@ -21,6 +23,10 @@ export function routeToPath(route: Route): string {
       return "/";
     case "project":
       return `/projects/${encodeURIComponent(route.key)}/${route.view}`;
+    case "project-settings":
+      return `/projects/${encodeURIComponent(route.key)}/settings`;
+    case "settings":
+      return "/settings";
     case "kitchen-sink":
       return "/dev/ui";
     case "not-found":
@@ -42,7 +48,9 @@ export function pathToRoute(path: string): Route {
   if (first === "projects" && second && segments.length <= 3) {
     if (third === undefined) return { name: "project", key: second, view: "list" };
     if (isProjectView(third)) return { name: "project", key: second, view: third };
+    if (third === "settings") return { name: "project-settings", key: second };
   }
+  if (first === "settings" && segments.length === 1) return { name: "settings" };
   if (first === "dev" && second === "ui" && segments.length === 2) {
     return { name: "kitchen-sink" };
   }

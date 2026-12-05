@@ -5,6 +5,7 @@ const MESSAGES: Partial<Record<ErrorCode, MessageKey>> = {
   validation_failed: "errors.validationFailed",
   key_taken: "errors.keyTaken",
   label_exists: "errors.labelExists",
+  status_name_taken: "errors.statusNameTaken",
   project_archived: "errors.projectArchived",
   version_conflict: "errors.versionConflict",
   not_found: "errors.notFound",

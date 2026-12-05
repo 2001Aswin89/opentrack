@@ -1,17 +1,26 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The M1 step-1 spike (docs/LLD-frontend.md 2.1): routes created in the browser must survive a
  * refresh and work as deep links on a plain static host.
  */
 
+async function createProject(page: Page, name: string, key?: string) {
+  await page.getByRole("button", { name: "New project" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New project" });
+  await dialog.getByLabel("Project name").fill(name);
+  if (key) await dialog.getByLabel("Key (optional)").fill(key);
+  await dialog.getByRole("button", { name: "Create project" }).click();
+}
+
+const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
+
 test("a project created in the browser survives refresh and deep links", async ({
   page,
   context,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Project name").fill("Website refresh for Malabar Bakes");
-  await page.getByRole("button", { name: "Create project" }).click();
+  await createProject(page, "Website refresh for Malabar Bakes");
 
   await expect(page).toHaveURL(/#\/projects\/WRFM\/board$/);
   const heading = page.getByRole("heading", {
@@ -37,11 +46,10 @@ test("a project created in the browser survives refresh and deep links", async (
 
 test("project links are real links that work in a new tab", async ({ page, context }) => {
   await page.goto("/");
-  await page.getByLabel("Project name").fill("Invoices");
-  await page.getByRole("button", { name: "Create project" }).click();
-  await page.getByRole("link", { name: "All projects" }).click();
+  await createProject(page, "Invoices");
+  await mainNav(page).getByRole("link", { name: "All projects" }).click();
 
-  const link = page.getByRole("link", { name: /Invoices/ });
+  const link = page.getByRole("main").getByRole("link", { name: /Invoices/ });
   await expect(link).toHaveAttribute("href", "#/projects/INV/board");
 
   const [newTab] = await Promise.all([
@@ -63,13 +71,9 @@ test("unknown projects and pages show helpful messages", async ({ page }) => {
 
 test("a duplicate key shows an inline error", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Project name").fill("Website");
-  await page.getByLabel("Key (optional)").fill("web");
-  await page.getByRole("button", { name: "Create project" }).click();
-  await page.getByRole("link", { name: "All projects" }).click();
+  await createProject(page, "Website", "web");
+  await mainNav(page).getByRole("link", { name: "All projects" }).click();
 
-  await page.getByLabel("Project name").fill("Another website");
-  await page.getByLabel("Key (optional)").fill("WEB");
-  await page.getByRole("button", { name: "Create project" }).click();
+  await createProject(page, "Another website", "WEB");
   await expect(page.getByText("That key is already used by another project.")).toBeVisible();
 });

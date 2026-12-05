@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 
 import { createLocalRepositories } from "@/client/local";
 import { DEMO_STORAGE_KEY } from "@/client/local/local-store";
+import { DemoControlsProvider, type DemoControls } from "@/client/demo-controls";
 import { RepositoryProvider } from "@/client/provider";
 import { createQueryClient } from "@/client/query";
-import { ThemeSelect } from "@/components/ui/theme-select";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { AppShell } from "@/features/shell/app-shell";
 import { ToastProvider } from "@/components/ui/toast";
 import { NavigationProvider } from "@/lib/nav/context";
 import { useHashNavigation } from "@/lib/nav/hash-navigation";
@@ -29,7 +31,7 @@ function browserStorage() {
  */
 export function DemoApp() {
   const navigation = useHashNavigation();
-  const [{ repositories, store }] = useState(() =>
+  const [{ repositories, store, reset }] = useState(() =>
     createLocalRepositories({
       storage: browserStorage(),
       writes: "batched",
@@ -39,6 +41,7 @@ export function DemoApp() {
     }),
   );
   const [queryClient] = useState(createQueryClient);
+  const [demoControls] = useState<DemoControls>(() => ({ resetData: async () => reset() }));
 
   useEffect(() => {
     const flush = () => store.flush();
@@ -58,22 +61,19 @@ export function DemoApp() {
 
   return (
     <RepositoryProvider value={repositories}>
-      <QueryClientProvider client={queryClient}>
-        <NavigationProvider value={navigation}>
-          <ToastProvider>
-            <div className="flex min-h-dvh flex-col">
-              {/* Demo chrome; the theme choice moves to the user menu with the app shell (M1 step 3). */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-muted px-4 py-1.5">
-                <p className="text-xs text-fg-secondary">{t("app.demoNotice")}</p>
-                <ThemeSelect />
-              </div>
-              <main className="flex flex-1 flex-col">
-                <DemoOutlet />
-              </main>
-            </div>
-          </ToastProvider>
-        </NavigationProvider>
-      </QueryClientProvider>
+      <DemoControlsProvider value={demoControls}>
+        <QueryClientProvider client={queryClient}>
+          <NavigationProvider value={navigation}>
+            <ToastProvider>
+              <TooltipProvider>
+                <AppShell notice={t("app.demoNotice")}>
+                  <DemoOutlet />
+                </AppShell>
+              </TooltipProvider>
+            </ToastProvider>
+          </NavigationProvider>
+        </QueryClientProvider>
+      </DemoControlsProvider>
     </RepositoryProvider>
   );
 }

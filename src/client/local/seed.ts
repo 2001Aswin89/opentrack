@@ -1,7 +1,7 @@
 import { addDays } from "@/shared/dates";
 import { DEFAULT_STATUSES } from "@/shared/domain/statuses";
 
-import type { LocalCommands } from "./local-commands";
+import type { LocalCommands } from "./commands";
 import type { SampleData, SampleTask } from "./sample-data";
 
 /**

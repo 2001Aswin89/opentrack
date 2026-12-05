@@ -52,6 +52,7 @@
 
   /* Layout widths (DESIGN.md 5.2, 6.1) */
   --width-sidebar: 248px;
+  --width-sidebar-drawer: 300px;
   --width-drawer: 560px;
   --width-column: 300px;
   --width-page: 720px;
