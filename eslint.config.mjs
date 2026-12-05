@@ -94,9 +94,37 @@ const eslintConfig = defineConfig([
     rules: { "no-restricted-syntax": ["error", NO_PROCESS_ENV] },
   },
   {
-    // Configuration entry points are the only places allowed to read process.env.
-    files: ["src/server/config/**", "*.config.*", "scripts/**"],
+    // Configuration entry points are the only places allowed to read process.env. The database
+    // test setup reads TEST_DATABASE_URL and hands the run's database to the tests.
+    files: ["src/server/config/**", "src/server/data/testing/**", "*.config.*", "scripts/**"],
     rules: { "no-restricted-syntax": ["error", NO_INNER_HTML] },
+  },
+  {
+    // Only the data client talks to the driver (LLD-backend 1.1); everything else uses its types.
+    files: ["src/**/*.ts"],
+    ignores: ["src/server/data/client.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "lucide-react",
+              message: "Use @phosphor-icons/react (docs/DESIGN.md section 7).",
+            },
+            {
+              name: "zod",
+              message:
+                'Use zod/mini (import * as z from "zod/mini"): full zod adds about 90 KB to the page (docs/PERFORMANCE.md).',
+            },
+            {
+              name: "pg",
+              message: "Only src/server/data/client.ts imports the driver (LLD-backend 1.1).",
+            },
+          ],
+        },
+      ],
+    },
   },
   globalIgnores([
     ".next/**",

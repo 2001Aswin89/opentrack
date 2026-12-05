@@ -27,7 +27,9 @@
     "brand": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/build-brand.mts",
     "test:perf": "cross-env OPENTRACK_PERF=1 playwright test --project=performance --workers=1",
     "db:up": "docker compose up -d --wait db",
-    "db:down": "docker compose stop db"
+    "db:down": "docker compose stop db",
+    "db:migrate": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/db-migrate.mts",
+    "test:int": "vitest run --config vitest.int.config.mts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -40,6 +42,7 @@
     "fractional-indexing": "^4.0.0",
     "geist": "^1.7.2",
     "next": "16.4.2",
+    "pg": "8.23.1",
     "radix-ui": "^1.8.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -56,6 +59,7 @@
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
     "@types/node": "^22.20.5",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "^1.0.0",

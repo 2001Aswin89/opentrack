@@ -108,6 +108,7 @@ Estimates assume **one developer working full-time: about 11-15 weeks to v0.1**.
 
 **M2: Real backend and persistence (3-4 weeks)**
 - Auth spike and ADR **before** the schema is frozen (user-id type, hashing, email normalisation, session lookup).
+- **M2 step 2 done (2026-10-30): database foundation.** The initial schema (workspaces, projects, statuses, tasks, labels, task labels, activity, with composite keys and the design's constraints), a migration runner with a lock and checksums (`npm run db:migrate`), the connection pool and the workspace transaction helper, database settings, and integration tests against a real Postgres (`npm run test:int`, also in CI). Users, sign-in and the other tables come with their features. 8 scenarios covered.
 - Postgres schema and migrations (composite primary keys, `workspace_id` everywhere, RLS policies written but not enabled), services reusing `src/shared/domain`, `/api/v1` handlers validated by the zod schemas (including the one-request board endpoint), OpenAPI output.
 - Maintenance runner (purges, retention, renormalisation) and the matching CLI commands.
 - Real Next.js route tree as thin wrappers around the M1 screens; swap the repository from mock to API; one repository conformance suite against both implementations.
