@@ -45,7 +45,10 @@ export function useCreateProject() {
   const refresh = useRefreshProject();
   return useMutation({
     mutationFn: (input: CreateProjectInput) => projects.create(input),
-    onSuccess: refresh,
+    // Open the new project at once; lists refresh in the background.
+    onSuccess: (project) => {
+      void refresh(project);
+    },
   });
 }
 
@@ -55,7 +58,10 @@ export function useCreateProjectFromTemplate() {
   return useMutation({
     mutationFn: ({ template, input }: { template: ProjectTemplate; input: CreateProjectInput }) =>
       createProjectFromTemplate(repositories, template, input, t),
-    onSuccess: refresh,
+    // Open the new project at once; lists refresh in the background.
+    onSuccess: (project) => {
+      void refresh(project);
+    },
   });
 }
 

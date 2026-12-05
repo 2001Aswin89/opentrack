@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -14,33 +15,34 @@ import type { CreateLabelInput } from "@/shared/schemas/label";
 import type {
   CreateTaskInput,
   MoveTaskInput,
-  TaskSort,
+  TaskFilter,
   UpdateTaskInput,
 } from "@/shared/schemas/task";
 
 /** Rows per page in the list (LLD-frontend 4.3). */
 export const LIST_PAGE_SIZE = 50;
 
-export function useBoard(projectId: string) {
+export type BoardFilter = Omit<TaskFilter, "projectId" | "statusId" | "sort" | "dir">;
+
+/** Column counts and first tasks; the previous result stays on screen while a new filter loads. */
+export function useBoard(projectId: string, filter: BoardFilter = {}) {
   const { projects } = useRepositories();
-  return useQuery({ queryKey: qk.board(projectId), queryFn: () => projects.board(projectId) });
+  return useQuery({
+    queryKey: qk.board(projectId, filter),
+    queryFn: () => projects.board(projectId, filter),
+    placeholderData: keepPreviousData,
+  });
 }
 
 /** One status group of the list, loaded a page at a time. */
-export function useStatusTasks(options: {
-  projectId: string;
-  statusId: string;
-  sort: TaskSort;
-  dir: "asc" | "desc" | undefined;
-  enabled: boolean;
-}) {
+export function useStatusTasks(filter: TaskFilter, enabled: boolean) {
   const { tasks } = useRepositories();
-  const { enabled, ...filter } = options;
   return useInfiniteQuery({
     queryKey: qk.tasks(filter),
     queryFn: ({ pageParam }) => tasks.list(filter, { cursor: pageParam, limit: LIST_PAGE_SIZE }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
     enabled,
   });
 }

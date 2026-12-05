@@ -13,6 +13,7 @@ import { parseSimulation, withSimulation } from "@/client/simulate";
 import { createQueryClient } from "@/client/query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppShell } from "@/features/shell/app-shell";
+import { CommandsProvider } from "@/lib/commands/commands";
 import { ToastProvider } from "@/components/ui/toast";
 import { NavigationProvider } from "@/lib/nav/context";
 import { useHashNavigation } from "@/lib/nav/hash-navigation";
@@ -78,9 +79,11 @@ export function DemoApp() {
             <NavigationProvider value={navigation}>
               <ToastProvider>
                 <TooltipProvider>
-                  <AppShell notice={t("app.demoNotice")}>
-                    <DemoOutlet />
-                  </AppShell>
+                  <CommandsProvider>
+                    <AppShell notice={t("app.demoNotice")}>
+                      <DemoOutlet />
+                    </AppShell>
+                  </CommandsProvider>
                 </TooltipProvider>
               </ToastProvider>
             </NavigationProvider>

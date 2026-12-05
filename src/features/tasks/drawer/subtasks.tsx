@@ -40,7 +40,10 @@ export function Subtasks({
   const headingId = useId();
   const doneStatus = project.statuses.find((s) => s.category === "done");
   const todoStatus = project.statuses.find((s) => s.category === "todo");
+  // Checking off shows at once, before the save finishes (like every inline edit).
+  const [pending, setPending] = useState<Record<string, boolean>>({});
   const isDone = (subtask: Task) =>
+    pending[subtask.id] ??
     project.statuses.find((s) => s.id === subtask.statusId)?.category === "done";
   const fail = (error: unknown) => toast({ title: t(errorMessageKey(error)), tone: "danger" });
 
@@ -90,12 +93,20 @@ export function Subtasks({
                     title: subtask.title,
                   })}
                   onChange={() => {
-                    if (target) {
-                      move.mutate(
-                        { id: subtask.id, input: { statusId: target.id } },
-                        { onError: fail },
-                      );
-                    }
+                    if (!target) return;
+                    setPending((current) => ({ ...current, [subtask.id]: !done }));
+                    move.mutate(
+                      { id: subtask.id, input: { statusId: target.id } },
+                      {
+                        onError: fail,
+                        onSettled: () =>
+                          setPending((current) => {
+                            const next = { ...current };
+                            delete next[subtask.id];
+                            return next;
+                          }),
+                      },
+                    );
                   }}
                   className="size-4 shrink-0 accent-(--accent)"
                 />
