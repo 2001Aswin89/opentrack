@@ -8,6 +8,7 @@ import { createLocalCommands } from "./commands";
 import { DEMO_USER_ID, emptyDemoData, upgradeDemoData } from "./local-data";
 import { createRepositoriesFromCommands } from "./local-repositories";
 import { LocalStore, type KeyValueStorage } from "./local-store";
+import { largeSampleData } from "./large-sample";
 import { SAMPLE_DATA } from "./sample-data";
 import { seedSampleData } from "./seed";
 
@@ -19,7 +20,8 @@ export type LocalRepositoriesOptions = {
   translate?: (key: MessageKey) => string;
   currentUserId?: string;
   /** "sample" adds sample projects when storage holds no usable data. */
-  seed?: "sample" | "none";
+  /** "large": a big project in memory only (storage is ignored), for checking scale. */
+  seed?: "sample" | "large" | "none";
 };
 
 /** Composition root for the in-browser data source (demo mode and UI tests). */
@@ -34,8 +36,10 @@ export function createLocalRepositories(options: LocalRepositoriesOptions): {
   const translate = options.translate ?? t;
   const currentUserId = options.currentUserId ?? DEMO_USER_ID;
 
+  const large = options.seed === "large";
   const store = new LocalStore({
-    storage: options.storage,
+    // The large sample is never saved, so it cannot replace someone's demo data.
+    storage: large ? null : options.storage,
     writes: options.writes,
     upgrade: (raw) => upgradeDemoData(raw, { newId, translate }),
   });
@@ -49,6 +53,7 @@ export function createLocalRepositories(options: LocalRepositoriesOptions): {
     store.flush();
   };
   if (store.startedEmpty && options.seed === "sample") seed();
+  if (large) store.replace(largeSampleData({ clock, newId, translate }));
 
   const reset = () => {
     store.replace(emptyDemoData());

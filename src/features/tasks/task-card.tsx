@@ -1,7 +1,7 @@
 import { ListChecksIcon } from "@phosphor-icons/react";
 
 import { CategoryChip } from "@/components/ui/category-chip";
-import { t } from "@/lib/i18n";
+import { t, tp } from "@/lib/i18n";
 import type { Task } from "@/shared/schemas/task";
 
 import { DueDate } from "./due-date";
@@ -26,7 +26,7 @@ export function TaskMeta({ task, today, done }: { task: Task; today: string; don
       {hidden > 0 ? (
         <span className="text-xs text-fg-muted">
           <span aria-hidden>{t("task.moreLabels", { count: hidden })}</span>
-          <span className="sr-only">{t("task.moreLabelsName", { count: hidden })}</span>
+          <span className="sr-only">{tp("task.moreLabelsName", hidden)}</span>
         </span>
       ) : null}
       {task.dueDate ? <DueDate date={task.dueDate} today={today} done={done} /> : null}
@@ -39,13 +39,16 @@ export function TaskMeta({ task, today, done }: { task: Task; today: string; don
         </span>
       ) : null}
       {task.subtaskCount > 0 ? (
-        <span className="inline-flex items-center gap-1 text-xs text-fg-secondary">
+        <span className="inline-flex items-center gap-1 text-xs text-fg-secondary tabular-nums">
           <ListChecksIcon aria-hidden className="size-3.5 shrink-0" />
           <span aria-hidden>
             {task.subtaskDoneCount}/{task.subtaskCount}
           </span>
           <span className="sr-only">
-            {t("task.subtasks", { done: task.subtaskDoneCount, total: task.subtaskCount })}
+            {tp("task.subtasks", task.subtaskCount, {
+              done: task.subtaskDoneCount,
+              total: task.subtaskCount,
+            })}
           </span>
         </span>
       ) : null}

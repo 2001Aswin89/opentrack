@@ -210,6 +210,11 @@
     font-family: var(--font-family-sans);
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    scroll-padding-top: var(--scroll-clearance-top);
+
+    @variant max-md {
+      scroll-padding-bottom: var(--scroll-clearance-bottom);
+    }
   }
 
   body {
@@ -232,7 +237,9 @@
     font-size: var(--type-input-size);
   }
 
-  :focus-visible {
+  /* Chrome's date field has a calendar button inside it whose focus is not :focus-visible. */
+  :focus-visible,
+  input:focus-within {
     outline: var(--focus-width) solid var(--accent);
     outline-offset: var(--focus-offset);
   }

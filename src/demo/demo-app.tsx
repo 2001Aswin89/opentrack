@@ -11,15 +11,21 @@ import { RepositoryProvider } from "@/client/provider";
 import { SessionProvider, type Me } from "@/client/session";
 import { parseSimulation, withSimulation } from "@/client/simulate";
 import { createQueryClient } from "@/client/query";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppShell } from "@/features/shell/app-shell";
 import { CommandsProvider } from "@/lib/commands/commands";
 import { ToastProvider } from "@/components/ui/toast";
 import { NavigationProvider } from "@/lib/nav/context";
 import { useHashNavigation } from "@/lib/nav/hash-navigation";
+import { routeToPath } from "@/lib/nav/routes";
 import { t } from "@/lib/i18n";
 
 import { DemoOutlet } from "./demo-outlet";
+
+function demoSeed(search: string): "sample" | "large" {
+  return new URLSearchParams(search).get("seed") === "large" ? "large" : "sample";
+}
 
 function browserStorage() {
   try {
@@ -41,7 +47,8 @@ export function DemoApp() {
       writes: "batched",
       translate: t,
       // Sample projects on a first visit; never while prerendering the page, which has no storage.
-      seed: typeof window === "undefined" ? "none" : "sample",
+      // ?seed=large (before the #) loads a big project in memory only, for checking scale.
+      seed: typeof window === "undefined" ? "none" : demoSeed(window.location.search),
     }),
   );
   const [queryClient] = useState(createQueryClient);
@@ -81,7 +88,12 @@ export function DemoApp() {
                 <TooltipProvider>
                   <CommandsProvider>
                     <AppShell notice={t("app.demoNotice")}>
-                      <DemoOutlet />
+                      <ErrorBoundary
+                        resetKey={navigation.ready ? routeToPath(navigation.route) : "loading"}
+                        onReset={() => queryClient.resetQueries()}
+                      >
+                        <DemoOutlet />
+                      </ErrorBoundary>
                     </AppShell>
                   </CommandsProvider>
                 </TooltipProvider>

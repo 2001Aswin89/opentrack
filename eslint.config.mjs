@@ -26,11 +26,21 @@ const eslintConfig = defineConfig([
               name: "lucide-react",
               message: "Use @phosphor-icons/react (docs/DESIGN.md section 7).",
             },
+            {
+              name: "zod",
+              message:
+                "Import z from @/shared/zod, which sets zod up for the demo's security policy.",
+            },
           ],
         },
       ],
       "no-restricted-syntax": ["error", NO_PROCESS_ENV, NO_INNER_HTML],
     },
+  },
+  {
+    // The single place that imports zod itself.
+    files: ["src/shared/zod.ts"],
+    rules: { "no-restricted-imports": "off" },
   },
   {
     // The single place allowed to render raw HTML (pre-paint scripts).

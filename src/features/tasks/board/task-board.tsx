@@ -31,6 +31,7 @@ import { useRepositories } from "@/client/provider";
 import { qk, TASK_QUERY_ROOTS } from "@/client/query";
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { Button } from "@/components/ui/button";
+import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { IconButton } from "@/components/ui/tooltip";
@@ -192,14 +193,7 @@ export function TaskBoard({ project, view, state }: BoardProps) {
     );
   }
   if (board.isError) {
-    return (
-      <div role="alert" className="flex items-center gap-3 text-sm text-danger">
-        {t(errorMessageKey(board.error))}
-        <Button variant="secondary" size="compact" onClick={() => board.refetch()}>
-          {t("common.retry")}
-        </Button>
-      </div>
-    );
+    return <LoadError error={board.error} onRetry={() => board.refetch()} />;
   }
 
   // Cards as loaded, then pending moves on top (optimistic), then the drag preview.
@@ -497,7 +491,7 @@ function ColumnSwitcher({
           >
             <StatusIcon category={status.category} />
             {status.name}
-            <span className="text-xs text-fg-muted">{counts[status.id] ?? 0}</span>
+            <span className="text-xs text-fg-muted tabular-nums">{counts[status.id] ?? 0}</span>
           </button>
         );
       })}
@@ -575,7 +569,7 @@ function BoardColumn({
           <span aria-hidden className="truncate">
             {status.name}
           </span>
-          <span aria-hidden className="text-xs font-normal text-fg-muted">
+          <span aria-hidden className="text-xs font-normal text-fg-muted tabular-nums">
             {count}
           </span>
         </h2>

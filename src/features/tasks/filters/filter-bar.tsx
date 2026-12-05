@@ -170,8 +170,9 @@ function FilterMenu({
 }
 
 /**
- * Typing updates the URL after a short pause. A change from outside (Clear filters, Back) resets
- * the field, but never overwrites text typed after the last update was sent.
+ * Typing updates the URL after a short pause, or at once when focus leaves the field (so clicking
+ * a view tab or a task straight after typing uses the new text). A change from outside (Clear
+ * filters, Back) resets the field, but never overwrites text typed after the last update was sent.
  */
 function SearchField({ value, onChange }: { value: string; onChange: (q: string) => void }) {
   const [text, setText] = useState(value);
@@ -179,6 +180,7 @@ function SearchField({ value, onChange }: { value: string; onChange: (q: string)
   const [sent, setSent] = useState(value);
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pending = useRef(value);
   const inputId = useId();
 
   if (value !== seen) {
@@ -194,12 +196,22 @@ function SearchField({ value, onChange }: { value: string; onChange: (q: string)
     [],
   );
 
+  function send(next: string) {
+    timer.current = null;
+    setSent(next);
+    onChange(next);
+  }
+
   function commit(next: string, delay: number) {
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      setSent(next);
-      onChange(next);
-    }, delay);
+    pending.current = next;
+    timer.current = setTimeout(() => send(next), delay);
+  }
+
+  function flush() {
+    if (!timer.current) return;
+    clearTimeout(timer.current);
+    send(pending.current);
   }
 
   return (
@@ -224,6 +236,7 @@ function SearchField({ value, onChange }: { value: string; onChange: (q: string)
           setText(event.target.value);
           commit(event.target.value, SEARCH_DEBOUNCE_MS);
         }}
+        onBlur={flush}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.preventDefault();

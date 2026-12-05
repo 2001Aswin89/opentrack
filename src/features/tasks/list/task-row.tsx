@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { formatDateTime, formatRelativeTime } from "@/lib/format";
 import { NavLink } from "@/lib/nav/context";
 import { listStateToSearch, type ListState } from "@/lib/nav/list-state";
-import { t } from "@/lib/i18n";
+import { t, tp } from "@/lib/i18n";
 import type { Task } from "@/shared/schemas/task";
 
 import { DueDate } from "../due-date";
@@ -77,17 +77,20 @@ export function TaskRow({
           {hiddenLabels > 0 ? (
             <span className="text-xs text-fg-muted">
               <span aria-hidden>{t("task.moreLabels", { count: hiddenLabels })}</span>
-              <span className="sr-only">{t("task.moreLabelsName", { count: hiddenLabels })}</span>
+              <span className="sr-only">{tp("task.moreLabelsName", hiddenLabels)}</span>
             </span>
           ) : null}
           {task.subtaskCount > 0 ? (
-            <span className="inline-flex items-center gap-1 text-xs text-fg-secondary">
+            <span className="inline-flex items-center gap-1 text-xs text-fg-secondary tabular-nums">
               <ListChecksIcon aria-hidden className="size-3.5" />
               <span aria-hidden>
                 {task.subtaskDoneCount}/{task.subtaskCount}
               </span>
               <span className="sr-only">
-                {t("task.subtasks", { done: task.subtaskDoneCount, total: task.subtaskCount })}
+                {tp("task.subtasks", task.subtaskCount, {
+                  done: task.subtaskDoneCount,
+                  total: task.subtaskCount,
+                })}
               </span>
             </span>
           ) : null}

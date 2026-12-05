@@ -3,6 +3,7 @@
 import { FolderSimpleIcon, GearSixIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
+import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { useProjects } from "@/features/projects/queries";
 import { NavLink, useNavigation } from "@/lib/nav/context";
@@ -100,7 +101,13 @@ export function Sidebar({ footer, onNavigate }: { footer?: ReactNode; onNavigate
                 </div>
               ))}
             </LoadingRegion>
-          ) : projects.isError || projects.data.data.length === 0 ? (
+          ) : projects.isError ? (
+            <LoadError
+              error={projects.error}
+              onRetry={() => projects.refetch()}
+              className="px-2 text-xs"
+            />
+          ) : projects.data.data.length === 0 ? (
             <p className="px-2 text-xs text-fg-muted">{t("shell.noProjects")}</p>
           ) : (
             <ul>
