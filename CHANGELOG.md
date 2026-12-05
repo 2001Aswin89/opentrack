@@ -10,7 +10,7 @@ the people who run Plotstead. [docs/RELEASING.md](docs/RELEASING.md) has the ste
 
 ## [Unreleased]
 
-## [0.1.0] - not yet released
+## [0.1.0] - 2026-12-05
 
 The first release: a project tracker for a small team, run on your own server.
 
