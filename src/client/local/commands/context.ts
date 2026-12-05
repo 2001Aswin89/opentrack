@@ -116,7 +116,7 @@ export function createCommandContext(deps: LocalCommandDeps) {
   /** Offset cursors; the server uses keyset cursors, and both are opaque to the UI. */
   function page<T>(items: T[], cursor: string | undefined, limit: number): Page<T> {
     const offset = parseOffsetCursor(cursor);
-    if (offset === null) throw invalid("cursor", "invalid_cursor");
+    if (offset === null) throw new AppError("bad_request", "Invalid cursor");
     const end = offset + clampPageSize(limit);
     return { data: items.slice(offset, end), nextCursor: end < items.length ? String(end) : null };
   }

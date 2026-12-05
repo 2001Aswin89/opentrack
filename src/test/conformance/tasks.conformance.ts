@@ -440,7 +440,7 @@ export function describeTasksConformance(
       expect(rest.nextCursor).toBeNull();
       await expect(
         tasks.list({ projectId: project.id }, { cursor: "not a cursor" }),
-      ).rejects.toSatisfy(failsWith("validation_failed"));
+      ).rejects.toSatisfy(failsWith("bad_request"));
     });
 
     it("says not found for a project that is not there", async () => {

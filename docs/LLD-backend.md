@@ -109,6 +109,8 @@ the main queries against a seeded database and fails on a sequential scan of tas
 
 ### 1.2 The `route()` wrapper
 
+**Built in M2 (step 6, ahead of sign-in)** as one function rather than a wrapper per route: `src/server/http/api.ts` (`createApi`) takes a standard `Request` and returns a `Response`, with a small router (`router.ts`) and the problem+json mapper (`problem.ts`); `src/app/api/v1/[...path]/route.ts` hands every request to it. Order of operations as below, minus rate limiting and the session (the single-user stand-in `tenancy/single-user.ts` answers "who is calling"; sign-in replaces only that). Additions to the endpoint table: `GET /tasks/counts`, `POST /tasks/{id}/restore` (Undo of a delete), `POST /statuses/{id}/reorder` (for a caller holding only a status id). An unreadable cursor is `bad_request` in both stores. `src/client/http/http-repositories.ts` is the app's side; tests wire its `fetch` straight into `createApi`, so the whole path runs without a server.
+
 Every handler is declared through one wrapper so cross-cutting behaviour cannot be forgotten.
 
 ```ts

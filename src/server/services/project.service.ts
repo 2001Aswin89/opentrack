@@ -1,6 +1,6 @@
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { clampPageSize, DEFAULT_BOARD_COLUMN_SIZE } from "@/shared/pagination";
-import type { Board, TaskFilter } from "@/shared/schemas/task";
+import { TaskFilterSchema, type Board, type TaskFilter } from "@/shared/schemas/task";
 import { suggestProjectKey } from "@/shared/domain/project-key";
 import { buildDefaultStatuses } from "@/shared/domain/statuses";
 import { AppError } from "@/shared/errors";
@@ -203,7 +203,7 @@ export async function board(
     const project = await requireProject(db, ctx, projectIdOrKey);
     const statuses = await listStatuses(db, ctx.workspaceId, project.id);
     const query = queryContext(ctx);
-    const inProject = { ...filter, projectId: project.id };
+    const inProject = parseOrThrow(TaskFilterSchema, { ...filter, projectId: project.id });
     const counts = await countBy(db, inProject, query, "status");
     const columns = [];
     for (const status of statuses) {
