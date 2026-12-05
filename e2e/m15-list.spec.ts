@@ -114,7 +114,8 @@ test("S11-05 columns can be hidden, per project, and the choice is kept", async 
   await page.goto("./#/projects/MBW/list");
   const backlog = group(page, "Backlog");
   const headers = () => backlog.locator('[role="columnheader"]').allTextContents();
-  await expect(backlog.locator('[role="columnheader"]')).toHaveCount(7);
+  // Seven columns, plus the selection column (S56-01), which has a checkbox and no text.
+  await expect(backlog.locator('[role="columnheader"]')).toHaveCount(8);
 
   await main(page).getByRole("button", { name: "Columns" }).click();
   await page.getByRole("menuitemcheckbox", { name: "Updated" }).click();
@@ -122,15 +123,15 @@ test("S11-05 columns can be hidden, per project, and the choice is kept", async 
   // The title has no switch: it always shows.
   await expect(page.getByRole("menuitemcheckbox", { name: "Title" })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  expect(await headers()).toEqual(["Title", "Status", "Priority", "Assignee", "Due date"]);
+  expect(await headers()).toEqual(["", "Title", "Status", "Priority", "Assignee", "Due date"]);
   await expect(
     backlog.locator('[role="row"]:has([role="cell"])').first().locator('[role="cell"]'),
-  ).toHaveCount(5);
+  ).toHaveCount(6);
 
   await page.reload();
-  await expect(backlog.locator('[role="columnheader"]')).toHaveCount(5);
+  await expect(backlog.locator('[role="columnheader"]')).toHaveCount(6);
 
   // Another project keeps its own columns.
   await page.goto("./#/projects/ATL/list");
-  await expect(group(page, "Backlog").locator('[role="columnheader"]')).toHaveCount(7);
+  await expect(group(page, "Backlog").locator('[role="columnheader"]')).toHaveCount(8);
 });

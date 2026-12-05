@@ -1,0 +1,19 @@
+{
+  "$comment": "Licence policy for production dependencies (scripts/check-licences.mjs, docs/TEST-PLAN.md S38). Allowed: permissive licences compatible with shipping OpenTrack under Apache-2.0. Exceptions: packages allowed by name, each with its reason; a trailing * matches a name prefix.",
+  "allowed": [
+    "0BSD",
+    "Apache-2.0",
+    "BlueOak-1.0.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "Unlicense"
+  ],
+  "exceptions": {
+    "@img/sharp-*": "sharp's prebuilt libvips (LGPL-3.0-or-later), shipped unmodified and dynamically linked; Next.js uses it to resize images.",
+    "caniuse-lite": "Browser support data under CC-BY-4.0; attribution is kept in the package.",
+    "geist": "The Geist fonts under the SIL Open Font License 1.1 (written as text, not as an SPDX id), which allows bundling them in software."
+  }
+}

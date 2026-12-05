@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/tooltip";
+import { useAccount } from "@/client/account";
 import { useMe } from "@/client/session";
 import { useCommandState } from "@/lib/commands/commands";
 import { useNavigation } from "@/lib/nav/context";
@@ -26,10 +27,14 @@ const THEME_LABELS: Record<ThemePreference, MessageKey> = {
   dark: "theme.dark",
 };
 
-/** Account and theme (LLD-frontend 4.1). The demo has one local user and no sign-out. */
+/**
+ * Account and theme (LLD-frontend 4.1). On the server it ends with Sign out (S58-09); the demo has
+ * one local user and no sign-out.
+ */
 export function UserMenu() {
   const navigation = useNavigation();
   const me = useMe();
+  const account = useAccount();
   const { preference, setPreference } = useTheme();
   const showShortcuts = useCommandState("show-shortcuts");
 
@@ -59,6 +64,14 @@ export function UserMenu() {
         <DropdownMenuItem onSelect={() => navigation.navigate({ name: "settings" })}>
           {t("shell.settings")}
         </DropdownMenuItem>
+        {account ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void account.signOut()}>
+              {t("account.signOut")}
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

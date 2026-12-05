@@ -11,7 +11,11 @@ import { t } from "@/lib/i18n";
 import { isProjectKey, normalizeProjectKey } from "@/shared/domain/project-key";
 import { isAppError } from "@/shared/errors";
 import { nextProjectColor, type PaletteColor } from "@/shared/palette";
-import type { Project } from "@/shared/schemas/project";
+import {
+  PROJECT_DESCRIPTION_MAX_LENGTH,
+  PROJECT_NAME_MAX_LENGTH,
+  type Project,
+} from "@/shared/schemas/project";
 
 import { useCreateProject, useProjects } from "./queries";
 
@@ -97,6 +101,7 @@ function NewProjectForm({
           name="projectName"
           autoComplete="off"
           placeholder={t("projects.namePlaceholder")}
+          maxLength={PROJECT_NAME_MAX_LENGTH}
           value={name}
           onChange={(event) => {
             setName(event.target.value);
@@ -124,6 +129,7 @@ function NewProjectForm({
       <TextAreaField
         label={t("projects.descriptionLabel")}
         name="projectDescription"
+        maxLength={PROJECT_DESCRIPTION_MAX_LENGTH}
         value={description}
         onChange={(event) => setDescription(event.target.value)}
       />

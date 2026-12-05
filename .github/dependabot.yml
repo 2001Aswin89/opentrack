@@ -1,0 +1,38 @@
+# Update pull requests (HLD 16, docs/TEST-PLAN.md S40-01). Minor and patch npm updates come
+# together in one weekly pull request; majors come one by one, because they need reading.
+# Merging stays with the maintainers: CI must pass, and nothing is merged automatically.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: chore(deps)
+      prefix-development: chore(dev-deps)
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci(deps)
+    groups:
+      actions:
+        update-types: [minor, patch]
+
+  # The Node.js base image. A new Node.js major is a deliberate change (.nvmrc, CI, the image),
+  # so only minor and patch versions are proposed.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(image)
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major]

@@ -1,15 +1,19 @@
-import { t } from "@/lib/i18n";
 import { newId } from "@/shared/ids";
+import { t } from "@/lib/i18n";
 
 import pkg from "../../package.json";
 
+import { sessionAuthenticator } from "./auth/authenticate";
+import { announceSetupToken } from "./auth/announce";
 import { loadDatabaseSettings } from "./config/database";
+import { loadMaintenanceSettings } from "./config/maintenance";
 import { loadRateLimitSettings } from "./config/rate-limits";
 import { loadServerSettings } from "./config/server";
 import { createPool, type Pool } from "./data/client";
 import { createApi } from "./http/api";
 import { createTokenBucketLimiter } from "./http/rate-limit";
-import { singleUserAuthenticator } from "./tenancy/single-user";
+import { runMaintenance } from "./maintenance/runner";
+import { startMaintenanceTimer } from "./maintenance/timer";
 
 /**
  * The composition root (LLD-backend 1.3): reads the settings once, makes the pool and the API,
@@ -27,11 +31,27 @@ function start(): Running {
   const database = loadDatabaseSettings();
   const server = loadServerSettings();
   const rateLimits = loadRateLimitSettings();
+  const maintenance = loadMaintenanceSettings();
   const pool = createPool(database);
+  if (maintenance.enabled) {
+    startMaintenanceTimer({
+      run: () => runMaintenance({ pool, settings: maintenance, now: () => new Date() }),
+      intervalMs: maintenance.intervalMinutes * 60_000,
+      log: (line) => console.log(line),
+      onError: (error) => console.error("Maintenance failed:", error),
+    });
+  }
+  // However the server was started, a new instance's setup token is printed once (S58-03).
+  void announceSetupToken(pool, { configured: server.setupToken, log: console.log }).catch(
+    (error: unknown) => console.error("Could not prepare first-run setup:", error),
+  );
+  const now = () => new Date();
   const handle = createApi({
     pool,
-    authenticate: singleUserAuthenticator({ pool, newId, name: t("userMenu.you") }),
-    now: () => new Date(),
+    authenticate: sessionAuthenticator({ pool, now }),
+    setupToken: server.setupToken,
+    inviteTtlHours: server.inviteTtlHours,
+    now,
     newId,
     translate: t,
     trustProxy: server.trustProxy,

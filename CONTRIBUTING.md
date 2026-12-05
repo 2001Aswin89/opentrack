@@ -69,9 +69,9 @@ This adds a `Signed-off-by: Your Name <you@example.com>` line. Commit messages f
 
 - Keep each pull request focused on one change.
 - Describe what changed and why; link the related issue.
-- If you made a design decision, record it as an ADR in `docs/adr/` or update the relevant design document in the same pull request.
+- If you made a design decision, record it as an ADR in `docs/adr/` (copy [the template](docs/adr/template.md)) or update the relevant design document in the same pull request. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) shows where things are.
 - Screenshots for UI changes, in light and dark themes.
 
-## Code of conduct
+## Code of conduct and governance
 
-Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). How decisions are made and how to become a maintainer: [GOVERNANCE.md](GOVERNANCE.md). Using the project's name and logo, for example in a fork: [TRADEMARKS.md](TRADEMARKS.md).

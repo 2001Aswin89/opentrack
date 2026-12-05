@@ -4,6 +4,7 @@ import {
   CalendarBlankIcon,
   CaretDownIcon,
   PlusIcon,
+  RepeatIcon,
   TagIcon,
   UserCircleIcon,
   XIcon,
@@ -20,6 +21,7 @@ import {
 
 import { errorMessageKey } from "@/client/errors";
 import { useMe } from "@/client/session";
+import { useMembers } from "@/features/members/queries";
 import { CategoryChip } from "@/components/ui/category-chip";
 import {
   DropdownMenu,
@@ -34,10 +36,12 @@ import { IconButton } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { Status } from "@/shared/schemas/status";
+import { REPEATS, type Repeat } from "@/shared/domain/repeat";
 import { PRIORITIES, type Priority } from "@/shared/schemas/task";
 
 import { DueDate, dueDateText } from "./due-date";
 import { PriorityIcon, priorityName } from "./priority";
+import { repeatName } from "./repeat";
 import { useCreateLabel, useLabels } from "./queries";
 import { StatusIcon } from "./status-icon";
 
@@ -255,6 +259,41 @@ export function PriorityField({
   );
 }
 
+const NO_REPEAT = "none";
+
+/** How often the task comes back (S53-06); completing a repeating task adds the next one. */
+export function RepeatField({
+  label,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  value: Repeat | null;
+  onChange: (repeat: Repeat | null) => void;
+  disabled?: boolean;
+}) {
+  const options = [NO_REPEAT, ...REPEATS].map((repeat) => ({
+    value: repeat,
+    text: t(repeatName(repeat === NO_REPEAT ? null : repeat)),
+    icon: (
+      <RepeatIcon
+        aria-hidden
+        className={cn("size-4", repeat === NO_REPEAT ? "text-fg-muted" : "text-fg-secondary")}
+      />
+    ),
+  }));
+  return (
+    <MenuField
+      label={label}
+      value={value ?? NO_REPEAT}
+      disabled={disabled}
+      onChange={(next) => onChange(next === NO_REPEAT ? null : (next as Repeat))}
+      options={options}
+    />
+  );
+}
+
 const UNASSIGNED = "none";
 
 export function AssigneeField({
@@ -273,6 +312,11 @@ export function AssigneeField({
   lazy?: boolean;
 }) {
   const me = useMe();
+  const members = useMembers().data ?? [];
+  const person = <UserCircleIcon aria-hidden className="size-4 shrink-0 text-fg-secondary" />;
+  const others = members.filter((member) => member.id !== me.id);
+  // Someone who has left still shows on the tasks they had, until those are reassigned.
+  const gone = value !== null && value !== me.id && !others.some((member) => member.id === value);
   return (
     <MenuField
       label={label}
@@ -289,6 +333,9 @@ export function AssigneeField({
             <UserCircleIcon aria-hidden weight="fill" className="size-4 shrink-0 text-accent" />
           ),
         },
+        // The workspace's other people (S61-07), by name.
+        ...others.map((member) => ({ value: member.id, text: member.name, icon: person })),
+        ...(gone ? [{ value, text: t("task.formerMember"), icon: person }] : []),
         {
           value: UNASSIGNED,
           text: t("task.unassigned"),
@@ -411,6 +458,11 @@ export function LabelsField({
   const { toast } = useToast();
   const [query, setQuery] = useState("");
   const inputId = useId();
+  // Creating waits for the save; labels ticked meanwhile must not be lost when it finishes.
+  const latestValue = useRef(value);
+  useEffect(() => {
+    latestValue.current = value;
+  });
   const all = labels.data ?? [];
   const selected = all.filter((item) => value.includes(item.id));
   const wanted = query.trim();
@@ -425,7 +477,7 @@ export function LabelsField({
   async function createLabel() {
     try {
       const created = await create.mutateAsync({ name: wanted });
-      onChange([...value, created.id]);
+      onChange([...latestValue.current, created.id]);
       setQuery("");
     } catch (error) {
       toast({ title: t(errorMessageKey(error)), tone: "danger" });

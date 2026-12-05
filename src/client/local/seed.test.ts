@@ -111,6 +111,7 @@ describe("S2-16 upgrading stored demo data", () => {
       tasks: [],
       labels: [],
       activity: [],
+      comments: [],
     };
     expect(upgradeDemoData(current, deps)).toBe(current);
     expect(upgradeDemoData({ schemaVersion: 99 }, deps)).toBeNull();

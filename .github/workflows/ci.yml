@@ -28,6 +28,9 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
+      - run: npm run lint:migrations
+      # Known high or critical advisories in what the image ships (S38-03).
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
@@ -35,7 +38,7 @@ jobs:
   integration:
     name: Integration tests (Postgres)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:17-alpine
@@ -64,6 +67,11 @@ jobs:
       - run: npm ci
       - run: npm run test:int
 
+      # The app on the server in a browser, with sign-in (TEST-PLAN S25, S58-09, S58-10): builds
+      # the app and starts it on a fresh database in this job's Postgres.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:server
+
   e2e:
     name: End-to-end tests (static demo)
     runs-on: ubuntu-latest
@@ -87,3 +95,37 @@ jobs:
           name: playwright-report
           path: test-results/
           retention-days: 7
+
+  image:
+    name: Container image (build, scan and release check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: docker build -t opentrack:ci .
+      # A high or critical vulnerability with a fix available fails the build (S38-03).
+      # Trivy's own image, pinned by digest (0.57.1), rather than an action whose tags can move.
+      # Its vulnerability database is fetched first, from either of its two homes with retries,
+      # so a registry hiccup is not mistaken for a finding; the scan itself then runs offline.
+      - run: |
+          trivy() {
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$HOME/.cache/trivy:/root/.cache/trivy" \
+              aquasec/trivy@sha256:5c59e08f980b5d4d503329773480fcea2c9bdad7e381d846fbf9f2ecb8050f6b "$@"
+          }
+          for attempt in 1 2 3; do
+            for repository in mirror.gcr.io/aquasec/trivy-db:2 ghcr.io/aquasecurity/trivy-db:2; do
+              if trivy image --download-db-only --db-repository "$repository"; then break 2; fi
+            done
+            if [ "$attempt" = 3 ]; then echo "Could not download the vulnerability database."; exit 1; fi
+            sleep 20
+          done
+          trivy image --skip-db-update --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 opentrack:ci
+      # docker/docker-compose.yml as a stranger runs it: start, settings, restart and upgrade,
+      # backup and export into fresh installations (S37-01 to S37-05).
+      - run: npm run release:check
+        env:
+          RELEASE_CHECK_IMAGE: opentrack:ci

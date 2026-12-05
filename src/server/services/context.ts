@@ -1,5 +1,6 @@
 import type { MessageKey } from "@/lib/i18n";
 import { AppError } from "@/shared/errors";
+import type { Role } from "@/shared/schemas/member";
 
 import { localIsoDate } from "@/shared/dates";
 
@@ -19,6 +20,8 @@ export type ServiceContext = {
   /** Turns a message key into the instance's language, for the default status names. */
   translate: (key: MessageKey) => string;
   actorId: string | null;
+  /** The caller's role, for rules about the thing itself (deleting others' comments, S61-06). */
+  role?: Role;
 };
 
 /** The viewer's "today" and "me" for filters. Until workspaces have a time zone: the server's. */

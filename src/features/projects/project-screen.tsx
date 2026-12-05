@@ -4,6 +4,7 @@ import { GearSixIcon } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
 
 import type { ProjectWithStatuses } from "@/client/repositories";
+import { useCan } from "@/client/session";
 import { buttonVariants } from "@/components/ui/button";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -81,6 +82,7 @@ function ProjectPage({
   requested: ProjectView | undefined;
 }) {
   const navigation = useNavigation();
+  const canManage = useCan("project.manage");
   const state = parseListState(navigation.search);
   const beside = useMediaQuery(DRAWER_BESIDE_QUERY);
   const route = { name: "project", key: project.key, view: requested } as const;
@@ -107,15 +109,18 @@ function ProjectPage({
           <span className="font-mono text-sm text-fg-muted" translate="no">
             {project.key}
           </span>
-          <Tooltip content={t("projectSettings.title")}>
-            <NavLink
-              to={{ name: "project-settings", key: project.key }}
-              aria-label={t("projectSettings.title")}
-              className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "ms-auto")}
-            >
-              <GearSixIcon aria-hidden className="size-4" />
-            </NavLink>
-          </Tooltip>
+          {/* Project settings are for owners and admins (S61-09). */}
+          {canManage ? (
+            <Tooltip content={t("projectSettings.title")}>
+              <NavLink
+                to={{ name: "project-settings", key: project.key }}
+                aria-label={t("projectSettings.title")}
+                className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "ms-auto")}
+              >
+                <GearSixIcon aria-hidden className="size-4" />
+              </NavLink>
+            </Tooltip>
+          ) : null}
         </header>
 
         <ArchivedNotice project={project} />

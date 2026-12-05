@@ -166,7 +166,7 @@ Rules, enforced by lint (import boundaries) and tests:
 │   ├── lib/            Utilities; nav/ (navigation adapter); i18n; url-state
 │   ├── server/         config, tenancy, auth, data, services, events, http, maintenance, cli
 │   └── shared/         zod schemas, DTOs, error codes; domain/ (shared business rules)
-├── drizzle/            SQL migrations (checked in); rls/ (policies, enabled at M5)
+├── migrations/         SQL migrations (checked in); rls/ (policies, enabled at M5)
 ├── docker/             Dockerfile, compose, proxy examples
 └── e2e/                Playwright tests
 ```
@@ -207,9 +207,9 @@ SOLID is a review criterion for every change, applied through concrete structure
 | Runtime | Node.js 22 LTS | |
 | Package manager | npm | No extra tooling for contributors. |
 | Database | PostgreSQL 15+ | The only required service. SQLite rejected: weak concurrency for SaaS operators, no RLS. |
-| ORM / migrations | Drizzle + drizzle-kit, SQL migrations in the repo | Light, SQL-first. Prisma rejected (engine binaries complicate the image). Re-check maintenance status at M2. |
+| Data access / migrations | `pg` with parameterised, hand-written SQL; SQL migrations in the repo | SQL is the source of truth. Drizzle was planned and not adopted in M2 (ADR 0008); Prisma rejected (engine binaries complicate the image). |
 | Contract | zod, with OpenAPI generated from the same schemas | One source for forms, API validation and docs. |
-| Auth | Better Auth, isolated behind `server/auth` | Self-hosted library storing in our Postgres; an M2 spike confirms the configuration; an in-house fallback is specified. |
+| Auth | In-house, behind `server/auth` (ADR 0009 amended) | The M2 spike chose the specified in-house design over Better Auth: Node's scrypt, hashed session tokens in Postgres, no new dependency. |
 | UI | React, Tailwind CSS v4, our own shadcn-style components on Radix primitives (`radix-ui`), Phosphor icons, Geist fonts (self-hosted) | Owned component code; no runtime UI-kit lock-in. The shadcn CLI rejected (its `init` rewrites the theme source); Lucide rejected as the stock look; hosted fonts rejected (no outside requests). |
 | Client data | TanStack Query | Caching, optimistic updates, retries. |
 | Forms | react-hook-form + zod | Same schemas as the API. |
@@ -304,7 +304,7 @@ Endpoints, schemas and error codes: LLD-backend section 6.
 
 ## 9. Authentication and authorization
 
-- **Authentication** uses Better Auth behind `server/auth`. An M2 spike settles user-id type, password hashing, email normalisation and the session lookup (default: the library's own `getSession`, then one membership query). If the library is unsuitable, an in-house fallback (Argon2id, hashed opaque session tokens) is specified behind the same interface.
+- **Authentication** is in-house behind `server/auth` (decided at the M2 spike, ADR 0009 amended): scrypt password hashes that carry their own cost, opaque random session tokens stored as SHA-256 hashes, `uuid` user ids, lower-cased `citext` emails, and one query from session to membership (ADR 0021 amended). A library (for OIDC or SAML later) can come in behind the same interface.
 - **Sessions** are server-side, in HttpOnly, `SameSite=Lax`, host-only cookies.
 - **First-run setup** always requires a setup token (configured, or generated and printed once in the logs) and is serialised by an advisory lock.
 - **Joining a workspace** (M2.5) uses single-use, expiring invite links whose tokens are stored hashed; no email is needed.
@@ -468,35 +468,37 @@ Definition of done: schema and types, service and data code, tests, UI states, d
 
 ## 17. Architecture Decision Records
 
+Each decision has its own record in [`docs/adr/`](adr/README.md): the context, the decision, its consequences and whether the code has it yet.
+
 | ADR | Decision |
 |---|---|
-| 0001 | Apache 2.0; DCO instead of CLA; no permission mechanism for SaaS use |
-| 0002 | Modular monolith on Next.js; Postgres as the only required service |
-| 0003 | Shared-schema multi-tenancy with `workspace_id` |
-| 0004 | `single` and `multi` deployment modes |
-| 0005 | UI and third parties share the REST API; zod is the contract source |
-| 0006 | Repository adapter seam for frontend-first development |
-| 0007 | Fractional indexing for ordering |
-| 0008 | Drizzle; forward-only SQL migrations at boot with an advisory lock over a direct connection |
-| 0009 | Better Auth behind `server/auth`, with a specified in-house fallback |
-| 0010 | Postgres for search and (later) pub/sub; Redis and Elasticsearch only as optional adapters |
-| 0011 | npm as the package manager |
-| 0012 | Composite `(workspace_id, id)` primary keys; every query leads with `workspace_id` |
-| 0013 | Text-only optimistic locking (`text_version`); other task fields last-write-wins |
-| 0014 | RLS policies written in M2, enabled at M5 with a non-superuser role |
-| 0015 | Shared domain rules in `src/shared/domain` |
-| 0016 | Identity model for multi mode - **pending, required before M5** |
-| 0017 | Contributor database workflow (`TEST_DATABASE_URL`; Docker optional) |
-| 0018 | Global lock order with per-column advisory locks |
-| 0019 | Maintenance runner with transaction-scoped advisory lock instead of a job queue for v0.1 |
-| 0020 | Navigation adapter and static demo build (hash routing) |
-| 0021 | Session lookup through the auth library's API plus one membership query |
-| 0022 | Invite-by-link team onboarding without email |
-| 0023 | Design system in DESIGN.md: ink primary buttons, single accent, category palette stored by name |
-| 0024 | Geist fonts self-hosted and Phosphor icons |
-| 0025 | Single theme source (`src/theme/tokens.css`) with a runtime `THEME_FILE` override |
-| 0026 | SOLID through interfaces and a plain-function composition root; no DI framework |
-| 0027 | Own shadcn-style components on Radix primitives; no shadcn CLI |
+| [0001](adr/0001-apache-20-dco-instead-of-cla.md) | Apache 2.0; DCO instead of CLA; no permission mechanism for SaaS use |
+| [0002](adr/0002-modular-monolith-on-nextjs-postgres-as.md) | Modular monolith on Next.js; Postgres as the only required service |
+| [0003](adr/0003-shared-schema-multi-tenancy-with-workspaceid.md) | Shared-schema multi-tenancy with `workspace_id` |
+| [0004](adr/0004-single-and-multi-deployment-modes.md) | `single` and `multi` deployment modes |
+| [0005](adr/0005-ui-and-third-parties-share-the.md) | UI and third parties share the REST API; zod is the contract source |
+| [0006](adr/0006-repository-adapter-seam-for-frontend-first-development.md) | Repository adapter seam for frontend-first development |
+| [0007](adr/0007-fractional-indexing-for-ordering.md) | Fractional indexing for ordering |
+| [0008](adr/0008-drizzle-forward-only-sql-migrations-at-boot.md) | Drizzle; forward-only SQL migrations at boot with an advisory lock over a direct connection |
+| [0009](adr/0009-better-auth-behind-serverauth-with-a.md) | Better Auth behind `server/auth`, with a specified in-house fallback |
+| [0010](adr/0010-postgres-for-search-and-later-pubsub.md) | Postgres for search and (later) pub/sub; Redis and Elasticsearch only as optional adapters |
+| [0011](adr/0011-npm-as-the-package-manager.md) | npm as the package manager |
+| [0012](adr/0012-composite-workspaceid-id-primary-keys-every.md) | Composite `(workspace_id, id)` primary keys; every query leads with `workspace_id` |
+| [0013](adr/0013-text-only-optimistic-locking-textversion-other-task.md) | Text-only optimistic locking (`text_version`); other task fields last-write-wins |
+| [0014](adr/0014-rls-policies-written-in-m2-enabled.md) | RLS policies written in M2, enabled at M5 with a non-superuser role |
+| [0015](adr/0015-shared-domain-rules-in-srcshareddomain.md) | Shared domain rules in `src/shared/domain` |
+| [0016](adr/0016-identity-model-for-multi-mode.md) | Identity model for multi mode - **pending, required before M5** |
+| [0017](adr/0017-contributor-database-workflow-testdatabaseurl-docker-optional.md) | Contributor database workflow (`TEST_DATABASE_URL`; Docker optional) |
+| [0018](adr/0018-global-lock-order-with-per-column-advisory.md) | Global lock order with per-column advisory locks |
+| [0019](adr/0019-maintenance-runner-with-transaction-scoped-advisory-lock.md) | Maintenance runner with transaction-scoped advisory lock instead of a job queue for v0.1 |
+| [0020](adr/0020-navigation-adapter-and-static-demo-build.md) | Navigation adapter and static demo build (hash routing) |
+| [0021](adr/0021-session-lookup-through-the-auth-librarys.md) | Session lookup through the auth library's API plus one membership query |
+| [0022](adr/0022-invite-by-link-team-onboarding-without-email.md) | Invite-by-link team onboarding without email |
+| [0023](adr/0023-design-system-in-designmd-ink-primary.md) | Design system in DESIGN.md: ink primary buttons, single accent, category palette stored by name |
+| [0024](adr/0024-geist-fonts-self-hosted-and-phosphor-icons.md) | Geist fonts self-hosted and Phosphor icons |
+| [0025](adr/0025-single-theme-source-srcthemetokenscss-with-a.md) | Single theme source (`src/theme/tokens.css`) with a runtime `THEME_FILE` override |
+| [0026](adr/0026-solid-through-interfaces-and-a-plain-function.md) | SOLID through interfaces and a plain-function composition root; no DI framework |
+| [0027](adr/0027-own-shadcn-style-components-on-radix-primitives.md) | Own shadcn-style components on Radix primitives; no shadcn CLI |
 
 ---
 
@@ -510,7 +512,7 @@ Definition of done: schema and types, service and data code, tests, UI states, d
 | Name collision ("OpenTrack" is used by several existing projects) | Medium | Final name settled in M0 after checking GitHub, npm and container registries. |
 | Cross-tenant data leak in multi mode | Critical for SaaS operators | Three isolation layers, composite keys, RLS at M5, isolation test gate; multi mode unsupported before M5. |
 | Static demo infeasible with Next.js export | Medium | Spike in M1 step 1; fallback is a separate Vite build of the same screens. |
-| Dependency churn (Next.js, React, Tailwind, Drizzle, auth library) | High over time | Automated update PRs, strong CI, module boundaries around replaceable libraries. |
+| Dependency churn (Next.js, React, Tailwind, the auth library) | High over time | Automated update PRs, strong CI, module boundaries around replaceable libraries. |
 | Library abandonment (auth, ORM) | Medium | Single import point; specified fallbacks. |
 | Design too complex for volunteer maintainers | Medium | Complexity budget, ADRs, shared domain rules, deferred RLS. |
 | Insecure fresh installs | High | Mandatory setup token, boot-time secret validation, Host validation, secure-by-default compose file. |

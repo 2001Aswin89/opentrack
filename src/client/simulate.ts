@@ -64,5 +64,7 @@ export function withSimulation(
     statuses: wrapMethods(repositories.statuses, run),
     tasks: wrapMethods(repositories.tasks, run),
     labels: wrapMethods(repositories.labels, run),
+    comments: wrapMethods(repositories.comments, run),
+    members: wrapMethods(repositories.members, run),
   };
 }

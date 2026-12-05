@@ -1,4 +1,6 @@
 import { AppError, ERROR_CODES, type ErrorCode, type FieldError } from "@/shared/errors";
+import type { Member } from "@/shared/schemas/member";
+import type { Task } from "@/shared/schemas/task";
 import { filterToSearch } from "@/shared/task-query";
 
 import type { Page, Repositories } from "../repositories";
@@ -13,6 +15,8 @@ export type HttpOptions = {
   /** Where the API lives, e.g. "/api/v1" in the browser or "http://localhost:3000/api/v1". */
   baseUrl: string;
   fetch?: typeof fetch;
+  /** Called when the server says the session has ended, so the app can ask to sign in again. */
+  onUnauthenticated?: () => void;
 };
 
 type Query = Record<string, string | number | boolean | undefined> | URLSearchParams;
@@ -21,7 +25,7 @@ const isErrorCode = (value: unknown): value is ErrorCode =>
   typeof value === "string" && (ERROR_CODES as readonly string[]).includes(value);
 
 /** A failed response as the error the UI already understands. */
-async function toError(response: Response): Promise<AppError> {
+export async function toError(response: Response): Promise<AppError> {
   let body: unknown;
   try {
     body = await response.json();
@@ -61,7 +65,11 @@ export function createHttpRepositories(options: HttpOptions): Repositories {
       // No answer at all: offline, or the server is down.
       throw new AppError("internal_error", "The server could not be reached");
     }
-    if (!response.ok) throw await toError(response);
+    if (!response.ok) {
+      const error = await toError(response);
+      if (error.code === "unauthenticated") options.onUnauthenticated?.();
+      throw error;
+    }
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   }
@@ -102,6 +110,12 @@ export function createHttpRepositories(options: HttpOptions): Repositories {
         }),
       counts: (filter, by) =>
         call("GET", "/tasks/counts", { query: filterToSearch(filter, { by }) }),
+      upcoming: async (query) =>
+        (
+          await call<Page<Task>>("GET", "/tasks/upcoming", {
+            query: { today: query.today, days: String(query.days) },
+          })
+        ).data,
       get: (taskId) => call("GET", `/tasks/${id(taskId)}`),
       getByKey: (key) => call("GET", `/tasks/by-key/${id(key)}`),
       create: (input) => call("POST", "/tasks", { body: input }),
@@ -124,6 +138,18 @@ export function createHttpRepositories(options: HttpOptions): Repositories {
       create: (input) => call("POST", "/labels", { body: input }),
       update: (labelId, input) => call("PATCH", `/labels/${id(labelId)}`, { body: input }),
       remove: (labelId) => call("DELETE", `/labels/${id(labelId)}`),
+    },
+    comments: {
+      list: (taskId, listOptions) =>
+        call("GET", `/tasks/${id(taskId)}/comments`, {
+          query: { limit: listOptions?.limit, cursor: listOptions?.cursor },
+        }),
+      create: (taskId, input) => call("POST", `/tasks/${id(taskId)}/comments`, { body: input }),
+      update: (commentId, input) => call("PATCH", `/comments/${id(commentId)}`, { body: input }),
+      remove: (commentId) => call("DELETE", `/comments/${id(commentId)}`),
+    },
+    members: {
+      list: async () => (await call<Page<Member>>("GET", "/members")).data,
     },
   };
 }

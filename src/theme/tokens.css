@@ -65,6 +65,8 @@
   --width-column-min: 256px;
   --width-column-max: 420px;
   --width-page: 720px;
+  /* Setup and sign-in: one narrow column of fields. */
+  --width-auth: 400px;
   --width-reading: 72ch;
   --width-site: 72rem;
 

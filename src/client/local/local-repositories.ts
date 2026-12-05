@@ -6,7 +6,11 @@ import type { LocalCommands } from "./commands";
  * The repository interfaces over the synchronous commands. Every method is async, so a thrown
  * AppError reaches the UI as a rejected promise, exactly like a failed HTTP call.
  */
-export function createRepositoriesFromCommands(commands: LocalCommands): Repositories {
+export function createRepositoriesFromCommands(
+  commands: LocalCommands,
+  /** The browser's one person, its only member (S61-07). */
+  currentUserId: string,
+): Repositories {
   return {
     projects: {
       list: async (options) => commands.listProjects(options),
@@ -25,6 +29,7 @@ export function createRepositoriesFromCommands(commands: LocalCommands): Reposit
     tasks: {
       list: async (filter, options) => commands.listTasks(filter, options),
       counts: async (filter, by) => commands.countTasks(filter, by),
+      upcoming: async (query) => commands.upcomingTasks(query),
       get: async (id) => commands.getTask(id),
       getByKey: async (key) => commands.getTaskByKey(key),
       create: async (input) => commands.createTask(input),
@@ -40,6 +45,24 @@ export function createRepositoriesFromCommands(commands: LocalCommands): Reposit
       create: async (input) => commands.createLabel(input),
       update: async (id, input) => commands.updateLabel(id, input),
       remove: async (id) => commands.deleteLabel(id),
+    },
+    comments: {
+      list: async (taskId, options) => commands.listComments(taskId, options),
+      create: async (taskId, input) => commands.createComment(taskId, input),
+      update: async (id, input) => commands.updateComment(id, input),
+      remove: async (id) => commands.deleteComment(id),
+    },
+    members: {
+      // Screens name the current person from the session; the store keeps no name or email.
+      list: async () => [
+        {
+          id: currentUserId,
+          name: "",
+          email: null,
+          role: "owner",
+          joinedAt: new Date(0).toISOString(),
+        },
+      ],
     },
   };
 }

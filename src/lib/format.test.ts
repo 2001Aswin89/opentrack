@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCalendarDate, formatRelativeTime } from "./format";
+import { formatCalendarDate, formatRelativeTime, formatWeekdayDate } from "./format";
 
 describe("formatCalendarDate", () => {
   it("shows day and month in the current year", () => {
@@ -31,5 +31,13 @@ describe("formatRelativeTime", () => {
   it("shows a date from 7 days away", () => {
     expect(formatRelativeTime(at(-7), now, "en-GB")).toBe("7 Oct");
     expect(formatRelativeTime(new Date(2025, 0, 2).toISOString(), now, "en-GB")).toBe("2 Jan 2025");
+  });
+});
+
+describe("S55-01 a date with its weekday", () => {
+  it("names the day, and the year outside this one", () => {
+    expect(formatWeekdayDate("2026-11-06", "2026-11-04", "en-GB")).toBe("Fri 6 Nov");
+    expect(formatWeekdayDate("2026-11-06", "2026-11-04", "en-US")).toBe("Fri, Nov 6");
+    expect(formatWeekdayDate("2027-01-04", "2026-11-04", "en-US")).toBe("Mon, Jan 4, 2027");
   });
 });

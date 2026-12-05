@@ -42,6 +42,7 @@ Every user-facing step is checked against these angles. A scenario list that ski
 | **A** Accessibility | Playwright + axe | `e2e/accessibility.spec.ts` | Every screen and every open dialog or menu, light and dark. |
 | **I** Integration (M2+) | Vitest + real Postgres | `src/server/**/*.int.test.ts` | Services, SQL, concurrency, migrations. |
 | **K** Contract (M2+) | Vitest | `src/client/conformance.test.ts` | The same scenarios against the browser store and the HTTP API. |
+| **R** Release (M3+) | Docker Compose, driven by `scripts/release-check.mts` | CI job `release-check` | The shipped compose file on a clean machine: start, upgrade, backup, export. |
 | **M** Manual | A person | Step's pull request | Visual review, real devices, screen reader speech. |
 
 ## 4. Gate commands (run before every pull request)
@@ -188,7 +189,7 @@ Delivers LLD-frontend 4.3 and 4.5: a table grouped by status, sorting, inline ed
 | S4-04 | Undated tasks sort last; ties keep board order. | U | covered (`local-task-query.test.ts`) |
 | S4-05 | Inline status change moves the task to its new group at once; completion date follows the rule. | E | covered (`step4-list-drawer.spec.ts`) |
 | S4-06 | Inline priority and due date changes save at once and survive a reload. | E | covered (`task-row.test.tsx`, `step4-list-drawer.spec.ts`) |
-| S4-07 | A failed inline change rolls back and shows an error notification. | C | covered (`task-row.test.tsx`) |
+| S4-07 | A failed inline change rolls back and shows an error notification; an older save finishing never disturbs a newer edit. | C | covered (`task-row.test.tsx`, `task-details.test.tsx`) |
 | S4-08 | The task title is a real link (`?task=KEY-n`); Ctrl/Cmd+click opens the task in a new tab. | E | covered (`step4-list-drawer.spec.ts`) |
 | S4-09 | Opening a task by link on first load shows the drawer; back closes it; the URL updates. | E | covered (`step4-list-drawer.spec.ts`) |
 | S4-10 | An unknown or deleted task key in the URL shows a "not found" message in the drawer. | E | covered (`step4-list-drawer.spec.ts`) |
@@ -197,7 +198,7 @@ Delivers LLD-frontend 4.3 and 4.5: a table grouped by status, sorting, inline ed
 | S4-13 | A title save and a description save made back to back never conflict with each other (save queue). | C | covered (`text-save-queue.test.ts`) |
 | S4-14 | A text edit that conflicts with a change from another tab shows "Updated elsewhere" with Reload and Keep my change; both work. | C, E | covered (`task-details.test.tsx`, `step4-list-drawer.spec.ts`) |
 | S4-15 | Leaving or closing the tab with an unsaved or failed text save asks first. | C | covered (`task-details.test.tsx`) |
-| S4-16 | Labels: pick existing ones, create one inline, remove one; duplicates by case are refused. | E | covered (`step4-list-drawer.spec.ts`) |
+| S4-16 | Labels: pick existing ones, create one inline, remove one; duplicates by case are refused. A change stays on screen until the saved task replaces it, and a label ticked during a create is kept. | C, E | covered (`task-details.test.tsx`, `step4-list-drawer.spec.ts`) |
 | S4-17 | Subtasks: add inline, check off (moves to Done), progress updates on the parent row and card. | E | covered (`step4-list-drawer.spec.ts`) |
 | S4-18 | History lists created, moved and changed entries, newest first, and loads when expanded. | E | covered (`step4-list-drawer.spec.ts`) |
 | S4-19 | Deleting a task asks for confirmation, closes the drawer, removes it from the list and shows a notification. | E | covered (`step4-list-drawer.spec.ts`) |
@@ -544,6 +545,383 @@ From LLD-backend 5.4. In-process token buckets per person for reads and for chan
 | S26-01 | A bucket lets the limit through, then refuses with the seconds to wait; waiting refills it; keys are separate; the limiter forgets idle keys and never holds more than its maximum. | U | covered |
 | S26-02 | The API answers 429 `rate_limited` with a `Retry-After` header once a person has used up their changes, while reads still pass; the health check is never limited. | K | covered |
 | S26-03 | Rate limit settings default to 600 reads and 120 changes a minute, read from the environment, and reject bad values. | U | covered |
+
+### M2 step 9: Maintenance runner and CLI
+
+From LLD-backend 8 and 12. A runner takes one advisory lock per tick, so only one replica works; it purges tasks deleted long ago, prunes old activity when asked to, and re-keys columns whose positions grew long. `npm run cli -- maintenance:run [--task <name>]` does the same once, for cron. The `sessions` task comes with sign-in. Scenarios written before building.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S27-01 | Maintenance settings default to on, every 15 minutes, 30 days for deleted tasks and keeping all activity; they are read from the environment and bad values are all reported together. | U | covered (`maintenance.test.ts`) |
+| S27-02 | Purging removes tasks (and their subtasks, labels and history) deleted longer ago than the retention, in batches, and keeps newer deleted tasks and every live task, in every workspace. | I | covered (`maintenance.int.test.ts`) |
+| S27-03 | With activity retention at 0 nothing is pruned; with a number of days, only older history goes and newer stays. | I | covered (`maintenance.int.test.ts`) |
+| S27-04 | A column with a long position key is re-keyed in the same order with short keys; a column with short keys, and a deleted task's key, are left alone. | I | covered (`maintenance.int.test.ts`) |
+| S27-05 | While one runner holds the lock, another run does nothing and says it skipped; once the lock is released the next run does the work. | I | covered (`maintenance.int.test.ts`) |
+| S27-06 | A run can be limited to one task; the time budget stops a run between batches and the next run continues. | I | covered (`maintenance.int.test.ts`) |
+| S27-07 | The timer runs at its interval, never starts a run while one is going, keeps going after a failed run, logs a summary line, and stops when told. | U | covered (`timer.test.ts`) |
+| S27-08 | `maintenance:run` runs once and prints what each task did; `--task` limits it; an unknown task, a missing task name, an unknown command and a missing `DATABASE_URL` exit with a message and a non-zero code; the real script starts under plain Node. | U | covered (`cli.test.ts`) |
+
+### M2 step 10: OpenAPI document
+
+From LLD-backend 6.4. The API is described as OpenAPI 3.1 from the route table and the schemas the services validate with; a committed copy in `docs/api/openapi.json` is checked against what the code produces, and `npm run openapi` updates it.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S28-01 | Every route has a description and every description has a route; each route appears once, under its path with `{name}` parameters. | U | covered (`api-docs.test.ts`) |
+| S28-02 | Operation ids are unique; path parameters are declared; a route with a body declares it and one without does not; a task filter is described as query parameters with the project required. | U | covered (`api-docs.test.ts`) |
+| S28-03 | Each operation uses the status its handler returns, every `$ref` points at something defined, errors are described everywhere and the rate limit on every route that has one. | U | covered (`api-docs.test.ts`) |
+| S28-04 | Limits in the document come from the schemas: the title length and the strict body of a create-task request. | U | covered (`api-docs.test.ts`) |
+| S28-05 | The committed `docs/api/openapi.json` equals the generated document. | U | covered (`api-docs.test.ts`) |
+| S28-06 | `GET /api/v1/openapi.json` answers without a caller, with the running version. | U | covered (`api-docs.test.ts`) |
+
+### M3 step 1: Export and import
+
+From LLD-backend 4.8 and R16. A workspace is written as one versioned JSON document from a consistent snapshot, streamed, and loaded into an empty workspace all or nothing; the API, the command line and settings offer it.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S29-01 | The export has `schemaVersion`, the time, the app version, the workspace and every section (projects, statuses, labels, tasks with subtasks and deleted ones, task labels, history) without workspace ids; dates stay as written; small batches give the same document. | I | covered (`export.int.test.ts`) |
+| S29-02 | A task created while an export is being read is not in it; an export stopped early gives its connection back. | I | covered (`export.int.test.ts`) |
+| S29-03 | An export loads into an empty workspace and exporting that gives the same data, in one batch or many; numbering continues after the imported tasks. | I | covered (`export.int.test.ts`) |
+| S29-04 | Import into a workspace with projects or labels is refused and changes nothing. | I | covered (`export.int.test.ts`) |
+| S29-05 | One bad row rolls the whole import back; a file that is not an export, or has a section that is not a list, is refused. | I | covered (`export.int.test.ts`) |
+| S29-06 | An export from a newer version is refused with a message to upgrade; older ones go through each upgrade in turn, and a missing upgrade is refused. | U, I | covered (`import.test.ts`, `export.int.test.ts`) |
+| S29-07 | `GET /api/v1/export` downloads the document as an attachment, at most once a minute per workspace (`RATE_LIMIT_EXPORT_PER_MIN`). | I | covered (`export.int.test.ts`) |
+| S29-08 | `workspace:export --file` and `workspace:import --file` work on the only workspace or the one named by id or slug; several workspaces, an unknown one, a missing or unreadable file and a failed import end with a message and a non-zero code. | U | covered (`cli.test.ts`) |
+| S29-09 | Settings link to the export on the server (the demo's own export: S45-03). | C | covered (`settings-screen.test.tsx`) |
+| S29-10 | On the server, Download export in settings saves an `opentrack-export-<date>.json` file holding the export. | E | covered (`server-app.spec.ts`) |
+
+### M3 step 2: Container image and compose
+
+From LLD-backend 10.1 and HLD 7. One image (Next.js standalone, non-root, read-only root file system) that applies migrations at start and then serves; `docker/docker-compose.yml` runs it with Postgres and, with a profile, Caddy for HTTPS. CI builds the image and starts it against Postgres on every pull request; a version tag publishes it.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S30-01 | Server settings default to no proxy and migrations at start; true and false are read, and every bad value is listed together. | U | covered (`server.test.ts`) |
+| S30-02 | The start applies new migrations (and says so, or that the database is up to date) before handing over to the server; `MIGRATE_ON_BOOT=false` leaves them alone. | I | covered (`start-script.int.test.ts`) |
+| S30-03 | A missing `DATABASE_URL`, a bad setting or an unreachable database stops the start with one plain message and exit code 1. | I | covered (`start-script.int.test.ts`) |
+
+### M2 step 11: Addresses without #
+
+From LLD-frontend 2. On the server every screen is a path under `/app`, the server answers each with the app, and old `/app#/…` links become paths; the demo keeps `#`, which any static host serves.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S31-01 | Paths under `/app` give every screen and its query; an unknown path, or one outside `/app`, is not found; hrefs parse back to the same screen. | U | covered (`path-navigation.test.ts`) |
+| S31-02 | An old address with `#/` becomes the same address without it; other hashes are left alone. | U | covered (`path-navigation.test.ts`) |
+| S31-03 | `/` opens `/app`; creating a project and switching views change the path; reload and Back work; `/app#/settings` lands on `/app/settings`; a deep link opens its screen. | E | covered (`server-app.spec.ts`) |
+
+### M2 step 12: Query plans
+
+From LLD-backend 4 and the M2 exit. One small workspace among 20,000 tasks of others: every read the services send for the list, the board, the counts, a task and its history is explained, and none reads the task, activity or task label table in full. Migration 0003 adds the indexes the maintenance runner needs.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S32-01 | Listing (every sort, priority and due filters, a later page), the board, counts by status and priority, a task by key and its history use indexes, not full scans of the big tables. | I | covered (`query-plans.int.test.ts`) |
+| S32-02 | Purging deleted tasks and pruning history find the old rows through their own indexes, and still find them. | I | covered (`query-plans.int.test.ts`) |
+
+### M2 step 3: Sign-in
+
+From HLD 9, LLD-backend 4.2, 5.1, 5.4 and ADR 0009 (decided: the in-house design). One owner per instance until members exist (M2.5). Scenarios written before building. Checklist: wrong and missing input, limits, expiry, two setups at once and the upgrade from an instance without sign-in are below.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S58-01 | A password is stored as a scrypt hash that names its own cost, with a new salt each time; the right password matches, any other does not, and an unreadable hash matches nothing. | U | covered (`password.test.ts`) |
+| S58-02 | The session cookie is HttpOnly, SameSite=Lax, for the whole site, kept 30 days, and Secure on HTTPS (also behind a trusted proxy that says so); clearing it expires it; reading finds it among other cookies. | U | covered (`cookies.test.ts`) |
+| S58-03 | A fresh instance says it needs setup and a setup token; at start a token is made once, only its hash is kept, and it is printed with the setup address; a second start prints nothing; `SETUP_TOKEN` is used instead when set. | I | covered (`auth.int.test.ts`, `server.test.ts`) |
+| S58-04 | Setup with a wrong token is refused (`invalid_setup_token`) and missing or short fields are `validation_failed`; with the right one it makes the owner, names the workspace (keeping one made before sign-in, with its tasks), signs the owner in and forgets the token; afterwards setup answers `setup_completed`; of two setups at once exactly one succeeds. | I | covered (`auth.int.test.ts`, `auth.test.ts`) |
+| S58-05 | Signing in with the right email (in any case) and password sets the session cookie; a wrong password and an unknown email get the same `invalid_credentials`; without a session every route but health, version, the API document, setup and sign-in is `unauthenticated`; `/me` names the person, their email, the workspace and their role. | I | covered (`auth.int.test.ts`) |
+| S58-06 | Only a hash of the session token is stored; a session ends after 30 days unused, and using it more than a day after the last use moves the end; signing out ends it and clears the cookie; changing the password needs the current one and ends the person's other sessions; maintenance removes ended sessions. | I | covered (`auth.int.test.ts`) |
+| S58-07 | Sign-in and setup allow 10 tries per address and email in 10 minutes and 50 per address, then answer `rate_limited` with Retry-After. | I | covered (`auth.int.test.ts`) |
+| S58-08 | `npm run cli -- setup:token --rotate` prints a new setup token and the old one stops working; after setup it says there is nothing to set up. | I | covered (`auth.int.test.ts`, `cli.test.ts`) |
+| S58-09 | On the server, `/app` on a fresh instance shows setup (token, your name, email, password, workspace name) and then the app; Sign out in the account menu leads to sign-in, a wrong password says so, and signing in returns to the app; both screens have no WCAG 2.1 AA violations in either theme. | E | covered (`server-app.spec.ts`) |
+| S58-10 | Settings on the server has Your account, where the password is changed (the current one is checked, the new one confirmed); the demo has no such section. | E | covered (`server-app.spec.ts`, `account-demo.spec.ts`) |
+| S58-11 | The README, the install guides and the website describe signing in and the setup token instead of warning that there is no sign-in, and `SETUP_TOKEN` is in the settings tables. | U | covered (`install-docs.test.mjs`, `website.spec.ts`) |
+
+### M2.5: Members and invites
+
+From HLD 9, LLD-backend 4.1 and 4.9, LLD-frontend 4.8 and ADR 0022. The v0.1 exit: two people on one instance share a project, assign tasks to each other and discuss them in comments. Scenarios written before building. Checklist: wrong, used, expired and revoked links, two accepts at once, the owner's protection, removed members' sessions and assignments, every route's permission and the demo are below.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S61-01 | One permission table decides every action: the owner may do everything; an admin everything but owner-only acts; a member reads everything and works on tasks, labels and comments (their own comments only) but does not manage projects, statuses, members or exports; a guest nothing. | U | covered (`permissions.test.ts`) |
+| S61-02 | An owner or admin makes an invite link for the admin or member role; only the token's hash is kept, the link works for `INVITE_TTL_HOURS` (default 168), pending links are listed with their role, maker and end but never the token, and a link can be revoked; a member cannot make, list or revoke links. | I | covered (`team.int.test.ts`, `server.test.ts`) |
+| S61-03 | Anyone with a link may ask what it is for (the workspace's name and the role); an unknown, expired, revoked or used link always gets the same `invite_invalid`; asking and joining are limited per address. | I | covered (`team.int.test.ts`) |
+| S61-04 | Joining with a name, email and password makes the person, adds them with the link's role, signs them in and uses the link up; using it again is `invite_invalid`; an email already in use is `email_taken`; of two joins at once exactly one succeeds. | I | covered (`team.int.test.ts`) |
+| S61-05 | Everyone sees the members with their name, email, role and when they joined; an owner or admin moves others between admin and member and removes them; the owner cannot be demoted or removed (`last_owner`); a removed member's sessions stop working and their tasks become unassigned, while their tasks and comments stay. | I | covered (`team.int.test.ts`) |
+| S61-06 | The API enforces the table: a member's attempts to create, edit or archive projects, change statuses, export or manage members are `forbidden`, while tasks, labels and comments work; an admin may delete others' comments, a member only their own. | I | covered (`team.int.test.ts`, `route-permissions.test.ts`) |
+| S61-07 | A task can be assigned to any member of the workspace and to nobody else (`validation_failed`); the browser store, with one person, lists that person as its only member. | U, I | covered (`team.int.test.ts`, `members.test.ts`) |
+| S61-08 | On the server, the owner makes an invite link in Settings, Members; in another browser the link shows the workspace and joins as a member; the owner sees them listed, assigns them a task, and they find it among their own tasks and comment on it, their name showing on the comment. | E | covered (`server-app.spec.ts`) |
+| S61-09 | A member sees no New project, project settings, export or member management; the owner changes a member's role and removes them, and revokes a link; a used link's page says to ask for a new one; Members and the join page have no WCAG 2.1 AA violations in either theme. | E | covered (`server-app.spec.ts`) |
+| S61-10 | The demo has no Members section, and its assignee picker offers you and Unassigned. | E | covered (`account-demo.spec.ts`) |
+
+### M3 step 3: Migration lint
+
+From HLD 7 and LLD-backend 3.5. Migrations run at start on people's own servers and only move forward, so a statement that removes or rewrites data, or breaks the running version, fails `npm run lint:migrations` (part of `npm run check` and CI) unless the file says why it is safe.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S33-01 | Drops, renames, column type changes, new required columns, truncates, deletes and bulk updates are flagged with a message saying how to mark them reviewed; additions and words in comments pass; a review note needs a reason. | U | covered (`lint-migrations.test.mjs`) |
+| S33-02 | Migration files are named `NNNN_words.sql` and numbered from 0001 without gaps or repeats. | U | covered (`lint-migrations.test.mjs`) |
+| S33-03 | The project's own migrations pass. | U | covered (`lint-migrations.test.mjs`) |
+
+### M2.5 step 3: Comments
+
+From LLD-backend 4.10 and LLD-frontend 4.5. Comments on a task, oldest first, with the same rules on the browser store, the Postgres services and the HTTP API (one conformance suite). Built ahead of members and sign-in: the author is the person using the app, shown as "You"; others show as "Someone" until members exist.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S34-01 | Comments are added oldest first, by the person, with the text trimmed, and page without gaps. | K | covered (`comments.conformance.ts`) |
+| S34-02 | An empty or too long comment, one on a missing or deleted task, and any new comment or edit in an archived project are refused. | K | covered (`comments.conformance.ts`) |
+| S34-03 | Editing a comment changes its text and marks it edited; an empty edit is refused. | K | covered (`comments.conformance.ts`) |
+| S34-04 | Deleting a comment leaves a marker without its text; a deleted or unknown comment cannot be changed or deleted again. | K | covered (`comments.conformance.ts`) |
+| S34-05 | Another person cannot edit or delete a comment; a comment in another workspace is not found. | I | covered (`comments.int.test.ts`) |
+| S34-06 | Comments are purged with a task deleted long ago, and are part of the export (S29-01, S29-03) and the query-plan check (S32-01). | I | covered (`comments.int.test.ts`) |
+| S34-07 | In the drawer: the composer sends with its button or Ctrl+Enter and clears; Edit focuses the text and saving marks it edited; Delete asks first and leaves "Comment deleted"; a failed send keeps the text and says so. | C | covered (`comments-section.test.tsx`) |
+| S34-08 | In an archived project comments show without the composer or the actions. | C | covered (`comments-section.test.tsx`) |
+| S34-09 | In the demo a comment written in the drawer, with markdown, is kept across a reload. | E | covered (`comments.spec.ts`) |
+
+### Fix: a lost database connection
+
+Found by CI: when Postgres ended an idle pooled connection (a restart, an administrator, a dropped test database), the driver's error had no listener and ended the Node process.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S35-01 | A pooled connection ended by the server while idle is reported and replaced, and the pool keeps answering. | I | covered (`pool.int.test.ts`) |
+
+### M2.5 step 4: Accessibility of the new screens
+
+From LLD-frontend 9 and the M2.5 audit. The axe sweep (S1-19, S2-23, S3-19, S4-24, S7-02) covers the demo's screens; these add what came after it.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S36-01 | The drawer with comments, and a comment being edited, have no WCAG 2.1 AA violations in either theme. | E | covered (`comments.spec.ts`) |
+| S36-02 | The app on the server (projects, and settings with Your data) has no WCAG 2.1 AA violations. | E | covered (`server-app.spec.ts`) |
+
+### M3 step 4: Release checks with Compose
+
+From the M3 exit and section 5's M3 row. `scripts/release-check.mts` runs the shipped `docker/docker-compose.yml` in a throwaway project, as a stranger would, and CI runs it on every pull request.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S37-01 | With only `POSTGRES_PASSWORD` in `docker/.env`, `docker compose up` starts the database and the app, applies the migrations and answers `/api/v1/readyz` and `/app`; the app's port is open to this computer only. | R | covered (`release-check.mts`) |
+| S37-02 | Settings written in `docker/.env` reach the app, not only the six the compose file names. | R | covered (`release-check.mts`) |
+| S37-03 | Projects and tasks created through the API are still there after the stack is stopped and started, and after the app is recreated from the image being released; with `RELEASE_CHECK_FROM_IMAGE` (a published release) the data is created on that image first, so this is a real upgrade. | R | covered (`release-check.mts`) |
+| S37-04 | A `pg_dump` backup restored into a fresh installation gives the same projects and tasks. | R | covered (`release-check.mts`) |
+| S37-05 | An export from one installation, loaded with `workspace:import` into a fresh one, gives the same projects and tasks. | R | covered (`release-check.mts`) |
+
+### M3 step 5: Dependency, licence and image scans
+
+From section 5's M3 row and HLD 7. What the image ships is checked for licences that would stop people using or sharing it, and for known vulnerabilities, in the package tree and in the built image.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S38-01 | The licence check passes a package whose licence is on the allowed list in `scripts/licences.json` (for `OR` one side, for `AND` both), and fails one that is not, or has none, naming the package, its version and its licence; exceptions are listed by name or prefix, each with a reason. | U | covered (`check-licences.test.mjs`) |
+| S38-02 | Every production dependency of the project passes the licence check. | U | covered (`check-licences.test.mjs`) |
+| S38-03 | CI fails on a high or critical advisory in the production dependencies (`npm audit --omit=dev`) and on a high or critical vulnerability with a fix in the built image (Trivy). | M | covered (manual: CI steps `npm audit` and Trivy in ci.yml; both passed locally on 2026-11-03) |
+
+### M3 step 6: Install guides and settings reference
+
+From PLAN.md M3 (docs and the non-expert install path). A guide for a 1 GB virtual server and one for your own computer, other reverse proxies, the connection budget and rolling upgrades, kept honest by tests that read them.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S39-01 | Every setting the server reads appears in the settings table of `docker/README.md`, and the table names none that it does not read. | U | covered (`install-docs.test.mjs`) |
+| S39-02 | Every file, folder and `npm run` script the guides (and the repository's README) mention exists. | U | covered (`install-docs.test.mjs`) |
+| S39-03 | Each guide explains before its first command how the first sign-in works (the setup token from the log) and that `APP_BIND` keeps the app private (before sign-in existed: a warning that there was none). | U | covered (`install-docs.test.mjs`) |
+
+### M4 step 1: Dependency updates and contribution templates
+
+From PLAN.md M4 and HLD 16. Update pull requests arrive by themselves, and issues and pull requests ask for what a maintainer needs. Auto-merge of passing patch updates waits for the owner's decision and branch protection.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S40-01 | Dependabot proposes updates weekly for npm (minor and patch together in one pull request, majors one by one), for GitHub Actions and for the Dockerfile's base image, with Conventional Commit titles. | U | covered (`community-files.test.mjs`) |
+| S40-02 | A bug report asks for the version, how OpenTrack runs (demo, Docker, without Docker), the steps, and what was expected and seen; a feature request asks for the problem first; blank issues are off and security reports go to SECURITY.md. | U | covered (`community-files.test.mjs`) |
+| S40-03 | The pull request template lists every gate command AGENTS.md requires, the DCO sign-off and the scenario IDs the change covers. | U | covered (`community-files.test.mjs`) |
+
+### M4 step 2: Architecture decision records and map
+
+From HLD 16 and 17. Each decision in HLD section 17 has its own short record in `docs/adr/` saying what was decided, why, and whether the code has it yet, and `docs/ARCHITECTURE.md` is a contributor's map of the code.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S41-01 | Every decision in HLD section 17 has a file `docs/adr/NNNN-*.md` with the same number and title, a known status and a date; the index lists them all, and there are no others. | U | covered (`adr.test.mjs`) |
+| S41-02 | Every link in the records, the index and the map points at a file that exists and, with a `#`, at a heading in it. | U | covered (`adr.test.mjs`) |
+| S41-03 | Every folder and file the map names exists. | U | covered (`adr.test.mjs`) |
+
+### M4 step 3: Governance and name policy
+
+From PLAN.md M4 and HLD 16. Drafts for the owner to confirm: how the project is run and decided, and what forks may do with the name and logo.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S42-01 | GOVERNANCE.md covers roles, decisions, becoming and stepping down as a maintainer, releases and changes to itself, and links the maintainers list, the code of conduct, the security policy, the contribution guide and the name policy. | U | covered (`governance.test.mjs`) |
+| S42-02 | TRADEMARKS.md says what anyone may do with the name and logo and what needs permission, and the README and the contribution guide link both documents. | U | covered (`governance.test.mjs`) |
+
+### M4 step 4: The project website
+
+From DESIGN.md 12 and PLAN.md M4. The landing page grows into the site for the announcement: a way to self-host next to the demo, three steps to run it, an install page, a screenshot of a task, and the questions self-hosters ask. Still static, readable without JavaScript, and in both themes.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S43-01 | The hero's second button is "Self-host it" and opens the install page; the header and footer link the install page and the full self-hosting guide; the hero still fits the first screen (S8-06). | E | covered (`website.spec.ts`) |
+| S43-02 | "Run it in three steps" shows the commands to get, configure and start OpenTrack, each one exactly as the install guides write it, and leads to the install page. | U, E | covered (`website.test.ts`, `website.spec.ts`) |
+| S43-03 | The install page shows both guides from `docker/guides/` (the same text, so it cannot drift), each with its note on the first sign-in first, links to the rest of the documentation that open on GitHub, and code that scrolls inside its box rather than the page on a phone. | U, E | covered (`website.test.ts`, `website.spec.ts`) |
+| S43-04 | The questions answer what self-hosters ask: cost, where the data is, hosting today (the setup token), working as a team, backups and moving, and tracking; each opens without JavaScript. | E | covered (`website.spec.ts`) |
+| S43-05 | The site shows a real capture of a task open in the demo, in the page's theme. | E | covered (`website.spec.ts`; captured by `scripts/capture-screenshots.mts`) |
+| S43-06 | The install page reads in full without JavaScript and has no WCAG 2.1 AA violations in either theme, or sideways scroll on a phone. | A, E | covered (`website.spec.ts`) |
+
+### Exploratory round 1 (M4)
+
+Found by trying the demo by hand on 2026-11-04 (desktop, keyboard). Each finding gets a scenario before its fix.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S44-01 | Escape in quick add, in the list or on the board, puts focus back on that group's or column's add button, so the keyboard keeps its place instead of starting again at the top of the page. | E | covered (`exploratory-1.spec.ts`) |
+| S44-02 | `^monday` to `^sunday` (or `^mon` to `^sun`) set the due date to the coming such day, today included; the preview says so before the task is created, and the keyboard shortcuts list names the forms. | U, E | covered (`quick-add.test.ts`, `exploratory-1.spec.ts`) |
+| S44-03 | `/projects`, the address every project's address starts with, shows the project list instead of "Page not found". | U, E | covered (`routes.test.ts`, `exploratory-1.spec.ts`) |
+| S44-04 | A page that does not exist, and a project that does not exist, name the browser tab after themselves instead of keeping the previous page's name. | E | covered (`exploratory-1.spec.ts`) |
+| S44-05 | A project that does not exist offers a way back to the project list, as the page-not-found screen does. | E | covered (`exploratory-1.spec.ts`) |
+| S44-06 | Text fields stop at the limits the shared schemas set (project name 100 and description 5,000; task title 500 and description 50,000; quick add and new subtasks), so a long name cannot end in "Check the highlighted fields" with nothing highlighted. | E | covered (`exploratory-1.spec.ts`) |
+| S44-07 | Letters typed straight after Ctrl+K, while the palette's code is still loading the first time, are kept in its field and filter the results once it has loaded; the next opening starts empty. | E | covered (`exploratory-1.spec.ts`) |
+| S44-08 | Going to another page without the palette, such as with the browser's Back button, closes it, so it never stays open over a page it was not opened on. | E | covered (`exploratory-1.spec.ts`) |
+
+### Export from the demo (exploratory round 2)
+
+Found in round 2: someone who tries the demo and then installs OpenTrack cannot take their projects along, because the demo keeps them in the browser and only the server can export. The demo now writes the same versioned export the server writes (M3 step 1), so `workspace:import` loads it. This replaces the demo half of S29-09.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S45-01 | The demo's data becomes an export of schema version 1 with every section and, in every row, every column the server's format lists: tasks with their number, subtasks and deleted ones, task labels in their order, history and comments; the project's next number follows its highest task. | U | covered (`demo-export.test.ts`) |
+| S45-02 | A demo export loads with `workspace:import` into an empty workspace on the server, and exporting that workspace again gives the same projects, statuses, labels, tasks and comments. | I | covered (`demo-export.int.test.ts`) |
+| S45-03 | In the demo, Settings offers Download export, which builds the file only when asked and saves `opentrack-export-<date>.json`, and says the file can be loaded into your own OpenTrack; on the server the download is the server's own, as before. | C, E | covered (`settings-screen.test.tsx`, `exploratory-2.spec.ts`) |
+
+### Exploratory round 3
+
+Found by trying the demo by hand on 2026-11-04 (first steps in a new project).
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S47-01 | When this browser cannot keep the demo's data (storage blocked from the start, or a save that fails later, such as when storage is full), the demo's notice says changes last only until the page is closed, instead of saying they stay in this browser. | U, E | covered (`local-store.test.ts`, `exploratory-3.spec.ts`) |
+| S47-02 | The demo and the landing page load without an uncaught error, so the prerendered page is kept as it is (a hydration mismatch makes React render it again and drops what the prerender set, such as the content security policy). | E | covered (`exploratory-3.spec.ts`) |
+| S46-01 | A project with no tasks shows "No tasks yet" with New task above its board's columns, as the list does; New task opens quick add in the first column; the message goes once there is a task, and with filters on the columns' own empty text stays. | E | covered (`exploratory-3.spec.ts`) |
+
+### Exploratory round 4
+
+Found by trying the demo by hand on 2026-11-04.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S48-01 | Searching a project's tasks for a key ("WEB-12", in any case) or a number ("12") finds that task as well as tasks whose words match, on the browser store and on the server alike; another project's key finds nothing. | U, K | covered (`task-reference.test.ts`, `tasks.conformance.ts`) |
+
+### Exploratory round 5
+
+Found by trying the demo by hand on 2026-11-04.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S49-01 | The task drawer, on the list or the board, has Copy link: it copies a working address of the task on that page (without the list's filters) and says so, as the board card's menu does. | E | covered (`exploratory-5.spec.ts`) |
+
+### Upcoming: what is due across every project
+
+Asked for by the owner after exploratory round 5: one view of what is due, for people who run several clients' projects. Open tasks with a due date up to a week ahead, overdue ones first, from every active project, on the browser store and the server alike.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S50-01 | Upcoming lists the open tasks due on or before a day (today plus up to 30 days), overdue ones included, from every project that is not archived, subtasks too, and never done or deleted tasks or ones without a date; ordered by due date, then project key, then number; at most 200. | K | covered (`tasks.conformance.ts`) |
+| S50-02 | A day that is not a date, or a range outside 0 to 30 days, is refused as invalid, by the browser store and by `GET /api/v1/tasks/upcoming`, which the OpenAPI document describes. | K, U | covered (`tasks.conformance.ts`, `api-docs.test.ts`) |
+| S50-03 | Reading Upcoming scans no tenant table in full (query-plan check). | I | covered (`query-plans.int.test.ts`) |
+| S50-04 | The sidebar's Upcoming opens a screen of the tasks grouped as Overdue, Today and Next 7 days, each with its key, title, project and due date; a task opens in its project; with nothing due it says so; the browser tab is named Upcoming. | E | covered (`routes.test.ts`, `upcoming.spec.ts`) |
+| S50-05 | Upcoming has no WCAG 2.1 AA violations in either theme and no sideways scroll on a phone, where each title has a line of its own and is never cut short. | A, E | covered (`upcoming.spec.ts`) |
+| S50-06 | On the server, Upcoming lists a task due today from Postgres under Today, at `/app/upcoming`, and ticking it done takes it off the list. | E | covered (`server-app.spec.ts`) |
+| S55-01 | Upcoming shows each due date with its weekday ("Fri, Nov 6"), and the year only outside this one. | U | covered (`format.test.ts`) |
+| S55-02 | Upcoming can look 7, 14 or 30 days ahead; the choice is kept in the address (`?days=30`), so it survives a reload and can be shared; anything else falls back to 7. | E | covered (`upcoming.spec.ts`) |
+| S55-03 | `u` goes to Upcoming from any screen, is listed under Anywhere in Keyboard shortcuts, and never acts while typing (like every single-key shortcut, it is off when they are turned off). | E | covered (`upcoming.spec.ts`) |
+| S51-01 | Ticking a task in Upcoming marks it done (its project's first done status) and it leaves the list; the notice offers Undo, which puts it back in the status it had; a failed save says so and keeps the task. | C, E | covered (`upcoming-screen.test.tsx`, `upcoming.spec.ts`) |
+| S51-02 | Beside Upcoming in the sidebar, the number of overdue tasks shows, and screen readers hear it with the link's name; with none overdue there is no number. | E | covered (`upcoming.spec.ts`) |
+
+### Duplicate a task
+
+For repeated work (a monthly invoice, a quarterly filing) while there are no recurring tasks.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S52-01 | Duplicate, in the board card's menu and the task drawer, makes a new task with the same title, description, priority, labels, due date and subtasks, but no comments or history; a copy of a done task starts open, its subtasks always start open; the notice names the copy and Open shows it. | E | covered (`duplicate.spec.ts`) |
+
+### Repeating tasks
+
+Beyond the MVP: work that comes back (a monthly invoice, a weekly report). A task can repeat every day, week, month or year; completing it adds the next one. Both stores follow one rule (`src/shared/domain/repeat.ts`).
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S53-01 | The next due date follows the rule from the task's due date (or the day it was completed, when it has none): a day, a week, the same day next month (the 31st becomes the month's last day) or next year (29 February becomes the 28th). | U | covered (`repeat.test.ts`) |
+| S53-02 | A task is created or edited with a repeat of daily, weekly, monthly or yearly, or none; any other value is refused. | K | covered (`tasks.conformance.ts`) |
+| S53-03 | Completing a repeating task adds the next one in the project's first status, with the same title, description, priority, labels and assignee, the next due date and the repeat; the completed task keeps no repeat and its history says which task comes next; reopening and completing it again adds nothing. | K | covered (`tasks.conformance.ts`) |
+| S53-04 | Moving a task between open statuses, or moving a done task, adds nothing; status changes that complete many tasks at once (a status becoming done) do not repeat them. | K | covered (`tasks.conformance.ts`) |
+| S53-05 | Repeat is part of the export, and an export from before it existed still imports (its tasks do not repeat). | I | covered (`export.int.test.ts`) |
+| S53-06 | In the drawer, Repeat sets and clears the repeat; repeating tasks show a repeat mark on their board card and list row; completing one on the board shows the next one in the first column. | E | covered (`repeat.spec.ts`) |
+| S53-07 | The next one of a repeating task brings its live subtasks, open, in the first status, with their labels and their due dates moved on by the same repeat (none when they had none); deleted subtasks stay behind, and the subtasks themselves do not repeat. | K | covered (`tasks.conformance.ts`) |
+
+### Review round: consistency after repeating tasks
+
+Found by going back over the features added since the MVP.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S54-01 | Duplicating a repeating task gives a copy that repeats the same way. | E | covered (`repeat.spec.ts`) |
+| S54-02 | Upcoming shows the repeat mark on repeating tasks, like cards and list rows. | E | covered (`repeat.spec.ts`) |
+| S54-03 | Quick add takes `*daily`, `*weekly`, `*monthly` or `*yearly` to make the new task repeat, says so under the field, and the shortcuts list names it; any other `*word` stays in the title. | U, E | covered (`quick-add.test.ts`, `repeat.spec.ts`) |
+
+### Bulk actions in the list
+
+The list's reserved selection column (LLD-frontend 4.3), for tidying many tasks at once.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S56-01 | Each list row has a checkbox named after its task, and each group's header a checkbox that selects every task shown in it (mixed when only some are); a selection shows a bar saying how many are selected, with Status, Priority, Delete and Clear selection; Clear and Escape in the bar empty it. An archived project's list has no checkboxes. | E | covered (`bulk.spec.ts`) |
+| S56-02 | Choosing a status in the bar moves every selected task there, clears the selection and says how many moved; Undo puts each back in the status it had. | E | covered (`bulk.spec.ts`) |
+| S56-03 | Choosing a priority in the bar sets it on every selected task; Undo puts each priority back. | E | covered (`bulk.spec.ts`) |
+| S56-04 | Delete in the bar asks once ("Delete 3 tasks?"), deletes them all and offers Undo, which restores them; when some cannot be saved the notice says how many failed. | U, E | covered (`run-each.test.ts`, `bulk.spec.ts`) |
+| S56-05 | With a selection, the list has no WCAG 2.1 AA violations in either theme, and on a phone the bar sits above the add bar with no sideways scroll. | A, E | covered (`bulk.spec.ts`) |
+
+### Bulk actions, follow-up
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S57-01 | The bar's Due date sets Today, Tomorrow or In a week (from today) on every selected task, or clears it; the notice says how many changed and Undo puts each date back. | E | covered (`bulk.spec.ts`) |
+| S57-02 | `x` selects the list task that has focus (its link or a control in its row), or clears it when selected; it is listed under "In a list or on a board" and never acts while typing. | E | covered (`bulk.spec.ts`) |
+| S57-03 | In the list, `j` and `k` move from the row that holds focus when it is on one of the row's controls (its status or priority), not from the first task. | E | covered (`bulk.spec.ts`) |
+
+### Saved views
+
+From the post-MVP backlog (PLAN 6, "saved filters"). A project's filters, sort and grouping saved under a name, in this browser, for the lists people open every day ("Urgent this week", "Waiting on client"). The address already holds that state, so a view is that address with a name.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S59-01 | A view keeps the filters, search, sort and grouping but not the open task or collapsed groups; stored views that are unreadable are ignored, at most 20 are kept, and saving under a name already used (in any case) replaces that view. | U | covered (`saved-views.test.ts`) |
+| S59-02 | After filtering, Saved views offers Save view; the named view is listed there, choosing it after clearing the filters brings them back (and the address with them), the button then names the view, and views survive a reload. | E | covered (`saved-views.spec.ts`) |
+| S59-03 | Views belong to their project, and one saved in the list applies on the board too. | E | covered (`saved-views.spec.ts`) |
+| S59-04 | The view in use can be deleted from Saved views; with nothing filtered, sorted or grouped there is nothing to save, and Saved views says how views are made. | E | covered (`saved-views.spec.ts`) |
+| S59-05 | Saved views and the save dialog have no WCAG 2.1 AA violations in either theme, and Saved views fits a 320 px phone. | A, E | covered (`saved-views.spec.ts`) |
+
+### Quick add keeps what is typed
+
+Found by the golden path after saved views: text typed for the next task while the first one was being saved, in a project with no tasks yet, disappeared.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S60-01 | In quick add, the next title typed while the previous task is still being saved is kept, also when it is the project's first task and the empty list turns into the list; pressing Enter then adds it. | E | covered (`quick-add-draft.spec.ts`) |
+
+### Release v0.1
+
+From PLAN.md M3 (release workflow, one-click templates) and M4 (semantic versions with a changelog). Scenarios written before building. Checklist: a wrong tag, a missing date, the gates before tagging, a hosting template that sets only real settings.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S62-01 | A release's notes are its section of `CHANGELOG.md`; a tag that is not `package.json`'s version, or a section without its date, is refused before the image is published; the changelog has a section for the current version. | U | covered (`release.test.mjs`) |
+| S62-02 | `docs/RELEASING.md` names only real npm scripts and files and runs every gate before the tag. | U | covered (`release.test.mjs`) |
+| S62-03 | The Render blueprint sets only settings in the settings reference, including the database, the setup token and the proxy, checks the real health address on the image's port and uses the Compose file's Postgres version; its guide passes the install-guide checks and is on the install page. | U | covered (`release.test.mjs`, `install-docs.test.mjs`, `website.test.ts`) |
 
 ### Later milestones
 

@@ -1,5 +1,12 @@
+import { listMembers } from "../services/member.service";
 import type { Repositories } from "@/client/repositories";
 
+import {
+  createComment,
+  deleteComment,
+  listComments,
+  updateComment,
+} from "../services/comment.service";
 import { createLabel, deleteLabel, listLabels, updateLabel } from "../services/label.service";
 import type { ServiceContext } from "../services/context";
 import {
@@ -12,6 +19,7 @@ import {
 } from "../services/project.service";
 import {
   countTasks,
+  upcomingTasks,
   createTask,
   getTask,
   getTaskByKey,
@@ -48,6 +56,7 @@ export function serviceRepositories(ctx: ServiceContext): Repositories {
     tasks: {
       list: (filter, options) => listTasks(ctx, filter, options),
       counts: (filter, by) => countTasks(ctx, filter, by),
+      upcoming: (query) => upcomingTasks(ctx, query),
       get: (id) => getTask(ctx, id),
       getByKey: (key) => getTaskByKey(ctx, key),
       create: (input) => createTask(ctx, input),
@@ -69,6 +78,15 @@ export function serviceRepositories(ctx: ServiceContext): Repositories {
       create: (input) => createLabel(ctx, input),
       update: (id, input) => updateLabel(ctx, id, input),
       remove: (id) => deleteLabel(ctx, id),
+    },
+    comments: {
+      list: (taskId, options) => listComments(ctx, taskId, options),
+      create: (taskId, input) => createComment(ctx, taskId, input),
+      update: (id, input) => updateComment(ctx, id, input),
+      remove: (id) => deleteComment(ctx, id),
+    },
+    members: {
+      list: () => listMembers(ctx),
     },
   };
 }

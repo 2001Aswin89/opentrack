@@ -10,7 +10,7 @@ import { NavLink } from "@/lib/nav/context";
 import { listStateToSearch, type ListState } from "@/lib/nav/list-state";
 import type { ProjectView } from "@/lib/nav/routes";
 import { t, tp } from "@/lib/i18n";
-import type { Task } from "@/shared/schemas/task";
+import { TASK_TITLE_MAX_LENGTH, type Task } from "@/shared/schemas/task";
 
 import { useCreateTask, useMoveTask, useSubtasks } from "../queries";
 
@@ -134,6 +134,7 @@ export function Subtasks({
           <input
             id={inputId}
             value={title}
+            maxLength={TASK_TITLE_MAX_LENGTH}
             onChange={(event) => setTitle(event.target.value)}
             placeholder={t("subtasks.addPlaceholder")}
             autoComplete="off"

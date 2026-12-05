@@ -22,6 +22,11 @@ export const ActivityPayloadSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("task.deleted") }),
   /** Brought back with Undo after a delete (QA round 1, S20-05). */
   z.object({ type: z.literal("task.restored") }),
+  /** Completing a repeating task added the next one (S53-03). */
+  z.object({
+    type: z.literal("task.repeated"),
+    next: z.object({ id: z.uuid(), key: z.string(), dueDate: z.iso.date() }),
+  }),
 ]);
 
 export type ActivityPayload = z.infer<typeof ActivityPayloadSchema>;

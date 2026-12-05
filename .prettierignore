@@ -13,3 +13,4 @@ next-env.d.ts
 *.md
 LICENSE
 NOTICE
+docs/api/openapi.json

@@ -3,6 +3,7 @@
 import {
   CheckSquareIcon,
   DesktopIcon,
+  CalendarDotsIcon,
   FolderSimpleIcon,
   GearSixIcon,
   KanbanIcon,
@@ -47,8 +48,18 @@ const TASK_SEARCH_LIMIT = 8;
 const TASK_SEARCH_DELAY_MS = 150;
 const ICON = "size-4 shrink-0 text-fg-muted";
 
-export function PaletteBody({ onRun }: { onRun: (action: () => void) => void }) {
-  const [query, setQuery] = useState("");
+export function PaletteBody({
+  onRun,
+  initialQuery = "",
+  onDraftTaken,
+}: {
+  onRun: (action: () => void) => void;
+  /** What was typed while the palette was loading (S44-07). */
+  initialQuery?: string;
+  /** Called once that text is in the field, so the next opening starts empty. */
+  onDraftTaken?: () => void;
+}) {
+  const [query, setQuery] = useState(initialQuery);
   const [active, setActive] = useState(0);
   const { items, searching } = usePaletteItems(query);
   const listId = useId();
@@ -60,12 +71,24 @@ export function PaletteBody({ onRun }: { onRun: (action: () => void) => void }) 
       document.getElementById(optionId(current))?.scrollIntoView({ block: "nearest" });
   });
 
-  // The first time, the body loads after the dialog has opened and parked focus on itself (S17-03),
-  // so it takes focus then. Otherwise the dialog moves focus in, after noting where it came from.
+  // The first time, the body replaces the loading field (S17-03, S44-07), so it takes focus then,
+  // with the caret after what was typed. Otherwise the dialog moves focus in, after noting where it
+  // came from.
   const input = useRef<HTMLInputElement>(null);
+  // As the body first rendered: the draft is taken once, when the body appears.
+  const start = useRef({ initialQuery, onDraftTaken });
   useEffect(() => {
+    if (start.current.initialQuery) start.current.onDraftTaken?.();
     const field = input.current;
-    if (field && document.activeElement === field.closest("[role='dialog']")) field.focus();
+    const dialog = field?.closest("[role='dialog']");
+    if (!field || !dialog) return;
+    // Parked on the dialog (first load), or dropped to the page when the loading field left. Not
+    // when focus is still outside: then the dialog moves it in and remembers where it came from.
+    const focused = document.activeElement;
+    if (focused === dialog || focused === null || focused === document.body) {
+      field.focus();
+      field.setSelectionRange(field.value.length, field.value.length);
+    }
   }, []);
 
   return (
@@ -176,6 +199,14 @@ function usePaletteItems(query: string): { items: Item[]; searching: boolean } {
       label: t("palette.allProjects"),
       icon: <FolderSimpleIcon aria-hidden className={ICON} />,
       run: go({ name: "home" }),
+    },
+    {
+      id: "upcoming",
+      group: "goto",
+      label: t("upcoming.title"),
+      keywords: t("upcoming.keywords"),
+      icon: <CalendarDotsIcon aria-hidden className={ICON} />,
+      run: go({ name: "upcoming" }),
     },
     ...(here
       ? [

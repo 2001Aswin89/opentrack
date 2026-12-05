@@ -1,5 +1,6 @@
 import { addDays } from "@/shared/dates";
 import { compareKeys } from "@/shared/domain/ordering";
+import { parseTaskReference } from "@/shared/domain/task-reference";
 import { defaultSortDirection } from "@/shared/domain/tasks";
 import type { TaskFilter, TaskSort } from "@/shared/schemas/task";
 
@@ -16,6 +17,8 @@ export type QueryContext = {
   currentUserId: string;
   /** Position key of every status, for board order. */
   statusPositions: ReadonlyMap<string, string>;
+  /** Every project's key by id, for searches that name a task by its key (S48-01). */
+  projectKeys: ReadonlyMap<string, string>;
 };
 
 const DAYS_IN_WEEK_FILTER = 6;
@@ -46,6 +49,18 @@ function matchesAssignee(task: StoredTask, assignee: string | undefined, me: str
 }
 
 /** Labels match when the task has any of the selected labels. */
+/** The words in the title or description, or the task named by its key or number (S48-01). */
+function matchesSearch(task: StoredTask, q: string, ctx: QueryContext): boolean {
+  const text = `${task.title}\n${task.description}`.toLocaleLowerCase();
+  if (text.includes(q.toLocaleLowerCase())) return true;
+  const reference = parseTaskReference(q);
+  return (
+    reference !== null &&
+    task.number === reference.number &&
+    (reference.key === null || reference.key === ctx.projectKeys.get(task.projectId))
+  );
+}
+
 export function matchesFilter(task: StoredTask, filter: TaskFilter, ctx: QueryContext): boolean {
   if (task.deletedAt !== null || task.projectId !== filter.projectId) return false;
   if (filter.statusId && task.statusId !== filter.statusId) return false;
@@ -61,8 +76,8 @@ export function matchesFilter(task: StoredTask, filter: TaskFilter, ctx: QueryCo
   if (!matchesAssignee(task, filter.assigneeId, ctx.currentUserId)) return false;
   if (!matchesDue(task, filter.due, filter.today ?? ctx.today)) return false;
 
-  const q = filter.q?.trim().toLocaleLowerCase();
-  if (q && !`${task.title}\n${task.description}`.toLocaleLowerCase().includes(q)) return false;
+  const q = filter.q?.trim();
+  if (q && !matchesSearch(task, q, ctx)) return false;
 
   return true;
 }

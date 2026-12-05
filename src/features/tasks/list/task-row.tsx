@@ -18,6 +18,7 @@ import { AssigneeField, DueDateField, PriorityField, StatusField } from "../fiel
 import { useTaskEdit } from "../use-task-edit";
 
 import type { ListColumn } from "./list-columns";
+import { RepeatMark } from "../repeat-mark";
 
 const MAX_ROW_LABELS = 3;
 
@@ -35,6 +36,8 @@ function TaskRowView({
   now,
   readOnly,
   hidden = NO_HIDDEN_COLUMNS,
+  checked = false,
+  onSelect,
 }: {
   task: Task;
   project: ProjectWithStatuses;
@@ -44,6 +47,9 @@ function TaskRowView({
   readOnly: boolean;
   /** Columns turned off in "Columns" (S11-05); the title always shows. */
   hidden?: ReadonlySet<ListColumn>;
+  /** Selection for bulk actions (S56-01); no checkbox without it (an archived project). */
+  checked?: boolean;
+  onSelect?: (task: Task, checked: boolean) => void;
 }) {
   const edit = useTaskEdit(task);
   const status = project.statuses.find((s) => s.id === edit.statusId);
@@ -62,6 +68,16 @@ function TaskRowView({
         selected && "bg-accent-subtle hover:bg-accent-subtle",
       )}
     >
+      {onSelect ? (
+        <div role="cell" className="flex w-9 shrink-0 items-center justify-center ps-1.5">
+          <input
+            type="checkbox"
+            checked={checked}
+            onChange={(event) => onSelect(task, event.target.checked)}
+            aria-label={t("bulk.select", { key: task.key, title: task.title })}
+          />
+        </div>
+      ) : null}
       {show("key") ? (
         <div
           role="cell"
@@ -101,6 +117,7 @@ function TaskRowView({
               <span className="sr-only">{tp("task.moreLabelsName", hiddenLabels)}</span>
             </span>
           ) : null}
+          <RepeatMark repeat={task.repeat} />
           {task.subtaskCount > 0 ? (
             <span className="inline-flex items-center gap-1 text-xs text-fg-secondary tabular-nums">
               <ListChecksIcon aria-hidden className="size-3.5" />
@@ -206,6 +223,8 @@ export const TaskRow = memo(
     before.now === after.now &&
     before.readOnly === after.readOnly &&
     before.hidden === after.hidden &&
+    before.checked === after.checked &&
+    before.onSelect === after.onSelect &&
     (before.state.task === before.task.key) === (after.state.task === after.task.key) &&
     linkState(before.state) === linkState(after.state),
 );

@@ -86,3 +86,16 @@ export async function addTask(
   );
   return id;
 }
+
+/**
+ * An environment for a child process that sees only `settings` (and what the operating system
+ * needs to start a program), so the test's own settings never leak into it.
+ */
+export function childEnv(settings: Record<string, string>): NodeJS.ProcessEnv {
+  const keep = ["PATH", "Path", "SYSTEMROOT", "TEMP", "TMP", "HOME", "USERPROFILE"];
+  const base = Object.fromEntries(
+    keep.flatMap((name) => (process.env[name] === undefined ? [] : [[name, process.env[name]]])),
+  ) as Record<string, string>;
+  // Next.js types make NODE_ENV required; a child started here sets its own when it needs one.
+  return { ...base, ...settings } as NodeJS.ProcessEnv;
+}

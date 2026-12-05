@@ -1,8 +1,14 @@
 import type { MessageKey } from "@/lib/i18n";
+import { can } from "@/shared/domain/permissions";
 import { AppError } from "@/shared/errors";
 import { searchToFilter } from "@/shared/task-query";
 import type { ReorderStatusInput } from "@/shared/schemas/status";
-import { TASK_COUNT_GROUPS, type TaskCountGroup, type TaskFilter } from "@/shared/schemas/task";
+import {
+  TASK_COUNT_GROUPS,
+  UPCOMING_DEFAULT_DAYS,
+  type TaskCountGroup,
+  type TaskFilter,
+} from "@/shared/schemas/task";
 
 import type { Pool } from "../data/client";
 import {
@@ -13,6 +19,12 @@ import {
   setProjectArchived,
   updateProject,
 } from "../services/project.service";
+import {
+  createComment,
+  deleteComment,
+  listComments,
+  updateComment,
+} from "../services/comment.service";
 import { createLabel, deleteLabel, listLabels, updateLabel } from "../services/label.service";
 import {
   createStatus,
@@ -22,6 +34,7 @@ import {
 } from "../services/status.service";
 import {
   countTasks,
+  upcomingTasks,
   createTask,
   getTask,
   getTaskByKey,
@@ -34,9 +47,18 @@ import {
   updateTask,
 } from "../services/task.service";
 import type { ServiceContext } from "../services/context";
+import { exportWorkspace } from "../export/export";
 
+import type { Role } from "../auth/accounts";
+
+import { API_DOCS, API_SCHEMAS } from "./api-docs";
+import { authRoutes } from "./auth-routes";
+import { teamRoutes } from "./team-routes";
+import { buildOpenApi } from "./openapi";
 import { problemResponse } from "./problem";
+import { ROUTE_PERMISSIONS } from "./route-permissions";
 import type { RateLimiter } from "./rate-limit";
+import { noContent, object, ok, page, type Result } from "./result";
 import { findRoute, type Route } from "./router";
 
 /**
@@ -44,24 +66,29 @@ import { findRoute, type Route } from "./router";
  * runs inside Next.js route handlers and, in tests, directly against Postgres.
  *
  * Every request gets an id, is origin-checked when it changes something, has its body read within
- * a size cap, is resolved to a workspace and a person, runs one service call (one transaction),
- * and leaves as JSON or `application/problem+json`.
- *
- * Not built yet, and noted where they belong: rate limits and the sign-in step that decides who
- * is calling (`authenticate`).
+ * a size cap, is resolved to a workspace and a person (`authenticate`: the session, from sign-in),
+ * is rate limited, runs one service call (one transaction), and leaves as JSON or
+ * `application/problem+json`.
  */
 
-/** Who is calling and for which workspace; sign-in replaces the single-user stand-in. */
+/** Who is calling and for which workspace (LLD-backend 5.2). */
 export type Caller = {
   workspaceId: string;
   actorId: string | null;
-  /** What to call the person; the single-user stand-in says "You". */
+  /** What to call the person; the single-user stand-in of the tests says "You". */
   name?: string;
+  email?: string;
+  role?: Role;
 };
 
 export type ApiDeps = {
   pool: Pool;
+  /** Who is calling; throws `unauthenticated` without a session (src/server/auth). */
   authenticate: (request: Request) => Promise<Caller>;
+  /** `SETUP_TOKEN` when the operator set one (TEST-PLAN S58-03). */
+  setupToken?: string;
+  /** How long an invite link works (`INVITE_TTL_HOURS`; S61-02). */
+  inviteTtlHours?: number;
   now: () => Date;
   newId: () => string;
   translate: (key: MessageKey) => string;
@@ -70,29 +97,31 @@ export type ApiDeps = {
   version: string;
   /** Without one, requests are not limited. */
   rateLimiter?: RateLimiter;
-  /** Per person per minute; 0 turns a limit off. */
-  rateLimits?: { readPerMinute: number; writePerMinute: number };
+  /** Per person per minute (sign-in: per 10 minutes); 0 turns a limit off. */
+  rateLimits?: {
+    readPerMinute: number;
+    writePerMinute: number;
+    exportPerMinute?: number;
+    signInPerTenMinutes?: number;
+  };
   /** Called for requests that failed unexpectedly, so the host can log them. */
   onError?: (error: unknown, requestId: string) => void;
 };
 
-type Input = {
+export type Input = {
+  request: Request;
   caller: Caller;
   ctx: ServiceContext;
   params: Record<string, string>;
   query: URLSearchParams;
   body: unknown;
 };
-type Result = { status?: number; body?: unknown };
-type Handler = (input: Input, deps: ApiDeps) => Promise<Result | undefined>;
+export type Handler = (input: Input, deps: ApiDeps) => Promise<Result | undefined>;
 
 const MAX_BODY_BYTES = 1_000_000;
 const API_PREFIX = "/api/v1";
 const REQUEST_ID = /^[A-Za-z0-9._-]{8,64}$/;
 
-const ok = (body: unknown, status = 200): Result => ({ status, body });
-const page = <T>(data: T[]) => ok({ data, nextCursor: null });
-const noContent: Result = { status: 204 };
 const bool = (query: URLSearchParams, name: string) => query.get(name) === "true";
 
 /** The filter and paging in a query string, or `bad_request` for a number that is not one. */
@@ -113,13 +142,7 @@ function countGroup(query: URLSearchParams): TaskCountGroup {
   return group;
 }
 
-/**
- * The JSON body as an object, or an empty one when there is none (or it is not an object). It is
- * typed as the input the service expects, but not trusted: every service checks its input with
- * its schema and answers `validation_failed` for anything wrong, missing fields included.
- */
-const object = <T>(body: unknown): T =>
-  (body !== null && typeof body === "object" && !Array.isArray(body) ? body : {}) as T;
+export const API_TITLE = "OpenTrack API";
 
 const routes: Route<Handler>[] = [
   // ----- health (public)
@@ -139,6 +162,28 @@ const routes: Route<Handler>[] = [
     isPublic: true,
     handler: async (_input, deps) => ok({ version: deps.version }),
   },
+  {
+    method: "GET",
+    pattern: "/openapi.json",
+    isPublic: true,
+    handler: async (_input, deps) =>
+      ok(
+        buildOpenApi({
+          title: API_TITLE,
+          version: deps.version,
+          routes,
+          docs: API_DOCS,
+          schemas: API_SCHEMAS,
+          prefix: API_PREFIX,
+        }),
+      ),
+  },
+
+  // ----- signing in, setup and the account (src/server/http/auth-routes.ts)
+  ...authRoutes,
+
+  // ----- members and invite links (src/server/http/team-routes.ts)
+  ...teamRoutes,
 
   // ----- who is calling
   {
@@ -149,11 +194,32 @@ const routes: Route<Handler>[] = [
         ctx.workspaceId,
       ]);
       return ok({
-        user: { id: ctx.actorId, name: caller.name ?? "" },
+        user: { id: ctx.actorId, name: caller.name ?? "", email: caller.email ?? null },
         workspace: { id: String(rows[0]?.id), name: String(rows[0]?.name) },
-        // Roles arrive with members (M2.5); until then the one person owns the workspace.
-        role: "owner",
+        // One owner per instance until members exist (M2.5).
+        role: caller.role ?? "owner",
       });
+    },
+  },
+
+  // ----- export (LLD-backend 4.8); owners and admins once roles exist, the one person until then
+  {
+    method: "GET",
+    pattern: "/export",
+    handler: async ({ caller, ctx }, deps) => {
+      limit(deps, "export", caller);
+      const day = deps.now().toISOString().slice(0, 10);
+      return {
+        download: {
+          filename: `opentrack-export-${day}.json`,
+          chunks: exportWorkspace({
+            pool: deps.pool,
+            workspaceId: ctx.workspaceId,
+            now: deps.now,
+            appVersion: deps.version,
+          }),
+        },
+      };
     },
   },
 
@@ -250,6 +316,17 @@ const routes: Route<Handler>[] = [
   },
   {
     method: "GET",
+    pattern: "/tasks/upcoming",
+    handler: async ({ ctx, query }) =>
+      page(
+        await upcomingTasks(ctx, {
+          today: query.get("today") ?? "",
+          days: query.has("days") ? Number(query.get("days")) : UPCOMING_DEFAULT_DAYS,
+        }),
+      ),
+  },
+  {
+    method: "GET",
     pattern: "/tasks/by-key/:key",
     handler: async ({ ctx, params }) => ok(await getTaskByKey(ctx, params.key ?? "")),
   },
@@ -270,6 +347,20 @@ const routes: Route<Handler>[] = [
     method: "GET",
     pattern: "/tasks/:id/activity",
     handler: async ({ ctx, params }) => page(await taskActivity(ctx, params.id ?? "")),
+  },
+  {
+    method: "GET",
+    pattern: "/tasks/:id/comments",
+    handler: async ({ ctx, params, query }) => {
+      const { limit, cursor } = listing(query);
+      return ok(await listComments(ctx, params.id ?? "", { limit, cursor }));
+    },
+  },
+  {
+    method: "POST",
+    pattern: "/tasks/:id/comments",
+    handler: async ({ ctx, params, body }) =>
+      ok(await createComment(ctx, params.id ?? "", object(body)), 201),
   },
   {
     method: "POST",
@@ -315,6 +406,22 @@ const routes: Route<Handler>[] = [
     },
   },
 
+  // ----- comments
+  {
+    method: "PATCH",
+    pattern: "/comments/:id",
+    handler: async ({ ctx, params, body }) =>
+      ok(await updateComment(ctx, params.id ?? "", object(body))),
+  },
+  {
+    method: "DELETE",
+    pattern: "/comments/:id",
+    handler: async ({ ctx, params }) => {
+      await deleteComment(ctx, params.id ?? "");
+      return noContent;
+    },
+  },
+
   // ----- labels
   {
     method: "GET",
@@ -342,6 +449,9 @@ const routes: Route<Handler>[] = [
     },
   },
 ];
+
+/** The routes, for the OpenAPI document and its tests. */
+export const apiRoutes: readonly Route<Handler>[] = routes;
 
 /** A request that changes something must come from this site (LLD-backend 5.3). */
 function sameOrigin(request: Request, trustProxy: boolean): boolean {
@@ -372,18 +482,53 @@ async function readBody(request: Request): Promise<unknown> {
 
 const MINUTE_MS = 60_000;
 
-function limit(deps: ApiDeps, kind: "read" | "write", caller: Caller) {
+function limit(deps: ApiDeps, kind: "read" | "write" | "export", caller: Caller) {
   if (!deps.rateLimiter || !deps.rateLimits) return;
-  const perMinute =
-    kind === "read" ? deps.rateLimits.readPerMinute : deps.rateLimits.writePerMinute;
+  const perMinute = {
+    read: deps.rateLimits.readPerMinute,
+    write: deps.rateLimits.writePerMinute,
+    export: deps.rateLimits.exportPerMinute ?? 0,
+  }[kind];
   if (perMinute === 0) return;
-  const result = deps.rateLimiter.take(`${kind}:${caller.workspaceId}:${caller.actorId ?? ""}`, {
+  // An export reads the whole workspace, so its limit is the workspace's, not one person's.
+  const who = kind === "export" ? "" : (caller.actorId ?? "");
+  const result = deps.rateLimiter.take(`${kind}:${caller.workspaceId}:${who}`, {
     limit: perMinute,
     perMs: MINUTE_MS,
   });
   if (!result.allowed) {
     throw new AppError("rate_limited", "Too many requests", [], result.retryAfterSeconds);
   }
+}
+
+/**
+ * A file to save, streamed as it is produced. The first chunk is read before answering, so a
+ * failure at the start (no database) is still an error response rather than a broken file.
+ */
+async function downloadResponse(
+  download: NonNullable<Result["download"]>,
+  headers: Headers,
+): Promise<Response> {
+  const { chunks } = download;
+  const first = await chunks.next();
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      if (first.done) controller.close();
+      else controller.enqueue(encoder.encode(first.value));
+    },
+    async pull(controller) {
+      const next = await chunks.next();
+      if (next.done) controller.close();
+      else controller.enqueue(encoder.encode(next.value));
+    },
+    async cancel() {
+      await chunks.return(undefined);
+    },
+  });
+  headers.set("content-type", "application/json");
+  headers.set("content-disposition", `attachment; filename="${download.filename}"`);
+  return new Response(stream, { status: 200, headers });
 }
 
 /** The API as one function: a request in, a response out. */
@@ -412,17 +557,25 @@ export function createApi(deps: ApiDeps): (request: Request) => Promise<Response
       const caller = match.route.isPublic
         ? { workspaceId: "", actorId: null }
         : await deps.authenticate(request);
-      if (!match.route.isPublic) limit(deps, changes ? "write" : "read", caller);
+      if (!match.route.isPublic) {
+        // The permission table (S61-06). A caller without a role is a test's stand-in: owner.
+        const action = ROUTE_PERMISSIONS[`${match.route.method} ${match.route.pattern}`];
+        if (!action || !can(caller.role ?? "owner", action)) {
+          throw new AppError("forbidden", "Not allowed for your role");
+        }
+        limit(deps, changes ? "write" : "read", caller);
+      }
       const ctx: ServiceContext = {
         pool: deps.pool,
         workspaceId: caller.workspaceId,
         actorId: caller.actorId,
+        role: caller.role,
         now: deps.now,
         newId: deps.newId,
         translate: deps.translate,
       };
       const result = await match.route.handler(
-        { caller, ctx, params: match.params, query: url.searchParams, body },
+        { request, caller, ctx, params: match.params, query: url.searchParams, body },
         deps,
       );
 
@@ -431,6 +584,8 @@ export function createApi(deps: ApiDeps): (request: Request) => Promise<Response
         "cache-control": "no-store",
         "x-api-stability": "unstable",
       });
+      for (const cookie of result?.cookies ?? []) headers.append("set-cookie", cookie);
+      if (result?.download) return await downloadResponse(result.download, headers);
       if (result?.body === undefined) {
         return new Response(null, { status: result?.status ?? 204, headers });
       }

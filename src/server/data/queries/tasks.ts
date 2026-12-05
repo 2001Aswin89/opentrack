@@ -1,9 +1,12 @@
 import { addDays } from "@/shared/dates";
+import { parseTaskReference } from "@/shared/domain/task-reference";
 import { defaultSortDirection } from "@/shared/domain/tasks";
 import type { Activity, ActivityPayload } from "@/shared/schemas/activity";
 import type { Task, TaskCountGroup, TaskCounts, TaskFilter, TaskSort } from "@/shared/schemas/task";
 
 import type { Db } from "../tx";
+
+import { setTaskPositions } from "./columns";
 
 /**
  * Task queries (LLD-backend 3.2, 4.4). Every one leads with `workspace_id`. Filtering, sorting and
@@ -21,7 +24,7 @@ export type TaskQueryContext = { workspaceId: string; today: string; actorId: st
 
 const SELECT_TASK = `
   select t.id, p.key as project_key, t.project_id, t.number, t.title, t.description, t.status_id,
-         t.priority, t.assignee_id, t.parent_id, t.due_date::text as due_date, t.position,
+         t.priority, t.assignee_id, t.parent_id, t.due_date::text as due_date, t.repeat, t.position,
          t.text_version, t.created_at, t.updated_at, t.completed_at,
          coalesce((
            select jsonb_agg(
@@ -56,6 +59,7 @@ export function toTask(row: Row): Task {
     assigneeId: row.assignee_id === null ? null : String(row.assignee_id),
     parentId: row.parent_id === null ? null : String(row.parent_id),
     dueDate: row.due_date === null ? null : String(row.due_date),
+    repeat: (row.repeat ?? null) as Task["repeat"],
     position: String(row.position),
     labels: row.labels as Task["labels"],
     subtaskCount: Number(row.subtask_count),
@@ -116,7 +120,17 @@ function conditions(filter: TaskFilter, ctx: TaskQueryContext) {
 
   const q = filter.q?.trim();
   if (q) {
-    where.push(`position(lower(${add(q)}) in lower(t.title || E'\\n' || t.description)) > 0`);
+    const text = `position(lower(${add(q)}) in lower(t.title || E'\\n' || t.description)) > 0`;
+    // "WEB-12" or "12" also finds the task with that number, in the project with that key (S48-01).
+    const reference = parseTaskReference(q);
+    const byNumber = reference
+      ? ` or (t.number = ${add(reference.number)}${
+          reference.key
+            ? ` and exists (select 1 from project p where p.workspace_id = t.workspace_id and p.id = t.project_id and p.key = ${add(reference.key)})`
+            : ""
+        })`
+      : "";
+    where.push(`(${text}${byNumber})`);
   }
   return { where: where.join(" and "), params };
 }
@@ -139,6 +153,27 @@ function orderBy(sort: TaskSort = "board", dir?: "asc" | "desc"): string {
       // Tasks without a due date always come last, in either direction.
       return `(t.due_date is null), t.due_date ${direction}, ${BOARD_ORDER}`;
   }
+}
+
+/**
+ * Upcoming (S50-01): open tasks due on or before `last`, overdue ones included, in every project
+ * that is not archived; by due date, project key and number. Served by task_due_idx.
+ */
+export async function upcomingTasks(
+  db: Db,
+  workspaceId: string,
+  last: string,
+  limit: number,
+): Promise<Task[]> {
+  const { rows } = await db.query(
+    `${SELECT_TASK}
+     where t.workspace_id = $1 and t.deleted_at is null and t.due_date is not null
+       and t.due_date <= $2::date and t.completed_at is null and p.archived_at is null
+     order by t.due_date, p.key, t.number
+     limit ${limit}`,
+    [workspaceId, last],
+  );
+  return rows.map(toTask);
 }
 
 /** One page of the tasks a filter means, `limit` of them after skipping `offset`. */
@@ -245,31 +280,7 @@ export async function nextTaskNumber(
   return Number(rows[0]?.number);
 }
 
-/** The live tasks of a column in board order, leaving one out; for placing a task among them. */
-export async function columnTasks(
-  db: Db,
-  workspaceId: string,
-  statusId: string,
-  excludeId?: string,
-): Promise<{ id: string; position: string }[]> {
-  const { rows } = await db.query(
-    `select id, position from task
-     where workspace_id = $1 and status_id = $2 and deleted_at is null
-       and ($3::uuid is null or id <> $3)
-     order by position, id`,
-    [workspaceId, statusId, excludeId ?? null],
-  );
-  return rows.map((row) => ({ id: String(row.id), position: String(row.position) }));
-}
-
-/** Locks the columns for the rest of the transaction, in a fixed order so moves cannot deadlock. */
-export async function lockColumns(db: Db, workspaceId: string, statusIds: string[]): Promise<void> {
-  for (const id of [...new Set(statusIds)].sort()) {
-    await db.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [
-      `column:${workspaceId}:${id}`,
-    ]);
-  }
-}
+export { columnTasks, lockColumns } from "./columns";
 
 export type NewTask = {
   id: string;
@@ -282,6 +293,7 @@ export type NewTask = {
   assigneeId: string | null;
   parentId: string | null;
   dueDate: string | null;
+  repeat: Task["repeat"];
   position: string;
   createdBy: string | null;
   at: string;
@@ -292,8 +304,8 @@ export async function insertTask(db: Db, workspaceId: string, task: NewTask): Pr
   await db.query(
     `insert into task (id, workspace_id, project_id, number, title, description, status_id, priority,
                        assignee_id, parent_id, due_date, position, created_by, created_at, updated_at,
-                       completed_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::date, $12, $13, $14, $14, $15)`,
+                       completed_at, repeat)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::date, $12, $13, $14, $14, $15, $16)`,
     [
       task.id,
       workspaceId,
@@ -310,8 +322,17 @@ export async function insertTask(db: Db, workspaceId: string, task: NewTask): Pr
       task.createdBy,
       task.at,
       task.completedAt,
+      task.repeat,
     ],
   );
+}
+
+/** The task no longer repeats: the next one has taken the repeat over (S53-03). */
+export async function clearTaskRepeat(db: Db, workspaceId: string, id: string): Promise<void> {
+  await db.query("update task set repeat = null where workspace_id = $1 and id = $2", [
+    workspaceId,
+    id,
+  ]);
 }
 
 /** Replaces the task's labels, keeping the order given. */
@@ -339,6 +360,7 @@ export type TaskChanges = {
   priority: number;
   assigneeId: string | null;
   dueDate: string | null;
+  repeat: Task["repeat"];
   textVersion: number;
   at: string;
 };
@@ -351,7 +373,7 @@ export async function updateTaskFields(
 ): Promise<void> {
   await db.query(
     `update task set title = $3, description = $4, priority = $5, assignee_id = $6,
-                     due_date = $7::date, text_version = $8, updated_at = $9
+                     due_date = $7::date, text_version = $8, updated_at = $9, repeat = $10
       where workspace_id = $1 and id = $2`,
     [
       workspaceId,
@@ -363,6 +385,7 @@ export async function updateTaskFields(
       changes.dueDate,
       changes.textVersion,
       changes.at,
+      changes.repeat,
     ],
   );
 }
@@ -380,13 +403,7 @@ export async function placeTask(
       where workspace_id = $1 and id = $2`,
     [workspaceId, id, placement.statusId, placement.position, placement.completedAt, placement.at],
   );
-  if (renumbered.size === 0) return;
-  await db.query(
-    `update task t set position = v.position
-       from unnest($2::uuid[], $3::text[]) as v(id, position)
-      where t.workspace_id = $1 and t.id = v.id`,
-    [workspaceId, [...renumbered.keys()], [...renumbered.values()]],
-  );
+  await setTaskPositions(db, workspaceId, renumbered);
 }
 
 /** Soft delete: the task and its live subtasks leave every list but keep their numbers. */

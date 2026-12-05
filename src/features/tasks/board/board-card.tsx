@@ -17,7 +17,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { formatCalendarDate } from "@/lib/format";
 import { NavLink, useNavigation } from "@/lib/nav/context";
@@ -29,6 +28,8 @@ import type { Task } from "@/shared/schemas/task";
 import { priorityName } from "../priority";
 import { StatusIcon } from "../status-icon";
 import { TaskCard } from "../task-card";
+import { useCopyTaskLink } from "../copy-task-link";
+import { useDuplicateTask } from "../use-duplicate-task";
 import { useDeleteTask } from "../use-delete-task";
 
 export type CardMoves = {
@@ -162,21 +163,14 @@ function CardMenu({
 }) {
   const navigation = useNavigation();
   const deleteTask = useDeleteTask();
-  const { toast } = useToast();
   const [confirming, setConfirming] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   // Open waits for the menu to close; focus then belongs to the task, not this menu's button.
   const opening = useRef(false);
 
-  async function copyLink() {
-    const url = new URL(navigation.href(link.to, link.search), window.location.href).href;
-    try {
-      await navigator.clipboard.writeText(url);
-      toast({ title: t("board.linkCopied", { key: task.key }) });
-    } catch {
-      toast({ title: t("board.linkNotCopied"), tone: "danger" });
-    }
-  }
+  const copyTaskLink = useCopyTaskLink();
+  const copyLink = () => copyTaskLink(task.key, link.to, link.search);
+  const duplicate = useDuplicateTask();
 
   return (
     <>
@@ -207,6 +201,9 @@ function CardMenu({
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void copyLink()}>
             {t("board.copyLink")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void duplicate(task, project)}>
+            {t("task.duplicate")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuLabel>{t("board.moveTo")}</DropdownMenuLabel>

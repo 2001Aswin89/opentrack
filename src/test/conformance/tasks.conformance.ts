@@ -386,6 +386,18 @@ export function describeTasksConformance(
       expect(await titles({ q: "100%" })).toEqual([]);
     });
 
+    it("S48-01 finds a task by its key or number as well as by its words", async () => {
+      const { titles, create } = await withTasks();
+      const numbered = await create("Numbered for search");
+      const key = `WEB-${numbered.number}`;
+      expect(await titles({ q: key })).toEqual(["Numbered for search"]);
+      expect(await titles({ q: key.toLowerCase() })).toEqual(["Numbered for search"]);
+      expect(await titles({ q: String(numbered.number) })).toContain("Numbered for search");
+      // Another project's key, or a number no task has, finds nothing.
+      expect(await titles({ q: `ABC-${numbered.number}` })).toEqual([]);
+      expect(await titles({ q: "WEB-9999" })).toEqual([]);
+    });
+
     it("filters by one status, or several", async () => {
       const { titles, status } = await withTasks();
       expect(await titles({ statusId: status.done })).toEqual(["Overdue but done"]);
@@ -508,6 +520,172 @@ export function describeTasksConformance(
         taskCount: 2,
         openTaskCount: 1,
       });
+    });
+  });
+
+  describe(`${implementation}: upcoming across projects`, () => {
+    const TODAY = "2026-11-04";
+
+    it("S50-01 lists open tasks due by the last day, overdue first, from active projects", async () => {
+      const { tasks, projects, create, status } = await withProject();
+      const other = await projects.create({ name: "Bakery", key: "BAK" });
+      const archived = await projects.create({ name: "Old client", key: "OLD" });
+      const late = await create("Overdue invoice", { dueDate: "2026-11-01" });
+      await create("Due today", { dueDate: TODAY });
+      await tasks.create({ projectId: other.id, title: "Bakery today", dueDate: TODAY });
+      const sub = await create("Subtask in a week", { dueDate: "2026-11-11", parentId: late.id });
+      await create("Too far", { dueDate: "2026-11-12" });
+      await create("No date");
+      const done = await create("Done already", { dueDate: "2026-11-02" });
+      await tasks.move(done.id, { statusId: status.done });
+      const gone = await create("Deleted", { dueDate: "2026-11-02" });
+      await tasks.remove(gone.id);
+      await tasks.create({ projectId: archived.id, title: "Archived", dueDate: TODAY });
+      await projects.setArchived(archived.id, true);
+
+      const upcoming = await tasks.upcoming({ today: TODAY, days: 7 });
+      expect(upcoming.map((task) => task.title)).toEqual([
+        "Overdue invoice",
+        "Bakery today",
+        "Due today",
+        "Subtask in a week",
+      ]);
+      expect(upcoming.find((task) => task.id === sub.id)?.key).toMatch(/^WEB-\d+$/);
+      expect((await tasks.upcoming({ today: TODAY, days: 0 })).map((t) => t.title)).toEqual([
+        "Overdue invoice",
+        "Bakery today",
+        "Due today",
+      ]);
+    });
+
+    it("S50-02 refuses a day that is not a date and a range outside 0 to 30 days", async () => {
+      const { tasks } = await withProject();
+      for (const query of [
+        { today: "tomorrow", days: 7 },
+        { today: TODAY, days: -1 },
+        { today: TODAY, days: 31 },
+        { today: TODAY, days: 1.5 },
+      ]) {
+        await expect(tasks.upcoming(query)).rejects.toSatisfy(failsWith("validation_failed"));
+      }
+    });
+  });
+
+  describe(`${implementation}: repeating tasks`, () => {
+    it("S53-02 creates and edits a repeat, and refuses an unknown one", async () => {
+      const { tasks, create } = await withProject();
+      const task = await create("Send the invoice", { repeat: "monthly" });
+      expect(task.repeat).toBe("monthly");
+      expect((await tasks.update(task.id, { repeat: "weekly" })).repeat).toBe("weekly");
+      expect((await tasks.update(task.id, { repeat: null })).repeat).toBeNull();
+      expect((await create("Plain")).repeat).toBeNull();
+      await expect(create("Odd", { repeat: "hourly" })).rejects.toSatisfy(
+        failsWith("validation_failed"),
+      );
+      const history = await tasks.activity(task.id);
+      expect(history.some((entry) => entry.payload.type === "task.updated")).toBe(true);
+    });
+
+    it("S53-03 completing a repeating task adds the next one and hands the repeat over", async () => {
+      const { tasks, labels, create, status, project } = await withProject();
+      const label = await labels.create({ name: "Billing" });
+      const task = await create("Send the invoice", {
+        repeat: "monthly",
+        dueDate: "2026-01-31",
+        priority: 3,
+        description: "To Asha",
+        labelIds: [label.id],
+        statusId: status.inProgress,
+      });
+      await tasks.move(task.id, { statusId: status.done });
+
+      const done = await tasks.get(task.id);
+      expect(done.repeat).toBeNull();
+      expect(done.completedAt).not.toBeNull();
+      const { data: open } = await tasks.list({ projectId: project.id, statusId: status.backlog });
+      const next = open.find((t) => t.title === "Send the invoice");
+      expect(next).toMatchObject({
+        description: "To Asha",
+        priority: 3,
+        dueDate: "2026-02-28",
+        repeat: "monthly",
+        completedAt: null,
+      });
+      expect(next?.labels.map((l) => l.id)).toEqual([label.id]);
+      expect(next?.number).toBeGreaterThan(task.number);
+      const repeated = (await tasks.activity(task.id)).find(
+        (entry) => entry.payload.type === "task.repeated",
+      );
+      expect(repeated?.payload).toEqual({
+        type: "task.repeated",
+        next: { id: next?.id, key: next?.key, dueDate: "2026-02-28" },
+      });
+
+      // Reopening and completing again adds nothing more.
+      await tasks.move(task.id, { statusId: status.todo });
+      await tasks.move(task.id, { statusId: status.done });
+      const { data: all } = await tasks.list({ projectId: project.id });
+      expect(all.filter((t) => t.title === "Send the invoice")).toHaveLength(2);
+    });
+
+    it("S53-07 the next one brings the live subtasks, open, with their dates moved on", async () => {
+      const { tasks, labels, create, status, project } = await withProject();
+      const label = await labels.create({ name: "Paperwork" });
+      const filing = await create("Quarterly filing", { repeat: "monthly", dueDate: "2026-11-30" });
+      const sub = (title: string, extra: Record<string, unknown> = {}) =>
+        create(title, { parentId: filing.id, ...extra });
+      const collect = await sub("Collect the bills", {
+        dueDate: "2026-11-20",
+        labelIds: [label.id],
+      });
+      await tasks.move(collect.id, { statusId: status.done });
+      await sub("File the return");
+      const dropped = await sub("Old step");
+      await tasks.remove(dropped.id);
+
+      await tasks.move(filing.id, { statusId: status.done });
+      const { data: open } = await tasks.list({ projectId: project.id, statusId: status.backlog });
+      const next = open.find((t) => t.title === "Quarterly filing" && t.id !== filing.id);
+      expect(next).toMatchObject({ dueDate: "2026-12-30", repeat: "monthly" });
+      const { data: subtasks } = await tasks.list({ projectId: project.id, parentId: next?.id });
+      expect(
+        subtasks.map((t) => ({
+          title: t.title,
+          dueDate: t.dueDate,
+          repeat: t.repeat,
+          done: t.completedAt !== null,
+          labels: t.labels.map((l) => l.id),
+        })),
+      ).toEqual([
+        // In the original's board order: the open subtask, then the done one.
+        { title: "File the return", dueDate: null, repeat: null, done: false, labels: [] },
+        {
+          title: "Collect the bills",
+          dueDate: "2026-12-20",
+          repeat: null,
+          done: false,
+          labels: [label.id],
+        },
+      ]);
+    });
+
+    it("S53-04 adds nothing for moves between open statuses or a done task moving", async () => {
+      const subject = await withProject();
+      const { tasks, projects, create, status, project } = subject;
+      const task = await create("Weekly report", { repeat: "weekly", dueDate: "2026-11-06" });
+      await tasks.move(task.id, { statusId: status.inProgress });
+      await tasks.update(task.id, { statusId: status.todo });
+      const { data: all } = await tasks.list({ projectId: project.id });
+      expect(all.filter((t) => t.title === "Weekly report")).toHaveLength(1);
+      expect((await tasks.get(task.id)).repeat).toBe("weekly");
+
+      // A status turning into a done one completes its tasks at once, without repeating them.
+      const { statuses } = await projects.get(project.id);
+      const todo = statuses.find((s) => s.id === status.todo);
+      await subject.statuses.update(status.todo, { category: "done", version: todo?.version ?? 1 });
+      expect((await tasks.get(task.id)).completedAt).not.toBeNull();
+      const { data: after } = await tasks.list({ projectId: project.id });
+      expect(after.filter((t) => t.title === "Weekly report")).toHaveLength(1);
     });
   });
 }

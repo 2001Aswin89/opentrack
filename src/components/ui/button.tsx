@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 
 import { cn } from "@/lib/cn";
 
@@ -33,6 +33,8 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
   VariantProps<typeof buttonVariants> & {
     /** Shows a shimmer sweep and marks the button busy while a request runs. */
     pending?: boolean;
+    /** For moving focus back to the button, as after cancelling what it opened (S44-01). */
+    ref?: Ref<HTMLButtonElement>;
   };
 
 export function Button({

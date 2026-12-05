@@ -44,7 +44,7 @@ describe("S25-04 the server does not say who is using the app", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     polyfillMatchMedia();
-    window.history.replaceState(null, "", "/app#/");
+    window.history.replaceState(null, "", "/app");
 
     render(
       <ThemeProvider>

@@ -1,11 +1,13 @@
 "use client";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { createLocalRepositories } from "@/client/local";
 import { DEMO_STORAGE_KEY } from "@/client/local/local-store";
+import { DataExportProvider, type DataExport } from "@/client/data-export";
 import { DemoControlsProvider, type DemoControls } from "@/client/demo-controls";
+import { buildDemoExport } from "@/client/local/demo-export";
 import { DEMO_USER_ID } from "@/client/local/local-data";
 import { RepositoryProvider } from "@/client/provider";
 import { SessionProvider, type Me } from "@/client/session";
@@ -20,6 +22,8 @@ import { ToastProvider } from "@/components/ui/toast";
 import { useHashNavigation } from "@/lib/nav/hash-navigation";
 import { routeToPath } from "@/lib/nav/routes";
 import { t } from "@/lib/i18n";
+import { localIsoDate } from "@/shared/dates";
+import { newId } from "@/shared/ids";
 
 import { DemoOutlet } from "./demo-outlet";
 
@@ -41,9 +45,17 @@ function browserStorage() {
  */
 export function DemoApp() {
   const navigation = useHashNavigation();
+  // Whether this browser keeps the demo's data: not when storage is blocked, nor after a save
+  // fails, as when storage is full (S47-01). The notice then says changes last until closing.
+  // The prerendered page and the first render assume saving, so hydration matches; the browser's
+  // real answer follows straight after.
+  const [storage] = useState(browserStorage);
+  const [saveStatus] = useState(() => createSaveStatus(storage !== null));
+  const saving = useSyncExternalStore(saveStatus.subscribe, saveStatus.get, () => true);
   const [{ repositories, store, reset }] = useState(() =>
     createLocalRepositories({
-      storage: browserStorage(),
+      storage,
+      onSaveFailed: saveStatus.fail,
       writes: "batched",
       translate: t,
       // Sample projects on a first visit; never while prerendering the page, which has no storage.
@@ -65,6 +77,21 @@ export function DemoApp() {
     workspaceName: t("shell.workspaceName"),
   }));
   const [demoControls] = useState<DemoControls>(() => ({ resetData: async () => reset() }));
+  // Settings, Your data: the same export the server writes, so the demo's projects can move to
+  // someone's own OpenTrack (S45).
+  const [dataExport] = useState<DataExport>(() => ({
+    kind: "file",
+    create: () => {
+      const document = buildDemoExport(store.read(), {
+        now: new Date().toISOString(),
+        appVersion: "demo",
+        workspaceId: newId(),
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+      return new Blob([JSON.stringify(document, null, 2)], { type: "application/json" });
+    },
+    fileName: () => `opentrack-export-${localIsoDate(new Date())}.json`,
+  }));
 
   useEffect(() => {
     const flush = () => store.flush();
@@ -86,24 +113,26 @@ export function DemoApp() {
     <SessionProvider value={me}>
       <RepositoryProvider value={simulated}>
         <DemoControlsProvider value={demoControls}>
-          <QueryClientProvider client={queryClient}>
-            <LeaveGuardProvider navigation={navigation}>
-              <ToastProvider>
-                <TooltipProvider>
-                  <CommandsProvider>
-                    <AppShell notice={<DemoNotice />}>
-                      <ErrorBoundary
-                        resetKey={navigation.ready ? routeToPath(navigation.route) : "loading"}
-                        onReset={() => queryClient.resetQueries()}
-                      >
-                        <DemoOutlet />
-                      </ErrorBoundary>
-                    </AppShell>
-                  </CommandsProvider>
-                </TooltipProvider>
-              </ToastProvider>
-            </LeaveGuardProvider>
-          </QueryClientProvider>
+          <DataExportProvider value={dataExport}>
+            <QueryClientProvider client={queryClient}>
+              <LeaveGuardProvider navigation={navigation}>
+                <ToastProvider>
+                  <TooltipProvider>
+                    <CommandsProvider>
+                      <AppShell notice={<DemoNotice saving={saving} />}>
+                        <ErrorBoundary
+                          resetKey={navigation.ready ? routeToPath(navigation.route) : "loading"}
+                          onReset={() => queryClient.resetQueries()}
+                        >
+                          <DemoOutlet />
+                        </ErrorBoundary>
+                      </AppShell>
+                    </CommandsProvider>
+                  </TooltipProvider>
+                </ToastProvider>
+              </LeaveGuardProvider>
+            </QueryClientProvider>
+          </DataExportProvider>
         </DemoControlsProvider>
       </RepositoryProvider>
     </SessionProvider>
@@ -114,10 +143,28 @@ export function DemoApp() {
  * The sidebar note in the demo, with the way back to the landing page (S8-10). The demo always
  * lives in the site's demo/ folder, so the landing page is one level up, whatever the base path.
  */
-function DemoNotice() {
+/** Whether the demo's data is being kept, for useSyncExternalStore; it only ever turns false. */
+function createSaveStatus(initial: boolean) {
+  let saving = initial;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => saving,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    fail: () => {
+      if (!saving) return;
+      saving = false;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+function DemoNotice({ saving }: { saving: boolean }) {
   return (
     <p className="flex flex-col items-start gap-1">
-      {t("app.demoNotice")}
+      {t(saving ? "app.demoNotice" : "app.demoNoticeNotSaving")}
       <a
         href="../"
         className="text-fg-secondary underline underline-offset-2 transition-feedback hover:text-fg"

@@ -12,12 +12,13 @@ import {
 import { useRepositories } from "@/client/provider";
 import { qk, TASK_QUERY_ROOTS } from "@/client/query";
 import type { CreateLabelInput, UpdateLabelInput } from "@/shared/schemas/label";
-import type {
-  CreateTaskInput,
-  MoveTaskInput,
-  TaskCountGroup,
-  TaskFilter,
-  UpdateTaskInput,
+import {
+  UPCOMING_DEFAULT_DAYS,
+  type CreateTaskInput,
+  type MoveTaskInput,
+  type TaskCountGroup,
+  type TaskFilter,
+  type UpdateTaskInput,
 } from "@/shared/schemas/task";
 
 /** Rows per page in the list (LLD-frontend 4.3). */
@@ -98,6 +99,15 @@ export function useLabels(options: { counts?: boolean } = {}) {
   return useQuery({
     queryKey: qk.labels(counts),
     queryFn: () => labels.list({ includeCounts: counts }),
+  });
+}
+
+/** Open tasks due in the next `days` across every project, overdue ones included (S50-04). */
+export function useUpcomingTasks(today: string, days: number = UPCOMING_DEFAULT_DAYS) {
+  const { tasks } = useRepositories();
+  return useQuery({
+    queryKey: qk.upcoming(today, days),
+    queryFn: () => tasks.upcoming({ today, days }),
   });
 }
 

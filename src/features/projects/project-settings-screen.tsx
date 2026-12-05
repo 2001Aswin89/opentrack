@@ -16,6 +16,7 @@ import { useDocumentTitle } from "@/lib/use-document-title";
 import { useDraft } from "@/lib/use-draft";
 import { isAppError } from "@/shared/errors";
 import type { PaletteColor } from "@/shared/palette";
+import { PROJECT_DESCRIPTION_MAX_LENGTH, PROJECT_NAME_MAX_LENGTH } from "@/shared/schemas/project";
 
 import { ArchivedNotice, ProjectGate } from "./project-gate";
 import { ProjectSettingsSkeleton } from "./project-skeletons";
@@ -105,6 +106,7 @@ function DetailsForm({ project }: { project: ProjectWithStatuses }) {
           label={t("projects.nameLabel")}
           name="projectName"
           autoComplete="off"
+          maxLength={PROJECT_NAME_MAX_LENGTH}
           value={name}
           disabled={readOnly}
           onChange={(event) => edit("name", event.target.value)}
@@ -128,6 +130,7 @@ function DetailsForm({ project }: { project: ProjectWithStatuses }) {
       <TextAreaField
         label={t("projects.descriptionLabel")}
         name="projectDescription"
+        maxLength={PROJECT_DESCRIPTION_MAX_LENGTH}
         value={description}
         disabled={readOnly}
         onChange={(event) => edit("description", event.target.value)}

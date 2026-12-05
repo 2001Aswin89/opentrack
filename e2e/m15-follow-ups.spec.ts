@@ -29,6 +29,9 @@ test("S17-01 on a phone the filters and view options are in one sheet", async ({
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/status=/);
   await expect(page.getByRole("link", { name: "Design the home page" })).toHaveCount(0);
+  // The Status menu has finished closing: as it closes it gives focus back to its button, which
+  // would close a menu opened before then (seen on a busy machine).
+  await expect(page.getByRole("menu")).toHaveCount(0);
 
   await sheet(page)
     .getByRole("button", { name: /^Group by:/ })

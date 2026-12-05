@@ -29,9 +29,11 @@ test("S7-09 golden path: project, task, drawer, board and reload", async ({ page
   const quickAdd = page.getByRole("textbox", { name: "Add a task to Backlog" }).first();
   await quickAdd.fill("Draft the proposal");
   await quickAdd.press("Enter");
+  const table = page.getByRole("table");
+  // The first task turns the empty list into the list proper, with its own quick add field.
+  await expect(table.getByRole("link", { name: "Draft the proposal" })).toBeVisible();
   await quickAdd.fill("Send the invoice");
   await quickAdd.press("Enter");
-  const table = page.getByRole("table");
   await expect(table.getByRole("link", { name: "Send the invoice" })).toBeVisible();
 
   // Edit one in the drawer.

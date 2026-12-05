@@ -107,6 +107,7 @@ export function createCommandContext(deps: LocalCommandDeps) {
       today: localIsoDate(clock()),
       currentUserId,
       statusPositions: new Map(data().statuses.map((s) => [s.id, s.position])),
+      projectKeys: new Map(data().projects.map((p) => [p.id, p.key])),
     };
     return data()
       .tasks.filter((t) => matchesFilter(t, filter, ctx))

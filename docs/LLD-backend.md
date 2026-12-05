@@ -54,14 +54,13 @@ src/server/
 │   ├── context.ts        WorkspaceContext type, buildContext(req)
 │   └── modes.ts          single/multi behaviours
 ├── auth/
-│   ├── auth.ts           Better Auth instance (single place the library is imported)
+│   ├── auth/             sign-in, in-house (ADR 0009): password, tokens, cookies, setup token, accounts
 │   ├── session.ts        getSession(req) -> Principal | null
 │   ├── permissions.ts    can(ctx, action, resource?)
 │   └── csrf.ts           assertSameOrigin(req)
 ├── data/
-│   ├── client.ts         pg Pool + drizzle instance (only importer of the pool)
+│   ├── client.ts         pg Pool (only importer of the pool)
 │   ├── tx.ts             withWorkspaceTx(ctx, fn)
-│   ├── schema/           drizzle table definitions (mirror of SQL in section 3)
 │   ├── queries/          projects.ts, statuses.ts, tasks.ts, labels.ts, activity.ts
 │   ├── migrate.ts        advisory-locked migration runner
 │   └── maintenance.ts    maintenance runner (section 8)
@@ -98,7 +97,7 @@ app/api/**  ->  http/route  ->  services  ->  data/queries  ->  data/tx  ->  dat
                                    |-> events/bus
 services never import from http/ or app/.
 data/queries never import from services/.
-Only data/client.ts imports `pg`/the raw drizzle instance.
+Only data/client.ts imports `pg`.
 Only auth/auth.ts imports the auth library.
 Server components in src/app may call services directly via getRequestContext(); client modules never import src/server.
 src/shared/domain/*: pure rules (ordering, subtask depth, completed_at, text-version patch rules) used by BOTH services and LocalRepository.
@@ -251,7 +250,7 @@ Parsing of booleans uses an explicit `"true"|"1"` / `"false"|"0"` transform (z.c
 
 v0.1 to M4: a single role is acceptable (the docs still recommend a non-superuser). The migration role must own the database, because `pg_trgm` and `citext` are created by migrations (both are trusted extensions since Postgres 13, so database owners can create them). At M5 the two-role setup becomes mandatory for multi mode: the reference `docker/postgres/init.sql` creates both roles, `FORCE ROW LEVEL SECURITY` applies RLS to the table owner but never to superusers, and the boot guard (section 2) enforces it.
 
-### 3.2 Schema (SQL is the source of truth; Drizzle schema mirrors it)
+### 3.2 Schema (SQL is the source of truth)
 
 Conventions (R1): every tenant table has a **composite primary key `(workspace_id, id)`** (`id` is UUIDv7 generated in the app), so tables can later be natively partitioned or distributed by `workspace_id` (Postgres requires the partition key in every primary key and unique constraint). All other unique constraints on tenant tables also include `workspace_id`. Other tables reference `(workspace_id, id)` with composite foreign keys. `timestamptz` everywhere; `text` + `check` instead of Postgres enums (easier migrations).
 
@@ -279,8 +278,9 @@ create table workspace_domain (
 );
 create index on workspace_domain (workspace_id);
 
--- "user" is created by the auth library (Better Auth): id, email, name, image, emailVerified, createdAt, updatedAt.
--- Plus: session, account, verification tables from the library. Not shown.
+-- Built in migration 0006 (in-house sign-in, ADR 0009): app_user (id uuid, email citext unique, name,
+-- password_hash), session (token_hash, user_id, last_used_at, expires_at) and instance_setting.
+-- "user" is a reserved word in Postgres, hence app_user.
 
 create table membership (
   workspace_id uuid not null references workspace(id) on delete cascade,
@@ -467,7 +467,7 @@ Notes:
 
 ### 3.3 Row-level security (authored in M2, enabled at M5; R5)
 
-In M2 these policies are written and kept in `drizzle/rls/` but **not applied**. The application already sets `app.workspace_id` on every transaction, so enabling them at M5 is one migration plus the isolation test matrix. Until then, tenant scoping is enforced by the data-access layer (layer 2 in HLD 7.2).
+In M2 these policies are written and kept in `migrations/rls/` but **not applied**. The application already sets `app.workspace_id` on every transaction, so enabling them at M5 is one migration plus the isolation test matrix. Until then, tenant scoping is enforced by the data-access layer (layer 2 in HLD 7.2).
 
 Applied to: `project, status, task, label, task_label, activity, invitation, comment` (and `idempotency_key`).
 
@@ -557,6 +557,8 @@ In `multi` mode, setup creates the *platform admin* user and the first workspace
 - Task numbering: `UPDATE project SET next_task_number = next_task_number + 1 WHERE workspace_id = $w AND id = $1 RETURNING next_task_number - 1` inside the creating transaction. This row lock serialises creates per project (acceptable: creates are low-frequency per project), guarantees gap-free-on-success numbering; rollbacks do roll the counter back with the transaction. Bulk operations (import) allocate a range in one statement (`next_task_number = next_task_number + n`).
 
 ### 4.4 Task service
+
+**Repeating tasks (beyond the MVP, TEST-PLAN S53).** `task.repeat` (migration 0005) is `daily`, `weekly`, `monthly`, `yearly` or null. When a move takes a repeating task from an open category into a done one, the same transaction adds the next one in the project's first status: same title, description, priority, labels and assignee, its live subtasks copied open in board order (their due dates moved on by the same repeat), due date from `nextDueDate` in `src/shared/domain/repeat.ts` (from the due date, or from today when there was none; month ends clamp), and the repeat; the completed task's repeat is cleared and a `task.repeated` history entry names the next one. The first status's column lock is taken with the move's columns, in the global order. Status-wide completions (a status becoming done, a status deleted with its tasks moved) do not repeat. Upcoming is `GET /tasks/upcoming?today=&days=` (S50), open tasks due by `today + days` in active projects, served by `task_due_idx`.
 
 **Built in M2 (step 5, ahead of sign-in)**: `services/task.service.ts` over `data/queries/tasks.ts`. Choices the text leaves open: list pages use an offset cursor (`parseOffsetCursor`, shared with the browser store) with a stable order ending in the id, not keyset cursors yet, so a task added between two page loads can shift a page by one; keyset cursors for the sorts that need them stay on the list for the performance step with the EXPLAIN checks (R25). A task's labels keep their chosen order (`task_label.ordinal`, migration 0002). Until members exist, the only valid assignee is the actor, as in the demo. `"today"` for due filters is the caller's, else the server's local date, until workspaces have a time zone. `Undo` of a delete is `restoreTask`. Moves lock the task row, then the source and target columns in id order, which is what keeps opposite moves from deadlocking (S23-02).
 
@@ -678,7 +680,12 @@ Runs in a read-only `REPEATABLE READ` transaction to get a consistent snapshot. 
 
 **Import (R16, M3)**: `workspace:import --file export.json` (admin CLI; HTTP endpoint later) loads an export into an **empty** workspace. It accepts current and older `schemaVersion`s through versioned upgrade functions, keeps the original ids (namespaced by the target `workspace_id`, so primary keys cannot collide), remaps users by email (unknown users become placeholder members), allocates task numbers by range, runs in batches of 1,000 rows inside one transaction, and verifies row counts at the end. Export, then import into a fresh instance, is a CI round-trip test.
 
+**From the demo (exploratory round 2)**: the demo writes the same document from the browser's data (`src/client/local/demo-export.ts`, with the format shared from `src/shared/export-format.ts`), filling the columns the browser does not keep (creators, when statuses and labels were created) and leaving out the workspace's name, so importing it keeps the receiving workspace's own name; the import now sets name and time zone independently. An integration test loads a demo export and exports it again (S45-02).
+
 ### 4.9 Members and invitations (M2.5)
+
+**Built in M2.5 (2026-11-10):** as below, with these choices. Links are for the admin or member role (one owner, set at first-run setup); the API returns the link's path (`/invite/<token>`) and the page adds its own address, so `PUBLIC_URL` is not needed. Joining makes a new person (an email already in use is `409 email_taken`); joining while signed in waits for multi mode, where one person can belong to several workspaces. The owner cannot be demoted or removed (`409 last_owner`); ownership transfer and the audit events wait for the audit log. Removing a member also ends their sessions. One permission table (`src/shared/domain/permissions.ts`) is checked for every signed-in route through `src/server/http/route-permissions.ts`, whose test fails for a route without an entry; screens use the same table to leave out what a role cannot do. A task's assignee must be a member (`validation_failed`, `not_a_member`).
+
 
 - `POST /invitations { role }` (admin+): creates a random 32-byte token, stores only its SHA-256 hash, expiry `INVITE_TTL_HOURS`, and returns the link `PUBLIC_URL/invite/<token>` **once**. `GET /invitations` lists pending ones (no tokens); `DELETE /invitations/{id}` revokes.
 - `GET /invite/{token}/status` (public, rate-limited per IP): `{ valid, workspaceName, role }` or a generic invalid result (`410 invite_invalid` covers unknown, expired, revoked and used, so tokens can't be probed).
@@ -697,6 +704,9 @@ Runs in a read-only `REPEATABLE READ` transaction to get a consistent snapshot. 
 ## 5. Authentication and tenancy
 
 ### 5.1 Auth integration
+
+**Built in M2 step 3 (2026-11-10), in-house (ADR 0009 amended):** `src/server/auth/` holds the password hashing (scrypt, N=2^15 r=8 p=3, cost stored in the hash; a decoy hash for unknown emails), tokens (32 random bytes; SHA-256 at rest), the cookie (`opentrack_session`, HttpOnly, SameSite=Lax, host-only, Secure on HTTPS or behind a trusted proxy that says so, 30 days), the setup token (section 4.2; printed by `scripts/start.mts` and on the first request), `accounts.ts` (setup, sign-in, the session lookup with its once-a-day sliding expiry, sign-out, password change ending other sessions) and `sessionAuthenticator`. Routes: `GET /setup/status`, `POST /setup`, `POST /auth/sign-in`, `POST /auth/sign-out`, `PUT /me/password`. `AUTH_SECRET` is not needed: nothing is signed. Sign-in limits (5.4) count tries per email, plus per address only behind a trusted proxy, because without one the address in `X-Forwarded-For` is whatever the client sent. The first owner takes the single-user stand-in's id, so an instance used before sign-in keeps its assignments and history. The text below is the original plan for Better Auth.
+
 
 - `server/auth/auth.ts` configures Better Auth with the Drizzle adapter, email+password enabled, `emailVerification` disabled, `signUp` disabled by default (setup flow and admin invites create users), session expiry 30 days sliding with 1-day update age, cookie `HttpOnly; SameSite=Lax; Secure (if https)`, secret from `AUTH_SECRET`, trusted origins from config.
 - **M2 spike (must complete before schema freeze)**: (a) confirm the library's current API/schema generation; (b) configure UUID user ids if supported, else use `text` ids and type FK columns as `text`; (c) confirm password hashing algorithm and cost; (d) confirm session cookie behaviour behind proxies; (e) confirm emails are stored and compared lower-cased (normalise in our wrapper if the library doesn't), because `user.email` is the library's plain text column, not `citext`; (f) decide the session lookup (R28): the default is the library's `getSession` followed by one membership query. Exit criterion: an ADR with the chosen configuration. If the library is unsuitable, the fallback is a ~300-line in-house implementation (Argon2id via `@node-rs/argon2`, opaque random session tokens hashed at rest in a `session` table) behind the same `getSession`/`signIn`/`signOut` interface.
@@ -897,7 +907,7 @@ FROM node:22-alpine AS deps      -> npm ci
 FROM deps AS build               -> npm run build (next build, standalone) ; npm run build:cli (esbuild bundle of src/server/cli)
 FROM node:22-alpine AS runtime
   RUN adduser -D -u 10001 app ; ENV NODE_ENV=production
-  COPY --from=build /app/.next/standalone ./ ; COPY .next/static ; COPY public ; COPY drizzle ; COPY dist/cli
+  COPY --from=build /app/.next/standalone ./ ; COPY .next/static ; COPY public ; COPY migrations ; COPY scripts
   USER app ; EXPOSE 3000
   HEALTHCHECK CMD wget -qO- http://127.0.0.1:3000/healthz || exit 1
   CMD ["node", "server.js"]

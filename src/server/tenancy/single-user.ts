@@ -3,7 +3,7 @@ import type { Caller } from "../http/api";
 
 /**
  * The stand-in for sign-in until the auth step (LLD-backend 5.1): one workspace, one person, the
- * same ids as the demo's. `authenticate` is the only thing sign-in replaces; the API and the
+ * same ids as the demo's. This file imports no path aliases (the command line uses it). `authenticate` is the only thing sign-in replaces; the API and the
  * services already work with a `Caller`, so nothing else changes.
  */
 
@@ -23,7 +23,8 @@ export function singleUserAuthenticator(options: {
   };
 }
 
-async function findOrCreateWorkspace(pool: Pool, newId: () => string): Promise<string> {
+/** The one workspace, made on first use; the command line's import uses it too. */
+export async function findOrCreateWorkspace(pool: Pool, newId: () => string): Promise<string> {
   const db = await pool.connect();
   try {
     await db.query("begin");

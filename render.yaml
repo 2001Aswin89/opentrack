@@ -1,0 +1,28 @@
+# One-click hosting on Render (docker/guides/render.md, TEST-PLAN S62-03).
+# Render builds the Dockerfile, makes a Postgres database and connects the two. The app applies
+# its migrations when it starts. A test keeps every setting here one the server reads.
+services:
+  - type: web
+    name: opentrack
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /api/v1/healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: opentrack-db
+          property: connectionString
+      # Render serves the app over HTTPS through its own proxy.
+      - key: TRUST_PROXY
+        value: "true"
+      - key: PORT
+        value: "3000"
+      # First-run setup asks for this; read it under the service's Environment tab.
+      - key: SETUP_TOKEN
+        generateValue: true
+
+databases:
+  - name: opentrack-db
+    plan: basic-256mb
+    postgresMajorVersion: "17"

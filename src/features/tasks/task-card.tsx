@@ -6,6 +6,7 @@ import type { Task } from "@/shared/schemas/task";
 
 import { DueDate } from "./due-date";
 import { PriorityIcon, priorityName } from "./priority";
+import { RepeatMark } from "./repeat-mark";
 
 const MAX_CARD_LABELS = 3;
 
@@ -38,6 +39,7 @@ export function TaskMeta({ task, today, done }: { task: Task; today: string; don
           </span>
         </span>
       ) : null}
+      <RepeatMark repeat={task.repeat} />
       {task.subtaskCount > 0 ? (
         <span className="inline-flex items-center gap-1 text-xs text-fg-secondary tabular-nums">
           <ListChecksIcon aria-hidden className="size-3.5 shrink-0" />

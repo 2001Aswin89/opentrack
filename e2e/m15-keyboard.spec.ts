@@ -65,6 +65,9 @@ test("S9-02 the list opens from the account menu and Settings, and says when sho
   await sheet(page).getByRole("button", { name: "Turn them on" }).click();
   await expect(sheet(page).getByText(/^Single-key shortcuts are off/)).toBeHidden();
   await page.keyboard.press("Escape");
+  // Until it has faded out, keys land in the closing list and ? is ignored, and the check below
+  // would be looking at the old list rather than a new one.
+  await expect(sheet(page)).toBeHidden();
   await page.keyboard.press("?");
   await expect(sheet(page)).toBeVisible();
 });

@@ -49,10 +49,15 @@ describe("S26-01 token buckets", () => {
 
 describe("S26-03 rate limit settings", () => {
   it("defaults, reads the environment, and rejects bad values", () => {
-    expect(loadRateLimitSettings({})).toEqual({ readPerMinute: 600, writePerMinute: 120 });
+    expect(loadRateLimitSettings({})).toEqual({
+      readPerMinute: 600,
+      writePerMinute: 120,
+      exportPerMinute: 1,
+      signInPerTenMinutes: 10,
+    });
     expect(
       loadRateLimitSettings({ RATE_LIMIT_READ_PER_MIN: "5", RATE_LIMIT_WRITE_PER_MIN: "0" }),
-    ).toEqual({ readPerMinute: 5, writePerMinute: 0 });
+    ).toMatchObject({ readPerMinute: 5, writePerMinute: 0 });
     expect(() => loadRateLimitSettings({ RATE_LIMIT_READ_PER_MIN: "many" })).toThrow(
       /RATE_LIMIT_READ_PER_MIN/,
     );

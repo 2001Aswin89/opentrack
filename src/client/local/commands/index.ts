@@ -1,3 +1,4 @@
+import { createCommentCommands } from "./comments";
 import { createCommandContext, type LocalCommandDeps } from "./context";
 import { createLabelCommands } from "./labels";
 import { createProjectCommands } from "./projects";
@@ -17,6 +18,7 @@ export function createLocalCommands(deps: LocalCommandDeps) {
     ...createStatusCommands(ctx),
     ...createTaskCommands(ctx),
     ...createLabelCommands(ctx),
+    ...createCommentCommands(ctx),
   };
 }
 

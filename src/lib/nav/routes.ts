@@ -9,6 +9,8 @@ export type ProjectView = (typeof PROJECT_VIEWS)[number];
 
 export type Route =
   | { name: "home" }
+  /** What is due across every project (TEST-PLAN S50-04). */
+  | { name: "upcoming" }
   /** Without a view, the screen chooses: the board on wider screens, the list on phones. */
   | { name: "project"; key: string; view?: ProjectView }
   | { name: "project-settings"; key: string }
@@ -22,6 +24,8 @@ export function routeToPath(route: Route): string {
   switch (route.name) {
     case "home":
       return "/";
+    case "upcoming":
+      return "/upcoming";
     case "project":
       return route.view
         ? `/projects/${encodeURIComponent(route.key)}/${route.view}`
@@ -48,12 +52,16 @@ export function pathToRoute(path: string): Route {
   if (segments.length === 0) return { name: "home" };
 
   const [first, second, third] = segments;
+  // Every project's address starts with /projects, so that address alone is the project list
+  // (S44-03), as people expect when they shorten one.
+  if (first === "projects" && segments.length === 1) return { name: "home" };
   if (first === "projects" && second && segments.length <= 3) {
     if (third === undefined) return { name: "project", key: second };
     if (isProjectView(third)) return { name: "project", key: second, view: third };
     if (third === "settings") return { name: "project-settings", key: second };
   }
   if (first === "settings" && segments.length === 1) return { name: "settings" };
+  if (first === "upcoming" && segments.length === 1) return { name: "upcoming" };
   if (first === "dev" && second === "ui" && segments.length === 2) {
     return { name: "kitchen-sink" };
   }

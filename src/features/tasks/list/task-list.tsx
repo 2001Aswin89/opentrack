@@ -9,7 +9,16 @@ import {
   ListBulletsIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
-import { useDeferredValue, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { Button } from "@/components/ui/button";
@@ -35,15 +44,17 @@ import {
   type Priority,
   type TaskCounts,
   type TaskFilter,
+  type Task,
   type TaskSort,
 } from "@/shared/schemas/task";
 
-import { useTaskFocusKeys } from "../keyboard-nav";
+import { focusedTask, taskRowOf, useTaskFocusKeys } from "../keyboard-nav";
 import { PriorityIcon, priorityName } from "../priority";
 import { useBoard, useStatusTasks, useTaskCounts } from "../queries";
 import { StatusIcon } from "../status-icon";
 import { ListSkeleton } from "../task-skeletons";
 
+import { BulkBar } from "./bulk-bar";
 import { useHiddenColumns, type ListColumn } from "./list-columns";
 import { ListOptions } from "./list-options";
 import { QuickAdd } from "./quick-add";
@@ -92,6 +103,13 @@ type GroupSpec = {
 
 const PRIORITIES_HIGH_FIRST = [...PRIORITIES].reverse();
 
+/** The tasks ticked for bulk actions (S56-01), by id, in the order they were ticked. */
+type Selection = ReadonlyMap<string, Task>;
+type SelectTasks = (tasks: readonly Task[], checked: boolean) => void;
+/** A quick add field's text and its setter, as `useState` gives them. */
+type Draft = [string, Dispatch<SetStateAction<string>>];
+const NO_SELECTION: Selection = new Map();
+
 /**
  * The list view (LLD-frontend 4.3): tasks grouped by status, priority or not at all, sortable,
  * filtered, edited in place, with quick add at the top of each group (4.6).
@@ -123,6 +141,19 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
 
   // Which group shows quick add, and a counter that asks it to take focus.
   const [adding, setAdding] = useState<{ groupId: string; request: number } | null>(null);
+  // What each group's quick add holds, kept here so it outlives the field: the empty list's quick
+  // add is replaced by the group's own when the first task arrives (S60-01).
+  const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
+  const draftFor = (groupId: string): Draft => [
+    drafts[groupId] ?? "",
+    (next) =>
+      setDrafts((all) => ({
+        ...all,
+        [groupId]: typeof next === "function" ? next(all[groupId] ?? "") : next,
+      })),
+  ];
+  // The empty list's New task button, where focus goes back after cancelling (S44-01).
+  const newTaskButton = useRef<HTMLButtonElement>(null);
   const startAdding = (groupId: string) => {
     if (state.collapsed.includes(groupId)) {
       onStateChange({ ...state, collapsed: state.collapsed.filter((id) => id !== groupId) });
@@ -140,6 +171,40 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
   );
   const listRef = useRef<HTMLDivElement>(null);
   const onTaskKeys = useTaskFocusKeys(listRef, { layout: "list" });
+
+  // Kept with its project, so another project's list starts with nothing selected.
+  const [picked, setPicked] = useState<{ projectId: string; tasks: Selection }>({
+    projectId: project.id,
+    tasks: NO_SELECTION,
+  });
+  const selection = picked.projectId === project.id && !readOnly ? picked.tasks : NO_SELECTION;
+  const projectId = project.id;
+  const selectTasks = useCallback<SelectTasks>(
+    (tasks, checked) =>
+      setPicked((current) => {
+        const next = new Map(current.projectId === projectId ? current.tasks : NO_SELECTION);
+        for (const task of tasks) {
+          if (checked) next.set(task.id, task);
+          else next.delete(task.id);
+        }
+        return { projectId, tasks: next };
+      }),
+    [projectId],
+  );
+  const clearSelection = () => setPicked({ projectId, tasks: NO_SELECTION });
+  // x ticks or unticks the focused task's checkbox, as a click would (S57-02).
+  useCommand(
+    "select-task",
+    () => {
+      const root = listRef.current;
+      const link = root ? focusedTask(root) : null;
+      const box = link
+        ? taskRowOf(link)?.querySelector<HTMLInputElement>('input[type="checkbox"]')
+        : null;
+      box?.click();
+    },
+    !readOnly,
+  );
 
   if (board.isPending || (state.group === "priority" && byPriority.isPending)) {
     return (
@@ -178,6 +243,10 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
   }
   if (total === 0) {
     const first = defaultGroup;
+    const cancelFirst = () => {
+      setAdding(null);
+      newTaskButton.current?.focus();
+    };
     return (
       <div className="flex flex-col gap-3 pb-20 md:pb-0">
         <EmptyState
@@ -186,7 +255,7 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
           body={t(readOnly ? "list.emptyBodyReadOnly" : "list.emptyBody")}
           actions={
             readOnly || !first ? undefined : (
-              <Button onClick={() => startAdding(first.id)}>
+              <Button ref={newTaskButton} onClick={() => startAdding(first.id)}>
                 <PlusIcon aria-hidden className="size-4" />
                 {t("quickAdd.newTask")}
               </Button>
@@ -200,7 +269,8 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
             priority={first.add.priority}
             label={first.add.label}
             focusRequest={adding.request}
-            onCancel={() => setAdding(null)}
+            draft={draftFor(first.id)}
+            onCancel={cancelFirst}
           />
         ) : null}
         {bottomBar}
@@ -275,8 +345,14 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
           addRequest={adding?.groupId === group.id ? adding.request : 0}
           onAdd={() => startAdding(group.id)}
           onCancelAdd={() => setAdding(null)}
+          draft={draftFor(group.id)}
+          selection={selection}
+          selectTasks={readOnly ? undefined : selectTasks}
         />
       ))}
+      {selection.size > 0 ? (
+        <BulkBar project={project} selected={[...selection.values()]} onClear={clearSelection} />
+      ) : null}
       {bottomBar}
     </div>
   );
@@ -383,6 +459,9 @@ function TaskGroup({
   addRequest,
   onAdd,
   onCancelAdd,
+  selection,
+  selectTasks,
+  draft,
 }: ListProps & {
   group: GroupSpec;
   hidden: ReadonlySet<ListColumn>;
@@ -395,9 +474,16 @@ function TaskGroup({
   addRequest: number;
   onAdd: () => void;
   onCancelAdd: () => void;
+  selection: Selection;
+  /** Absent in an archived project, which has no selection. */
+  selectTasks?: SelectTasks;
+  /** The quick add's text, kept by the list (S60-01). */
+  draft: Draft;
 }) {
   const { count } = group;
   const collapsed = state.collapsed.includes(group.id);
+  // Cancelling quick add returns focus to the button beside it (S44-01).
+  const addButton = useRef<HTMLButtonElement>(null);
   const tasks = useStatusTasks(group.filter, !collapsed && count > 0);
   // Rows follow a new page or a new list state (a search, an opened task) in a render that gives
   // way to typing and scrolling, rather than in one long block (docs/PERFORMANCE.md, S15-02).
@@ -408,6 +494,11 @@ function TaskGroup({
   const tableId = `group-${group.id}`;
   const headingId = `group-heading-${group.id}`;
   const show = (column: ListColumn) => !hidden.has(column);
+  const onSelect = useCallback(
+    (task: Task, checked: boolean) => selectTasks?.([task], checked),
+    [selectTasks],
+  );
+  const pickedHere = rows.filter((task) => selection.has(task.id)).length;
 
   const toggle = () =>
     onStateChange({
@@ -440,7 +531,7 @@ function TaskGroup({
           </button>
         </h2>
         {readOnly ? null : (
-          <IconButton label={group.add.label} icon={<PlusIcon />} onClick={onAdd} />
+          <IconButton ref={addButton} label={group.add.label} icon={<PlusIcon />} onClick={onAdd} />
         )}
       </div>
       {addRequest && !collapsed ? (
@@ -450,7 +541,11 @@ function TaskGroup({
           priority={group.add.priority}
           label={group.add.label}
           focusRequest={addRequest}
-          onCancel={onCancelAdd}
+          draft={draft}
+          onCancel={() => {
+            onCancelAdd();
+            addButton.current?.focus();
+          }}
         />
       ) : null}
       {collapsed ? null : count === 0 ? (
@@ -473,6 +568,20 @@ function TaskGroup({
           <div role="table" aria-label={t("tasks.statusCount", { status: group.name, count })}>
             <div role="rowgroup" className="text-xs text-fg-muted">
               <div role="row" className="flex items-center rounded-t-card bg-surface-muted">
+                {selectTasks ? (
+                  <div
+                    role="columnheader"
+                    className="flex w-9 shrink-0 items-center justify-center ps-1.5"
+                  >
+                    <GroupCheckbox
+                      label={t("bulk.selectGroup", { group: group.name })}
+                      state={
+                        pickedHere === 0 ? "none" : pickedHere === rows.length ? "all" : "some"
+                      }
+                      onChange={(checked) => selectTasks(rows, checked)}
+                    />
+                  </div>
+                ) : null}
                 {show("key") ? (
                   <div
                     role="columnheader"
@@ -540,6 +649,8 @@ function TaskGroup({
                   today={today}
                   now={now}
                   readOnly={readOnly}
+                  checked={selection.has(task.id)}
+                  onSelect={selectTasks ? onSelect : undefined}
                 />
               ))}
             </div>
@@ -555,6 +666,31 @@ function TaskGroup({
         </div>
       )}
     </section>
+  );
+}
+
+/** Selects or clears every task shown in a group; mixed when only some are selected (S56-01). */
+function GroupCheckbox({
+  label,
+  state,
+  onChange,
+}: {
+  label: string;
+  state: "none" | "some" | "all";
+  onChange: (checked: boolean) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = state === "some";
+  }, [state]);
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      checked={state === "all"}
+      onChange={() => onChange(state !== "all")}
+      aria-label={label}
+    />
   );
 }
 

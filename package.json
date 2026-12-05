@@ -1,6 +1,6 @@
 {
   "name": "opentrack",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Free, self-hosted project tracking for freelancers and small businesses.",
   "license": "Apache-2.0",
@@ -17,7 +17,8 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run check:plan",
+    "check": "npm run format:check && npm run lint && npm run lint:migrations && npm run typecheck && npm test && npm run check:plan",
+    "lint:migrations": "node scripts/lint-migrations.mjs",
     "check:plan": "node scripts/check-test-plan.mjs",
     "dev:demo": "cross-env OPENTRACK_DEMO=1 next dev --port 3001",
     "build:demo": "cross-env OPENTRACK_DEMO=1 next build && node scripts/add-demo-csp.mjs",
@@ -29,7 +30,10 @@
     "test:server": "cross-env OPENTRACK_SERVER_E2E=1 playwright test --project=server --workers=1",
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose stop db",
+    "cli": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/cli.mts",
+    "release:check": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/release-check.mts",
     "db:migrate": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/db-migrate.mts",
+    "openapi": "vitest run src/server/http/api-docs.test.ts -u",
     "test:int": "vitest run --config vitest.int.config.mts"
   },
   "dependencies": {

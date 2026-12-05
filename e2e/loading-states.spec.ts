@@ -19,9 +19,13 @@ async function expectShimmer(scope: Page | Locator, label: string) {
 async function expectNoSpinnerOrLoadingText(page: Page) {
   expect(await page.locator(".animate-spin").count()).toBe(0);
   // "Loading …" exists only as screen-reader text inside a busy region, never on screen.
-  for (const text of await page.getByText(/loading/i).all()) {
-    await expect(text).toHaveClass(/sr-only/);
-  }
+  // Read in one go: these elements go away when loading ends, so a list of them can go stale.
+  const onScreen = await page
+    .getByText(/loading/i)
+    .evaluateAll((elements) =>
+      elements.filter((el) => !el.classList.contains("sr-only")).map((el) => el.textContent),
+    );
+  expect(onScreen).toEqual([]);
 }
 
 test("L-01 the projects page shows shimmer rows, then the projects", async ({ page }) => {
@@ -45,7 +49,8 @@ test("L-03 a project board shows a board-shaped shimmer and a breadcrumb shimmer
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`./?latency=${SLOW}#/projects/MBW/board`);
+  // Longer than the others: this test makes several checks while the shimmer is up.
+  await page.goto(`./?latency=${SLOW * 2}#/projects/MBW/board`);
   await expectShimmer(page.getByRole("main"), "Loading project");
   const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
   expect(await crumbs.locator(".skeleton-shimmer").count()).toBe(1);

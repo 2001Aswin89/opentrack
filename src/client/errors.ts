@@ -11,6 +11,14 @@ const MESSAGES: Partial<Record<ErrorCode, MessageKey>> = {
   project_archived: "errors.projectArchived",
   version_conflict: "errors.versionConflict",
   not_found: "errors.notFound",
+  invalid_credentials: "errors.invalidCredentials",
+  invalid_setup_token: "errors.invalidSetupToken",
+  setup_completed: "errors.setupCompleted",
+  rate_limited: "errors.rateLimited",
+  invite_invalid: "errors.inviteInvalid",
+  email_taken: "errors.emailTaken",
+  last_owner: "errors.lastOwner",
+  forbidden: "errors.forbidden",
 };
 
 /** The translation key to show for an error; never shows raw codes or messages to users. */

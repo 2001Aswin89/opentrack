@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+} from "react";
 
 import { errorMessageKey } from "@/client/errors";
 import { useMe } from "@/client/session";
@@ -13,10 +21,11 @@ import { t } from "@/lib/i18n";
 import { useToday } from "@/lib/use-today";
 import { parseQuickAdd, type QuickAddResult } from "@/shared/domain/quick-add";
 import type { Label } from "@/shared/schemas/label";
-import type { Priority } from "@/shared/schemas/task";
+import { TASK_TITLE_MAX_LENGTH, type Priority } from "@/shared/schemas/task";
 
 import { priorityName } from "../priority";
 import { useCreateTask, useLabels } from "../queries";
+import { repeatName } from "../repeat";
 
 /**
  * Quick add (LLD-frontend 4.6): Enter creates the task and keeps the field ready for the next
@@ -33,6 +42,7 @@ export function QuickAdd({
   focusRequest,
   onCancel,
   variant = "row",
+  draft,
 }: {
   projectId: string;
   /** Omitted: the project's first status. */
@@ -45,13 +55,19 @@ export function QuickAdd({
   focusRequest?: number;
   onCancel?: () => void;
   variant?: "row" | "bar";
+  /**
+   * The text, kept by the caller, so it outlives this field: the empty list's quick add is
+   * replaced by the list's own when the first task arrives (S60-01). Omitted: kept here.
+   */
+  draft?: [string, Dispatch<SetStateAction<string>>];
 }) {
   const create = useCreateTask();
   const { toast } = useToast();
   const me = useMe();
   const today = useToday();
   const labels = useLabels().data ?? [];
-  const [title, setTitle] = useState("");
+  const own = useState("");
+  const [title, setTitle] = draft ?? own;
   const [titleNeeded, setTitleNeeded] = useState(false);
   const parsed = parseQuickAdd(title, { today, labels });
   const preview = describe(parsed, labels, today);
@@ -64,8 +80,13 @@ export function QuickAdd({
   const inputId = useId();
   const noteId = useId();
 
-  useEffect(() => {
-    if (focusRequest) input.current?.focus();
+  // Before paint, so keys typed as this field replaces another land here; the caret goes after
+  // any text carried over.
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (!focusRequest || !field) return;
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
   }, [focusRequest]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -76,6 +97,7 @@ export function QuickAdd({
       return;
     }
     busy.current = true;
+    const submitted = title;
     try {
       const task = await create.mutateAsync({
         projectId,
@@ -85,8 +107,10 @@ export function QuickAdd({
         dueDate: parsed.dueDate,
         labelIds: parsed.labelIds,
         assigneeId: parsed.assignToMe ? me.id : undefined,
+        repeat: parsed.repeat,
       });
-      setTitle("");
+      // Only what was saved is cleared: the next title may already be typed (S60-01).
+      setTitle((current) => (current === submitted ? "" : current));
       setAnnouncement(t("quickAdd.added", { key: task.key }));
       if (openAfter.current) {
         const state = parseListState(navigation.search);
@@ -116,6 +140,8 @@ export function QuickAdd({
       <input
         ref={input}
         id={inputId}
+        // Shortcuts come out of the text, so the title is never longer than this (S44-06).
+        maxLength={TASK_TITLE_MAX_LENGTH}
         value={title}
         onChange={(event) => {
           setTitle(event.target.value);
@@ -164,5 +190,10 @@ function describe(parsed: QuickAddResult, labels: readonly Label[], today: strin
   const names = labels.filter((label) => parsed.labelIds.includes(label.id)).map((l) => l.name);
   if (names.length > 0) parts.push(t("quickAdd.previewLabels", { labels: names.join(", ") }));
   if (parsed.assignToMe) parts.push(t("quickAdd.previewMe"));
+  if (parsed.repeat) {
+    parts.push(
+      t("quickAdd.previewRepeat", { repeat: t(repeatName(parsed.repeat)).toLocaleLowerCase() }),
+    );
+  }
   return parts.join(" · ");
 }

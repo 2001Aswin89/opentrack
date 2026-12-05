@@ -27,6 +27,8 @@ export const COMMANDS = [
   "show-shortcuts",
   "new-project",
   "open-palette",
+  "go-upcoming",
+  "select-task",
 ] as const;
 export type CommandName = (typeof COMMANDS)[number];
 
@@ -42,6 +44,10 @@ export const KEY_BINDINGS: Readonly<Record<string, CommandName>> = {
   j: "next-task",
   k: "previous-task",
   "?": "show-shortcuts",
+  // From anywhere: what is due across every project (S55-03).
+  u: "go-upcoming",
+  // In the list: select the focused task for bulk changes (S57-02).
+  x: "select-task",
 };
 
 /** The key bound to a command, for showing it (the shortcuts list). */
