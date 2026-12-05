@@ -11,6 +11,8 @@ import { TextAreaField, TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
 import { useNavigation } from "@/lib/nav/context";
 import { t } from "@/lib/i18n";
+import { useDraft } from "@/lib/use-draft";
+import { isAppError } from "@/shared/errors";
 import type { PaletteColor } from "@/shared/palette";
 
 import { ArchivedNotice, ProjectGate } from "./project-gate";
@@ -26,8 +28,7 @@ export function ProjectSettingsScreen({ projectKey }: { projectKey: string }) {
           <>
             <h1 className="text-xl font-semibold text-fg">{t("projectSettings.title")}</h1>
             <ArchivedNotice project={project} />
-            {/* Keyed by version, so the form starts from the saved values after each change. */}
-            <DetailsForm key={project.version} project={project} />
+            <DetailsForm key={project.id} project={project} />
             {project.archivedAt === null ? <ArchiveSection project={project} /> : null}
           </>
         )}
@@ -36,14 +37,23 @@ export function ProjectSettingsScreen({ projectKey }: { projectKey: string }) {
   );
 }
 
+type Details = { name: string; color: PaletteColor; description: string };
+
 function DetailsForm({ project }: { project: ProjectWithStatuses }) {
   const update = useUpdateProject();
   const { toast } = useToast();
-  const [name, setName] = useState(project.name);
-  const [color, setColor] = useState<PaletteColor>(project.color);
-  const [description, setDescription] = useState(project.description);
-  const [errors, setErrors] = useState<{ name?: string; form?: string }>({});
+  const draft = useDraft<Details>(
+    { name: project.name, color: project.color, description: project.description },
+    project.version,
+  );
+  const { name, color, description } = draft.values;
+  const [errors, setErrors] = useState<{ name?: string; form?: string; conflict?: boolean }>({});
   const readOnly = project.archivedAt !== null;
+
+  function edit<K extends keyof Details>(field: K, value: Details[K]) {
+    draft.set(field, value);
+    setErrors({});
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -54,11 +64,16 @@ function DetailsForm({ project }: { project: ProjectWithStatuses }) {
     try {
       await update.mutateAsync({
         id: project.id,
-        input: { name, color, description, version: project.version },
+        input: { name, color, description, version: draft.baseVersion },
       });
+      draft.reset();
       toast({ title: t("projectSettings.saved") });
     } catch (error) {
-      setErrors({ form: t(errorMessageKey(error)) });
+      if (isAppError(error, "version_conflict")) {
+        setErrors({ form: t("projectSettings.conflict"), conflict: true });
+      } else {
+        setErrors({ form: t(errorMessageKey(error)) });
+      }
     }
   }
 
@@ -79,10 +94,7 @@ function DetailsForm({ project }: { project: ProjectWithStatuses }) {
           autoComplete="off"
           value={name}
           disabled={readOnly}
-          onChange={(event) => {
-            setName(event.target.value);
-            setErrors({});
-          }}
+          onChange={(event) => edit("name", event.target.value)}
           error={errors.name}
         />
         <TextField
@@ -97,7 +109,7 @@ function DetailsForm({ project }: { project: ProjectWithStatuses }) {
       <ColorPicker
         label={t("projects.colorLabel")}
         value={color}
-        onChange={setColor}
+        onChange={(value) => edit("color", value)}
         disabled={readOnly}
       />
       <TextAreaField
@@ -105,12 +117,24 @@ function DetailsForm({ project }: { project: ProjectWithStatuses }) {
         name="projectDescription"
         value={description}
         disabled={readOnly}
-        onChange={(event) => setDescription(event.target.value)}
+        onChange={(event) => edit("description", event.target.value)}
       />
       {errors.form ? (
-        <p role="alert" className="text-sm text-danger">
-          {errors.form}
-        </p>
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
+          <p>{errors.form}</p>
+          {errors.conflict ? (
+            <Button
+              variant="secondary"
+              size="compact"
+              onClick={() => {
+                draft.reset();
+                setErrors({});
+              }}
+            >
+              {t("projectSettings.discard")}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
       {readOnly ? null : (
         <div>

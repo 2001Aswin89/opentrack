@@ -10,7 +10,7 @@ import {
   placeAmong,
 } from "./ordering";
 
-describe("ordering keys", () => {
+describe("S2-01 ordering keys", () => {
   it("compares by character code, like Postgres COLLATE C", () => {
     expect(compareKeys("Zz", "a0")).toBe(-1); // "Z" (90) sorts before "a" (97)
     expect("Zz".localeCompare("a0")).toBe(1); // localeCompare would get this wrong
@@ -62,7 +62,7 @@ describe("placeAmong", () => {
   const order = (items: { id: string; position: string }[]) =>
     [...items].sort((a, b) => compareKeys(a.position, b.position)).map((i) => i.id);
 
-  it("places an item after a neighbour, before one, or at the end", () => {
+  it("S2-02 places an item after a neighbour, before one, or at the end", () => {
     const items = column();
     const after = placeAmong(items, { afterId: "t0" });
     expect(order([...items, { id: "new", position: after.position }])).toEqual([
@@ -88,7 +88,7 @@ describe("placeAmong", () => {
     expect(after.renumbered.size).toBe(0);
   });
 
-  it("renumbers the siblings when the neighbours share a key", () => {
+  it("S2-03 renumbers the siblings when the neighbours share a key", () => {
     const [a, b] = freshKeys(2) as [string, string];
     const items = [
       { id: "t0", position: a },

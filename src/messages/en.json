@@ -183,5 +183,7 @@
   "templates.description": "A template adds statuses and starter tasks. You can change everything later.",
   "templates.choose": "Template",
   "templates.taskCount": "{count} starter tasks",
-  "shell.loadingPage": "Loading page"
+  "shell.loadingPage": "Loading page",
+  "projectSettings.conflict": "This project was changed in another tab or window after you started editing. Discard your changes to see the latest version, or copy them first.",
+  "projectSettings.discard": "Discard my changes"
 }

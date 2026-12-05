@@ -20,7 +20,7 @@ const project = (key: string) => ({ key }) as unknown as import("@/shared/schema
 describe("LocalStore", () => {
   afterEach(() => vi.useRealTimers());
 
-  it("batches several changes made in one task into one write", () => {
+  it("S1-18 batches several changes made in one task into one write", () => {
     vi.useFakeTimers();
     const storage = new CountingStorage();
     const store = new LocalStore({ storage, writes: "batched" });
@@ -32,7 +32,7 @@ describe("LocalStore", () => {
     expect(storage.items.get(DEMO_STORAGE_KEY)).toContain('"B"');
   });
 
-  it("writes before the next task, so a new tab sees the change", () => {
+  it("S1-18 writes before the next task, so a new tab sees the change", () => {
     vi.useFakeTimers();
     const storage = new CountingStorage();
     new LocalStore({ storage, writes: "batched" }).update((d) => ({
@@ -43,7 +43,7 @@ describe("LocalStore", () => {
     expect(new LocalStore({ storage }).read().projects).toHaveLength(1);
   });
 
-  it("reloads data written by another tab", () => {
+  it("S1-17 reloads data written by another tab", () => {
     const storage = new CountingStorage();
     const store = new LocalStore({ storage, writes: "immediate" });
     storage.setItem(
@@ -55,7 +55,7 @@ describe("LocalStore", () => {
     expect(store.read().projects).toHaveLength(1);
   });
 
-  it("keeps working in memory when storage refuses writes", () => {
+  it("S1-16 keeps working in memory when storage refuses writes", () => {
     const storage: KeyValueStorage = {
       getItem: () => null,
       setItem: () => {

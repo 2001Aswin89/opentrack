@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { setupLocal } from "./local/testing";
 import { parseSimulation, SimulatedFailure, withSimulation } from "./simulate";
 
-describe("simulation switches", () => {
+describe("L-10 simulation switches", () => {
   afterEach(() => vi.useRealTimers());
 
   it("reads latency and fail rate, clamping and ignoring bad values", () => {

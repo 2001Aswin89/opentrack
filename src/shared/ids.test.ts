@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { uuidv7 } from "./ids";
 
-describe("uuidv7", () => {
+describe("S0-06 uuidv7", () => {
   it("produces valid version 7 UUIDs", () => {
     const id = uuidv7();
     expect(z.uuid().safeParse(id).success).toBe(true);

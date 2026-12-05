@@ -6,8 +6,15 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
-/** Menus (DESIGN.md 9): raised surface, elevation 2, full keyboard support from Radix. */
-export const DropdownMenu = MenuPrimitive.Root;
+/**
+ * Menus (DESIGN.md 9): raised surface, elevation 2, full keyboard support from Radix.
+ * Non-modal: focus still moves into the menu and Escape or a click outside closes it, but the
+ * rest of the page is not hidden from screen readers while it stays focusable (axe
+ * aria-hidden-focus).
+ */
+export function DropdownMenu(props: ComponentProps<typeof MenuPrimitive.Root>) {
+  return <MenuPrimitive.Root modal={false} {...props} />;
+}
 export const DropdownMenuTrigger = MenuPrimitive.Trigger;
 export const DropdownMenuRadioGroup = MenuPrimitive.RadioGroup;
 

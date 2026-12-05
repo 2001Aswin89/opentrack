@@ -21,7 +21,7 @@ async function withProject() {
 }
 
 describe("creating tasks", () => {
-  it("numbers tasks per project and starts them in the first status", async () => {
+  it("S2-08 numbers tasks per project and starts them in the first status", async () => {
     const { create, status } = await withProject();
     const first = await create("Design the home page");
     const second = await create("Set up hosting");
@@ -37,7 +37,7 @@ describe("creating tasks", () => {
     expect(task.completedAt).toBe(clock.now().toISOString());
   });
 
-  it("records a created entry in the activity", async () => {
+  it("S2-10 records a created entry in the activity", async () => {
     const { create, tasks } = await withProject();
     const task = await create("Design the home page");
     expect(await tasks.activity(task.id)).toMatchObject([
@@ -45,7 +45,7 @@ describe("creating tasks", () => {
     ]);
   });
 
-  it("rejects statuses, labels and assignees that do not belong", async () => {
+  it("S2-09 rejects statuses, labels and assignees that do not belong", async () => {
     const { create } = await withProject();
     const other = "10000000-0000-7000-8000-999999999999";
     for (const extra of [{ statusId: other }, { labelIds: [other] }, { assigneeId: other }]) {
@@ -55,7 +55,7 @@ describe("creating tasks", () => {
     }
   });
 
-  it("counts subtasks and allows only one level", async () => {
+  it("S2-05 counts subtasks and allows only one level", async () => {
     const { create, tasks, status } = await withProject();
     const parent = await create("Design the home page");
     const child = await create("Hero section", { parentId: parent.id, statusId: status.done });
@@ -68,7 +68,7 @@ describe("creating tasks", () => {
     );
   });
 
-  it("rejects writes to an archived project", async () => {
+  it("S3-15 rejects writes to an archived project", async () => {
     const { create, store, clock } = await withProject();
     store.update((d) => ({
       ...d,
@@ -94,7 +94,7 @@ describe("finding tasks", () => {
 });
 
 describe("updating tasks", () => {
-  it("needs the current textVersion to change the title or description", async () => {
+  it("S2-07 needs the current textVersion to change the title or description", async () => {
     const { create, tasks } = await withProject();
     const task = await create("Design the home page");
 
@@ -115,7 +115,7 @@ describe("updating tasks", () => {
     expect(updated).toMatchObject({ priority: 3, dueDate: "2026-10-20", textVersion: 1 });
   });
 
-  it("records changed fields, and only description lengths", async () => {
+  it("S2-10 records changed fields, and only description lengths", async () => {
     const { create, tasks, clock } = await withProject();
     const task = await create("Design the home page");
     clock.advance(1000);
@@ -159,7 +159,7 @@ describe("updating tasks", () => {
     expect(compareKeys(existing.position, moved.position)).toBeLessThan(0);
   });
 
-  it("changes nothing when part of the update is rejected", async () => {
+  it("S2-09 changes nothing when part of the update is rejected", async () => {
     const { create, tasks, status } = await withProject();
     const task = await create("Design the home page");
     await expect(
@@ -180,7 +180,7 @@ describe("moving tasks", () => {
     expect(column.data.map((t) => t.title)).toEqual(["A", "C", "B"]);
   });
 
-  it("sets completedAt entering done, keeps it within done, and clears it leaving", async () => {
+  it("S2-06 sets completedAt entering done, keeps it within done, and clears it leaving", async () => {
     const { create, tasks, status, clock } = await withProject();
     const task = await create("Send the invoice");
     const done = await tasks.move(task.id, { statusId: status.done });
@@ -192,7 +192,7 @@ describe("moving tasks", () => {
     expect((await tasks.move(task.id, { statusId: status.todo })).completedAt).toBeNull();
   });
 
-  it("records moves between statuses with their names", async () => {
+  it("S2-10 records moves between statuses with their names", async () => {
     const { create, tasks, status } = await withProject();
     const task = await create("Send the invoice");
     await tasks.move(task.id, { statusId: status.inProgress });
@@ -204,7 +204,7 @@ describe("moving tasks", () => {
     });
   });
 
-  it("renormalises a column whose neighbours share a key", async () => {
+  it("S2-03 renormalises a column whose neighbours share a key", async () => {
     const { create, tasks, store, project, status } = await withProject();
     const a = await create("A");
     const b = await create("B");
@@ -222,7 +222,7 @@ describe("moving tasks", () => {
 });
 
 describe("deleting tasks", () => {
-  it("removes the task and its subtasks and never reuses the number", async () => {
+  it("S2-11 S2-08 removes the task and its subtasks and never reuses the number", async () => {
     const { create, tasks, project } = await withProject();
     const parent = await create("Design the home page");
     const child = await create("Hero section", { parentId: parent.id });

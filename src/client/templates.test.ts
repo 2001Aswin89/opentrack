@@ -14,7 +14,7 @@ const template = (id: string) => {
 };
 
 describe("project templates", () => {
-  it("adds the client template's status before Done and puts tasks in their statuses", async () => {
+  it("S3-09 adds the client template's status before Done and puts tasks in their statuses", async () => {
     const local = setupLocal();
     const project = await createProjectFromTemplate(
       local,
@@ -37,7 +37,7 @@ describe("project templates", () => {
     expect(all.data).toHaveLength(template("client-project").tasks.length);
   });
 
-  it("resolves every template task to a status", async () => {
+  it("S3-10 resolves every template task to a status", async () => {
     for (const tpl of PROJECT_TEMPLATES) {
       const local = setupLocal();
       const project = await createProjectFromTemplate(local, tpl, { name: t(tpl.name) }, t);
@@ -52,7 +52,7 @@ describe("project templates", () => {
 });
 
 describe("project editing and archiving", () => {
-  it("updates details with the current version and rejects stale edits", async () => {
+  it("S3-12 S3-13 updates details with the current version and rejects stale edits", async () => {
     const { projects } = setupLocal();
     const created = await projects.create({ name: "Website", key: "WEB" });
     const updated = await projects.update(created.id, { name: "Website refresh", version: 1 });
@@ -62,7 +62,7 @@ describe("project editing and archiving", () => {
     );
   });
 
-  it("archives and restores, and archived projects are read-only", async () => {
+  it("S3-15 archives and restores, and archived projects are read-only", async () => {
     const { projects, tasks, statuses } = setupLocal();
     const created = await projects.create({ name: "Website", key: "WEB" });
     await projects.setArchived(created.id, true);
@@ -79,7 +79,7 @@ describe("project editing and archiving", () => {
     expect(restored.archivedAt).toBeNull();
   });
 
-  it("counts top-level and open tasks only when asked", async () => {
+  it("S3-11 counts top-level and open tasks only when asked", async () => {
     const { projects, tasks } = setupLocal();
     const created = await projects.create({ name: "Website", key: "WEB" });
     const { statuses } = await projects.get(created.id);

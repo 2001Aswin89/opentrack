@@ -15,7 +15,7 @@ async function createProject(page: Page, name: string, key?: string) {
 
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
-test("a project created in the browser survives refresh and deep links", async ({
+test("S1-01 S1-02 a project created in the browser survives refresh and deep links", async ({
   page,
   context,
 }) => {
@@ -44,7 +44,7 @@ test("a project created in the browser survives refresh and deep links", async (
   );
 });
 
-test("project links are real links that work in a new tab", async ({ page, context }) => {
+test("S1-03 project links are real links that work in a new tab", async ({ page, context }) => {
   await page.goto("/");
   await createProject(page, "Invoices");
   await mainNav(page).getByRole("link", { name: "All projects" }).click();
@@ -59,7 +59,7 @@ test("project links are real links that work in a new tab", async ({ page, conte
   await expect(newTab.getByRole("heading", { level: 1, name: "Invoices" })).toBeVisible();
 });
 
-test("unknown projects and pages show helpful messages", async ({ page }) => {
+test("S1-04 unknown projects and pages show helpful messages", async ({ page }) => {
   await page.goto("/#/projects/NOPE/board");
   await expect(page.getByRole("heading", { name: "Project not found" })).toBeVisible();
 
@@ -69,7 +69,7 @@ test("unknown projects and pages show helpful messages", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
 });
 
-test("a duplicate key shows an inline error", async ({ page }) => {
+test("S1-06 a duplicate key shows an inline error", async ({ page }) => {
   await page.goto("/");
   await createProject(page, "Website", "web");
   await mainNav(page).getByRole("link", { name: "All projects" }).click();

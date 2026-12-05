@@ -30,7 +30,7 @@ async function withTasks() {
   return { ...local, project, design, overdue, dueToday, parent, titles, done };
 }
 
-describe("task filters", () => {
+describe("S2-12 task filters", () => {
   it("lists top-level tasks only, unless a parent is given", async () => {
     const { titles, parent } = await withTasks();
     expect(await titles({})).not.toContain("A subtask");
@@ -55,7 +55,7 @@ describe("task filters", () => {
   });
 });
 
-describe("task sorting and pages", () => {
+describe("S2-13 task sorting and pages", () => {
   it("sorts by due date with undated tasks last, in both directions", async () => {
     const { titles } = await withTasks();
     const ascending = await titles({ sort: "due" });
@@ -87,7 +87,7 @@ describe("task sorting and pages", () => {
   });
 });
 
-describe("board", () => {
+describe("S2-14 board", () => {
   it("returns every status column with its count and first tasks", async () => {
     const { projects, project } = await withTasks();
     const board = await projects.board(project.id, {}, 2);

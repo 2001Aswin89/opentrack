@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 /** M1 step 3: navigation shell, templates, project settings and demo reset. */
 
-test("the sidebar lists projects and can be hidden, and remembers it", async ({ page }) => {
+test("S3-01 the sidebar lists projects and can be hidden, and remembers it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
@@ -24,7 +24,9 @@ test("the sidebar lists projects and can be hidden, and remembers it", async ({ 
   await expect(nav).toBeVisible();
 });
 
-test("on a phone the menu opens as a panel and closes after choosing a page", async ({ page }) => {
+test("S3-02 on a phone the menu opens as a panel and closes after choosing a page", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   await page.getByRole("button", { name: "Open menu" }).click();
@@ -38,7 +40,7 @@ test("on a phone the menu opens as a panel and closes after choosing a page", as
   expect(overflow).toBe(0);
 });
 
-test("breadcrumbs show where you are and lead back", async ({ page }) => {
+test("S3-04 breadcrumbs show where you are and lead back", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/projects/MBW/settings");
   const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
@@ -51,7 +53,7 @@ test("breadcrumbs show where you are and lead back", async ({ page }) => {
   await expect(page).toHaveURL(/#\/projects\/MBW\/board$/);
 });
 
-test("a project can start from the client template", async ({ page }) => {
+test("S3-09 a project can start from the client template", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Start from a template" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Start from a template" });
@@ -65,7 +67,9 @@ test("a project can start from the client template", async ({ page }) => {
   await expect(board.getByText("Send the proposal")).toBeVisible();
 });
 
-test("project details can be edited, and archiving makes a project read-only", async ({ page }) => {
+test("S3-12 S3-14 S3-15 project details can be edited, and archiving makes a project read-only", async ({
+  page,
+}) => {
   await page.goto("/#/projects/GST/settings");
   await expect(page.getByLabel("Key")).toHaveValue("GST");
   await page.getByLabel("Project name").fill("GST returns");
@@ -90,14 +94,14 @@ test("project details can be edited, and archiving makes a project read-only", a
   await expect(page.getByText("This project is archived")).toBeHidden();
 });
 
-test("the user menu changes the theme", async ({ page }) => {
+test("S3-17 the user menu changes the theme", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Account and theme" }).click();
   await page.getByRole("menuitemradio", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
 });
 
-test("resetting the demo brings back the sample projects", async ({ page }) => {
+test("S3-18 resetting the demo brings back the sample projects", async ({ page }) => {
   await page.goto("/#/settings");
   await page.getByRole("button", { name: "Reset demo data…" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Reset demo data" }).click();
