@@ -5,25 +5,14 @@ import {
   ArrowUpIcon,
   CaretDownIcon,
   CaretRightIcon,
-  ColumnsIcon,
   FunnelSimpleIcon,
   ListBulletsIcon,
   PlusIcon,
-  StackIcon,
 } from "@phosphor-icons/react";
 import { useDeferredValue, useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
@@ -33,10 +22,8 @@ import { cn } from "@/lib/cn";
 import {
   DEFAULT_SORT,
   hasFilters,
-  LIST_GROUPS,
   NO_FILTERS,
   toTaskFilter,
-  type ListGroup,
   type ListState,
   type SortDirection,
 } from "@/lib/nav/list-state";
@@ -57,7 +44,8 @@ import { useBoard, useStatusTasks, useTaskCounts } from "../queries";
 import { StatusIcon } from "../status-icon";
 import { ListSkeleton } from "../task-skeletons";
 
-import { LIST_COLUMNS, useHiddenColumns, type ListColumn } from "./list-columns";
+import { useHiddenColumns, type ListColumn } from "./list-columns";
+import { ListOptions } from "./list-options";
 import { QuickAdd } from "./quick-add";
 import { TaskRow } from "./task-row";
 
@@ -100,21 +88,6 @@ type GroupSpec = {
   filter: TaskFilter;
   /** Quick add in this group: the status and priority the new task gets, and the field's name. */
   add: { statusId: string; priority?: Priority; label: string };
-};
-
-const GROUP_NAMES: Record<ListGroup, MessageKey> = {
-  status: "list.groupStatus",
-  priority: "list.groupPriority",
-  none: "list.groupNone",
-};
-
-const COLUMN_NAMES: Record<ListColumn, MessageKey> = {
-  key: "list.key",
-  status: "task.status",
-  priority: "task.priorityLabel",
-  assignee: "task.assignee",
-  due: "task.dueDate",
-  updated: "list.updated",
 };
 
 const PRIORITIES_HIGH_FIRST = [...PRIORITIES].reverse();
@@ -253,13 +226,21 @@ export function TaskList({ project, state, onStateChange }: ListProps) {
       onKeyDown={onTaskKeys}
       className="@container flex flex-col gap-6 pb-20 md:pb-0"
     >
-      <div className="flex flex-wrap items-center gap-2 text-sm text-fg-secondary">
-        <ListOptions
-          state={state}
-          onStateChange={onStateChange}
-          hidden={hidden}
-          setShown={setShown}
-        />
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-2 text-sm text-fg-secondary",
+          // On phones the view options are in the filter sheet (S17-01).
+          state.sort === DEFAULT_SORT && "max-md:hidden",
+        )}
+      >
+        <div className="contents max-md:hidden">
+          <ListOptions
+            state={state}
+            onStateChange={onStateChange}
+            hidden={hidden}
+            setShown={setShown}
+          />
+        </div>
         {state.sort !== DEFAULT_SORT ? (
           <>
             <span>
@@ -353,69 +334,6 @@ function groupsFor(
 }
 
 /** "Group by" and "Columns" menus (S11-01, S11-05). */
-function ListOptions({
-  state,
-  onStateChange,
-  hidden,
-  setShown,
-}: {
-  state: ListState;
-  onStateChange: (next: ListState) => void;
-  hidden: ReadonlySet<ListColumn>;
-  setShown: (column: ListColumn, show: boolean) => void;
-}) {
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="secondary" size="compact">
-            <StackIcon aria-hidden className="size-4" />
-            {t("list.groupBy", { group: t(GROUP_NAMES[state.group]) })}
-            <CaretDownIcon aria-hidden className="size-3.5 text-fg-muted" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuLabel>{t("list.groupByLabel")}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={state.group}
-            onValueChange={(value) => {
-              const group = LIST_GROUPS.find((option) => option === value);
-              if (group) onStateChange({ ...state, group, collapsed: [] });
-            }}
-          >
-            {LIST_GROUPS.map((group) => (
-              <DropdownMenuRadioItem key={group} value={group}>
-                {t(GROUP_NAMES[group])}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="secondary" size="compact">
-            <ColumnsIcon aria-hidden className="size-4" />
-            {t("list.columns")}
-            <CaretDownIcon aria-hidden className="size-3.5 text-fg-muted" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuLabel>{t("list.columnsLabel")}</DropdownMenuLabel>
-          {LIST_COLUMNS.map((column) => (
-            <DropdownMenuCheckboxItem
-              key={column}
-              checked={!hidden.has(column)}
-              onCheckedChange={(checked) => setShown(column, checked === true)}
-            >
-              {t(COLUMN_NAMES[column])}
-            </DropdownMenuCheckboxItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </>
-  );
-}
-
 function SortHeader({
   column,
   label,

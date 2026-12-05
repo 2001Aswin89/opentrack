@@ -29,7 +29,7 @@ Measured on the development laptop, CPU slowed 4x, Chromium.
 | Longest main-thread task while scrolling until 1,000 rows are loaded | 200 ms | 167 ms |
 | Slowest key press while typing a search, from the key to the next paint (Event Timing, as in INP) | 200 ms | 80 ms |
 | Longest task when the search results replace 1,000 loaded rows | 500 ms | 380 ms |
-| JavaScript on the demo's list page, gzip | 330 KB | 310 KB |
+| JavaScript on the demo's list page, gzip | 330 KB | 307 KB |
 
 ## What changed
 
@@ -44,6 +44,7 @@ In the order the measurements led to it. The first runs showed the list at 4.8 s
 7. **List groups are ARIA tables of `div` rows, not `<table>`.** Table rows cannot have `content-visibility`, so appending a page to a long `<table>` laid out and painted all of it again: about 70 ms of layout, 115 ms of paint and pre-paint and 45 ms of compositing per page, almost none of it script. As `div` rows, rows off screen skip layout and paint. In an A/B run the longest scrolling task went from 409 ms to 187 ms. Roles, names, widths and the responsive columns are unchanged.
 8. **zod/mini instead of zod** (`import * as z from "zod/mini"`, enforced by lint): 400 KB to 328 KB. Its objects never generate code at run time, so the demo's content security policy needs no `eval` and no `jitless` setting.
 9. **Screens load when opened**: the board (with dnd-kit), Settings, project settings and the component gallery (`next/dynamic`): 328 KB to 310 KB.
+10. **The command palette loads when first opened** (M1.5 step 9): 310 KB to 307 KB. A component loaded with `next/dynamic` gets its own Suspense boundary only when it has a `loading` option (or `ssr: false`); without one, loading it suspends the nearest boundary above, which hid the page and lost focus.
 
 Two bugs were found on the way:
 
@@ -66,6 +67,6 @@ Two bugs were found on the way:
 | TanStack Query | 11 |
 | Everything else (app shell, project screens, data store and sample data, Floating UI, tailwind-merge) | about 68 |
 
-The demo also carries what the real app keeps on the server: the data store and the sample data. The 330 KB budget guards against growth. The real app's list route gets its own measurement and budget in M2. Known next savings: icons with one weight (about 20 KB), and loading the command palette when first opened.
+The demo also carries what the real app keeps on the server: the data store and the sample data. The 330 KB budget guards against growth. The real app's list route gets its own measurement and budget in M2. Known next saving: icons with one weight (about 20 KB). The breakdown above was taken at 310 KB, before the palette moved out (step 9).
 
 **4x slowdown** stands for a slower laptop or a phone. The same tests at full speed are not used as budgets, because a development machine says little about the people using the app.

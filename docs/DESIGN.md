@@ -235,7 +235,7 @@ Sidebar (workspace, projects with colour dots, settings) + top bar (breadcrumb, 
 
 | Width | Pattern |
 |---|---|
-| **< 768 px (phone)** | Sidebar becomes an off-canvas drawer. **List view is the default.** The board shows **one column at a time** with a segmented column switcher at the top (swiping between columns is an extra, never the only way). The task drawer becomes a full-screen sheet with `env(safe-area-inset-*)` padding. Quick-add is a bottom bar above the safe area. |
+| **< 768 px (phone)** | Sidebar becomes an off-canvas drawer. **List view is the default.** The board shows **one column at a time** with a segmented column switcher at the top (swiping between columns is an extra, never the only way). The task drawer becomes a full-screen sheet with `env(safe-area-inset-*)` padding. Quick-add is a bottom bar above the safe area. Filters, Group by and Columns sit in a sheet behind one Filters button beside the search field. |
 | 768-1023 px (tablet) | Sidebar collapsed by default; board columns 280 px with horizontal scroll; drawer overlays the content. |
 | >= 1024 px (desktop) | Sidebar open; drawer sits beside the content on screens >= 1280 px, overlays below that. |
 

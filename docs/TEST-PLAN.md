@@ -405,6 +405,16 @@ From LLD-frontend 15 (a `redesign-existing-projects` audit pass in M1.5). Scenar
 | S16-01 | The app is audited against the `redesign-existing-projects` checklist; every finding is fixed or recorded with a reason in docs/reviews. | M | covered (manual: `docs/reviews/2026-10-22-design-audit.md`) |
 | S16-02 | Every fix keeps all earlier scenarios passing, including axe in both themes and the phone layouts. | E, A | covered (`m15-design-audit.spec.ts`, `accessibility.spec.ts` and the full suite) |
 
+### M1.5 step 9: Follow-ups from steps 7 and 8 (done)
+
+From docs/reviews/2026-10-22-design-audit.md (the phone toolbar) and docs/PERFORMANCE.md (load the command palette when first opened). Scenarios written before building. Checklist: no new form, data or permission; phones, keyboard, screen readers and both themes are covered below.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S17-01 | On a phone (narrower than 768 px) the filter bar is one row: the search field and a Filters button that says how many filters are on. The button opens a sheet with Status, Priority, Labels and Due date, and in the list also Group by and Columns; choices apply at once and are kept in the address, as on wider screens; Clear filters is in the sheet when filters are on. | E | covered (`m15-follow-ups.spec.ts`) |
+| S17-02 | The filter sheet closes with Escape or its close button and focus returns to the Filters button; it passes axe in light and dark; on wider screens the filter bar is unchanged. | E, A | covered (`m15-follow-ups.spec.ts`) |
+| S17-03 | The command palette's code loads the first time it opens, not with the page; it opens with its search field focused, and every S10 scenario still passes. | E | covered (`m15-follow-ups.spec.ts`, `m15-palette.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

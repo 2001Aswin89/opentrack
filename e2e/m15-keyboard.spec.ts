@@ -5,6 +5,12 @@ import { afterPickUp } from "./fixtures";
 /** M1.5 step 1: keyboard polish (docs/TEST-PLAN.md, S9-01 to S9-07). */
 
 const sheet = (page: Page) => page.getByRole("dialog", { name: "Keyboard shortcuts" });
+/**
+ * A dialog is ready for keys once focus is inside it: the browser can paint it before its effects
+ * (which add the Escape handler and move focus in) have run, which a slow CI runner shows.
+ */
+const ready = (dialog: ReturnType<typeof sheet>) =>
+  expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
 const taskLink = (page: Page, key: string) => page.locator(`[data-task-link="${key}"]`);
 const focusedTask = (page: Page) =>
   page.evaluate(() => document.activeElement?.getAttribute("data-task-link") ?? null);
@@ -40,7 +46,7 @@ test("S9-02 the list opens from the account menu and Settings, and says when sho
   const account = page.getByRole("button", { name: "Account and theme" });
   await account.click();
   await page.getByRole("menuitem", { name: "Keyboard shortcuts" }).click();
-  await expect(sheet(page)).toBeVisible();
+  await ready(sheet(page));
   await page.keyboard.press("Escape");
   await expect(account).toBeFocused();
 
@@ -48,6 +54,7 @@ test("S9-02 the list opens from the account menu and Settings, and says when sho
   const showAll = page.getByRole("button", { name: "Show all shortcuts" });
   await showAll.click();
   await expect(sheet(page).getByText(/^Single-key shortcuts are off/)).toBeVisible();
+  await ready(sheet(page));
   await page.keyboard.press("Escape");
   await expect(showAll).toBeFocused();
 

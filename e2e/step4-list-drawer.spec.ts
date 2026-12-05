@@ -329,6 +329,8 @@ test("S4-22 keyboard only: open a task, edit, close with Escape, focus returns",
   await page.keyboard.press("Enter");
   const panel = drawer(page, "MBW-6");
   await expect(panel).toBeFocused();
+  // Tab only once the task has loaded into the panel (a slow CI runner can be a step behind).
+  await expect(panel.getByLabel("Task title")).toHaveValue("Add a WhatsApp order button");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(panel.getByLabel("Task title")).toBeFocused();
