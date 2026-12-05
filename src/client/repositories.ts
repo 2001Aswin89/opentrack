@@ -1,5 +1,10 @@
 import type { Activity } from "@/shared/schemas/activity";
-import type { CreateLabelInput, Label } from "@/shared/schemas/label";
+import type {
+  CreateLabelInput,
+  Label,
+  LabelListItem,
+  UpdateLabelInput,
+} from "@/shared/schemas/label";
 import type {
   CreateProjectInput,
   Project,
@@ -72,9 +77,14 @@ export interface TaskRepository {
 }
 
 export interface LabelRepository {
-  list(): Promise<Label[]>;
+  /** By name; `includeCounts` adds how many tasks use each (the labels manager). */
+  list(options?: { includeCounts?: boolean }): Promise<LabelListItem[]>;
   /** Rejects with "label_exists" for a name already used (case-insensitive). */
   create(input: CreateLabelInput): Promise<Label>;
+  /** Rename or recolour. Rejects with "label_exists" or "version_conflict". */
+  update(id: string, input: UpdateLabelInput): Promise<Label>;
+  /** Removes the label from every task; history keeps its name. */
+  remove(id: string): Promise<void>;
 }
 
 export interface Repositories {

@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertDialog } from "radix-ui";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { t } from "@/lib/i18n";
 
@@ -23,6 +23,11 @@ type ConfirmDialogProps = {
   cancelLabel?: ReactNode;
   tone?: "danger" | "default";
   onConfirm: () => void | Promise<void>;
+  /**
+   * Where focus goes after confirming, when confirming removes the element that opened the dialog
+   * (deleting a row). Otherwise focus goes back to the opener.
+   */
+  returnFocusTo?: () => HTMLElement | null;
 };
 
 /**
@@ -37,6 +42,7 @@ export function ConfirmDialog({
   cancelLabel = t("common.cancel"),
   tone = "danger",
   onConfirm,
+  returnFocusTo,
   open: controlledOpen,
   onOpenChange,
 }: ConfirmDialogProps) {
@@ -48,11 +54,13 @@ export function ConfirmDialog({
   };
   const [pending, setPending] = useState(false);
   const returnFocus = useReturnFocus();
+  const confirmed = useRef(false);
 
   async function confirm() {
     setPending(true);
     try {
       await onConfirm();
+      confirmed.current = true;
       setOpen(false);
     } finally {
       setPending(false);
@@ -65,7 +73,17 @@ export function ConfirmDialog({
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-(--layer-dialog) bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <AlertDialog.Content
-          {...(trigger ? {} : returnFocus)}
+          onOpenAutoFocus={trigger ? undefined : returnFocus.onOpenAutoFocus}
+          onCloseAutoFocus={(event) => {
+            const target = confirmed.current ? returnFocusTo?.() : null;
+            confirmed.current = false;
+            if (target) {
+              event.preventDefault();
+              target.focus();
+            } else if (!trigger) {
+              returnFocus.onCloseAutoFocus(event);
+            }
+          }}
           className="fixed top-1/2 left-1/2 z-(--layer-dialog) flex w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 rounded-dialog border border-border bg-surface-raised p-6 text-fg shadow-3 data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in"
         >
           <div className="flex flex-col gap-1">

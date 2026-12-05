@@ -12,7 +12,9 @@ import { useCommandState } from "@/lib/commands/commands";
 import { useShortcutsEnabled } from "@/lib/commands/shortcuts-preference";
 import { t } from "@/lib/i18n";
 
-/** Workspace settings (LLD-frontend 4.8): theme, and in the demo, resetting its data. */
+import { LabelsSection } from "./labels-section";
+
+/** Workspace settings (LLD-frontend 4.8): theme, shortcuts, labels, and in the demo, resetting its data. */
 export function SettingsScreen() {
   const demo = useDemoControls();
   const queryClient = useQueryClient();
@@ -34,6 +36,8 @@ export function SettingsScreen() {
       </section>
 
       <ShortcutsSection />
+
+      <LabelsSection />
 
       {demo ? (
         <section

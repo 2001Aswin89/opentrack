@@ -33,8 +33,10 @@ export function createRepositoriesFromCommands(commands: LocalCommands): Reposit
       activity: async (id) => commands.taskActivity(id),
     },
     labels: {
-      list: async () => commands.listLabels(),
+      list: async (options) => commands.listLabels(options),
       create: async (input) => commands.createLabel(input),
+      update: async (id, input) => commands.updateLabel(id, input),
+      remove: async (id) => commands.deleteLabel(id),
     },
   };
 }

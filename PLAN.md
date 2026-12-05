@@ -117,6 +117,8 @@ Estimates assume **one developer working full-time: about 11-15 weeks to v0.1**.
 **M2.5: Team and completeness (2-3 weeks, required for v0.1)**
 - Invite by single-use, expiring link (role chosen by the inviter), accept-invite page, members list with role changes and removal, comments in the task timeline, real assignee picker, statuses editor, labels manager, full accessibility audit.
 - Exit: two people on one instance can share a project, assign tasks to each other and discuss them in comments.
+- **Built ahead of M2, on the browser store** (frontend first, as in M1; the server implements the same repository methods in M2):
+  - **Step 1 done (2026-10-22): labels manager.** Settings lists every label with its colour and how many tasks use it; rename in place, recolour from the swatch, delete after a confirmation that says how many tasks lose it (history keeps the name), and add new labels. All 7 scenarios covered.
 
 **M3: Self-hosting release, v0.1 (about 1 week)**
 - Dockerfile (multi-stage, non-root), `docker-compose.yml` (app + Postgres + volume), `.env.example`, migrations on boot (direct connection), `/healthz` and `/readyz`.

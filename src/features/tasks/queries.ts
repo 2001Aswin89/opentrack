@@ -11,7 +11,7 @@ import {
 
 import { useRepositories } from "@/client/provider";
 import { qk, TASK_QUERY_ROOTS } from "@/client/query";
-import type { CreateLabelInput } from "@/shared/schemas/label";
+import type { CreateLabelInput, UpdateLabelInput } from "@/shared/schemas/label";
 import type {
   CreateTaskInput,
   MoveTaskInput,
@@ -92,9 +92,13 @@ export function useTaskActivity(taskId: string, enabled: boolean) {
   });
 }
 
-export function useLabels() {
+export function useLabels(options: { counts?: boolean } = {}) {
   const { labels } = useRepositories();
-  return useQuery({ queryKey: qk.labels(), queryFn: () => labels.list() });
+  const counts = options.counts ?? false;
+  return useQuery({
+    queryKey: qk.labels(counts),
+    queryFn: () => labels.list({ includeCounts: counts }),
+  });
 }
 
 function refreshTasks(queryClient: QueryClient) {
@@ -144,6 +148,27 @@ export function useCreateLabel() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateLabelInput) => labels.create(input),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: qk.labels() }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [qk.labels()[0]] }),
+  });
+}
+
+/** Rename or recolour a label; tasks show it, so they refresh too (S18-02, S18-03). */
+export function useUpdateLabel() {
+  const { labels } = useRepositories();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdateLabelInput }) =>
+      labels.update(id, input),
+    onSettled: () => refreshTasks(queryClient),
+  });
+}
+
+/** Delete a label and take it off every task (S18-04). */
+export function useDeleteLabel() {
+  const { labels } = useRepositories();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => labels.remove(id),
+    onSettled: () => refreshTasks(queryClient),
   });
 }

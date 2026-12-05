@@ -17,11 +17,19 @@ export const qk = {
   /** A few tasks matching a search (the command palette); refreshed with the other task queries. */
   taskSearch: (filter: Record<string, unknown>) => ["tasks", "search", filter] as const,
   activity: (taskId: string) => ["activity", taskId] as const,
-  labels: () => ["labels"] as const,
+  /** Labels, with how many tasks use each when `counts` (the labels manager). */
+  labels: (counts = false) => ["labels", { counts }] as const,
 };
 
-/** Everything that shows tasks; refreshed after any task change. */
-export const TASK_QUERY_ROOTS = ["tasks", "task", "board", "activity", "projects"] as const;
+/** Everything that shows tasks or counts them; refreshed after any task change. */
+export const TASK_QUERY_ROOTS = [
+  "tasks",
+  "task",
+  "board",
+  "activity",
+  "projects",
+  "labels",
+] as const;
 
 const LIST_STALE_TIME_MS = 30_000;
 const MAX_RETRIES = 2;
