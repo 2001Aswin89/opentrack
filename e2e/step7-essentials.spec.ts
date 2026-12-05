@@ -24,7 +24,8 @@ const SCREENS = [
   { name: "settings", path: "./#/settings", ready: "Reset demo data…" },
   { name: "page not found", path: "./#/nowhere", ready: "Go to projects" },
   { name: "project not found", path: "./#/projects/NOPE/list", ready: "Project not found" },
-  { name: "component gallery", path: "./#/dev/ui", ready: "Component gallery" },
+  // Text from the gallery itself: it loads when opened, after the top bar shows its name.
+  { name: "component gallery", path: "./#/dev/ui", ready: "Every component in every state." },
 ];
 
 async function open(page: Page, screen: (typeof SCREENS)[number]) {
@@ -336,7 +337,7 @@ async function walkFocus(
     await page.keyboard.press(key);
     const step = await page.evaluate((name) => {
       const el = document.activeElement;
-      const box = el?.closest("table") ? el.getBoundingClientRect() : null;
+      const box = el?.closest('[role="table"]') ? el.getBoundingClientRect() : null;
       return {
         done: el?.textContent === name && el.tagName === "A",
         box: box && { top: box.top, bottom: box.bottom },
@@ -349,10 +350,11 @@ async function walkFocus(
 
 test("S7-11 focus moving up the list is never hidden under the top bar", async ({ page }) => {
   test.slow();
-  await useDemoData(page, bigProjectData(40));
+  // One first page of rows (25), longer than the window.
+  await useDemoData(page, bigProjectData(25));
   await page.setViewportSize({ width: 1280, height: 600 });
   await page.goto("./#/projects/BIG/list");
-  await page.getByRole("link", { name: "Bulk task 040" }).focus();
+  await page.getByRole("link", { name: "Bulk task 025" }).focus();
   const scrolledFrom = await page.evaluate(() => window.scrollY);
   const header = (await page.getByRole("banner").boundingBox())!;
   // Shift+Tab up through every row to the first task.

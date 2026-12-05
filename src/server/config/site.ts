@@ -1,4 +1,4 @@
-import { z } from "../../shared/zod";
+import * as z from "zod/mini";
 
 /**
  * Build settings of the static demo site (HLD 4.4, LLD-frontend 2.1, DESIGN.md 12). They are read
@@ -15,37 +15,41 @@ import { z } from "../../shared/zod";
 const DEFAULT_DIST = "dist-demo";
 const DEFAULT_REPOSITORY_URL = "https://github.com/2001Aswin89/opentrack";
 
-const BasePath = z
-  .string()
-  .trim()
-  .transform((value) => value.replace(/\/+$/, ""))
-  .pipe(
-    z
-      .string()
-      .regex(
+const trailingSlashes = (value: string) => value.replace(/\/+$/, "");
+
+const BasePath = z.pipe(
+  z.pipe(z.string().check(z.trim()), z.transform(trailingSlashes)),
+  z
+    .string()
+    .check(
+      z.regex(
         /^(\/[A-Za-z0-9._~-]+)*$/,
         'OPENTRACK_BASE_PATH must be empty or a path such as "/opentrack" (letters, digits, ".", "_", "~" and "-").',
       ),
-  );
+    ),
+);
 
 const HttpUrl = (name: string) =>
-  z
-    .url({ protocol: /^https?$/, error: `${name} must be a full http or https address.` })
-    .transform((value) => value.replace(/\/+$/, ""));
+  z.pipe(
+    z.url({ protocol: /^https?$/, error: `${name} must be a full http or https address.` }),
+    z.transform(trailingSlashes),
+  );
 
 const DistDir = z
   .string()
-  .trim()
-  .regex(
-    /^[A-Za-z0-9._-]+$/,
-    "OPENTRACK_DEMO_DIST must be a folder name inside the project, such as dist-demo.",
+  .check(
+    z.trim(),
+    z.regex(
+      /^[A-Za-z0-9._-]+$/,
+      "OPENTRACK_DEMO_DIST must be a folder name inside the project, such as dist-demo.",
+    ),
   );
 
 const SiteEnv = z.object({
-  OPENTRACK_BASE_PATH: BasePath.default(""),
-  OPENTRACK_SITE_URL: HttpUrl("OPENTRACK_SITE_URL").optional(),
-  OPENTRACK_DEMO_DIST: DistDir.default(DEFAULT_DIST),
-  OPENTRACK_REPOSITORY_URL: HttpUrl("OPENTRACK_REPOSITORY_URL").default(DEFAULT_REPOSITORY_URL),
+  OPENTRACK_BASE_PATH: z._default(BasePath, ""),
+  OPENTRACK_SITE_URL: z.optional(HttpUrl("OPENTRACK_SITE_URL")),
+  OPENTRACK_DEMO_DIST: z._default(DistDir, DEFAULT_DIST),
+  OPENTRACK_REPOSITORY_URL: z._default(HttpUrl("OPENTRACK_REPOSITORY_URL"), DEFAULT_REPOSITORY_URL),
 });
 
 export type SiteSettings = {

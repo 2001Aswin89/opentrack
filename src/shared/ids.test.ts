@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { z } from "@/shared/zod";
+import * as z from "zod/mini";
 
 import { uuidv7 } from "./ids";
 

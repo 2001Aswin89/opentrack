@@ -1,4 +1,4 @@
-import { z } from "@/shared/zod";
+import * as z from "zod/mini";
 
 /**
  * Per-task history (docs/LLD-backend.md 4.7). Names are snapshotted into the payload so history
@@ -25,7 +25,7 @@ export type ActivityPayload = z.infer<typeof ActivityPayloadSchema>;
 export const ActivitySchema = z.object({
   id: z.uuid(),
   taskId: z.uuid(),
-  actorId: z.string().nullable(),
+  actorId: z.nullable(z.string()),
   payload: ActivityPayloadSchema,
   createdAt: z.iso.datetime(),
 });

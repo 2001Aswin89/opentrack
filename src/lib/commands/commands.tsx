@@ -56,9 +56,7 @@ type Handler = () => void;
 function createRegistry() {
   const handlers = new Map<CommandName, Handler[]>();
   const listeners = new Set<() => void>();
-  let version = 0;
   const notify = () => {
-    version += 1;
     for (const listener of listeners) listener();
   };
   return {
@@ -84,7 +82,6 @@ function createRegistry() {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    version: () => version,
   };
 }
 
@@ -157,6 +154,11 @@ export function useCommand(name: CommandName, handler: Handler, enabled = true) 
 /** Whether some screen offers the command right now, and a way to run it. */
 export function useCommandState(name: CommandName): { available: boolean; run: () => void } {
   const registry = useRegistry();
-  useSyncExternalStore(registry.subscribe, registry.version, () => 0);
-  return { available: registry.has(name), run: () => registry.run(name) };
+  // The snapshot is the answer itself, so it is never memoised apart from the registry's changes.
+  const available = useSyncExternalStore(
+    registry.subscribe,
+    () => registry.has(name),
+    () => false,
+  );
+  return { available, run: () => registry.run(name) };
 }

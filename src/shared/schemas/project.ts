@@ -1,4 +1,4 @@
-import { z } from "@/shared/zod";
+import * as z from "zod/mini";
 
 import { PROJECT_KEY_PATTERN } from "../domain/project-key";
 import { PALETTE } from "../palette";
@@ -8,30 +8,33 @@ import { PALETTE } from "../palette";
 export const PROJECT_NAME_MAX_LENGTH = 100;
 export const PROJECT_DESCRIPTION_MAX_LENGTH = 5000;
 
-export const ProjectKeySchema = z.string().regex(PROJECT_KEY_PATTERN);
+export const ProjectKeySchema = z.string().check(z.regex(PROJECT_KEY_PATTERN));
+
+const descriptionSchema = z.string().check(z.maxLength(PROJECT_DESCRIPTION_MAX_LENGTH));
+const nameInputSchema = z
+  .string()
+  .check(z.trim(), z.minLength(1), z.maxLength(PROJECT_NAME_MAX_LENGTH));
 
 export const ProjectSchema = z.object({
   id: z.uuid(),
   key: ProjectKeySchema,
-  name: z.string().min(1).max(PROJECT_NAME_MAX_LENGTH),
-  description: z.string().max(PROJECT_DESCRIPTION_MAX_LENGTH),
+  name: z.string().check(z.minLength(1), z.maxLength(PROJECT_NAME_MAX_LENGTH)),
+  description: descriptionSchema,
   color: z.enum(PALETTE),
-  archivedAt: z.iso.datetime().nullable(),
-  version: z.number().int().positive(),
+  archivedAt: z.nullable(z.iso.datetime()),
+  version: z.int().check(z.positive()),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
 
 export type Project = z.infer<typeof ProjectSchema>;
 
-export const CreateProjectInputSchema = z
-  .object({
-    name: z.string().trim().min(1).max(PROJECT_NAME_MAX_LENGTH),
-    key: ProjectKeySchema.optional(),
-    description: z.string().max(PROJECT_DESCRIPTION_MAX_LENGTH).default(""),
-    color: z.enum(PALETTE).optional(),
-  })
-  .strict();
+export const CreateProjectInputSchema = z.strictObject({
+  name: nameInputSchema,
+  key: z.optional(ProjectKeySchema),
+  description: z._default(descriptionSchema, ""),
+  color: z.optional(z.enum(PALETTE)),
+});
 
 export type CreateProjectInput = z.input<typeof CreateProjectInputSchema>;
 
@@ -39,14 +42,12 @@ export type CreateProjectInput = z.input<typeof CreateProjectInputSchema>;
  * The key cannot change after creation: task keys such as WEB-12 are shown and linked
  * (LLD-backend 4.3). `version` is the project version the edit is based on.
  */
-export const UpdateProjectInputSchema = z
-  .object({
-    name: z.string().trim().min(1).max(PROJECT_NAME_MAX_LENGTH).optional(),
-    description: z.string().max(PROJECT_DESCRIPTION_MAX_LENGTH).optional(),
-    color: z.enum(PALETTE).optional(),
-    version: z.number().int().positive(),
-  })
-  .strict();
+export const UpdateProjectInputSchema = z.strictObject({
+  name: z.optional(nameInputSchema),
+  description: z.optional(descriptionSchema),
+  color: z.optional(z.enum(PALETTE)),
+  version: z.int().check(z.positive()),
+});
 
 export type UpdateProjectInput = z.input<typeof UpdateProjectInputSchema>;
 

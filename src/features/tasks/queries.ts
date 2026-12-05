@@ -22,6 +22,11 @@ import type {
 
 /** Rows per page in the list (LLD-frontend 4.3). */
 export const LIST_PAGE_SIZE = 50;
+/**
+ * The list's first page per group is smaller: it is all that shows before scrolling, and its
+ * size decides how soon a long list appears (docs/PERFORMANCE.md).
+ */
+export const LIST_FIRST_PAGE_SIZE = 25;
 
 export type BoardFilter = Omit<TaskFilter, "projectId" | "statusId" | "sort" | "dir">;
 
@@ -51,7 +56,11 @@ export function useStatusTasks(filter: TaskFilter, enabled: boolean) {
   const { tasks } = useRepositories();
   return useInfiniteQuery({
     queryKey: qk.tasks(filter),
-    queryFn: ({ pageParam }) => tasks.list(filter, { cursor: pageParam, limit: LIST_PAGE_SIZE }),
+    queryFn: ({ pageParam }) =>
+      tasks.list(filter, {
+        cursor: pageParam,
+        limit: pageParam ? LIST_PAGE_SIZE : LIST_FIRST_PAGE_SIZE,
+      }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     placeholderData: keepPreviousData,

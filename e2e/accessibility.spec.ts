@@ -43,7 +43,12 @@ const SCREENS: {
     path: "./#/projects/MBW/list?task=MBW-1",
     ready: "Subtasks",
   },
-  { id: "S1-19", name: "component gallery", path: "./#/dev/ui", ready: "Component gallery" },
+  {
+    id: "S1-19",
+    name: "component gallery",
+    path: "./#/dev/ui",
+    ready: "Every component in every state.",
+  },
   // The full sweep of step 7: empty, not-found, no-match and error states, and phone layouts.
   { id: "S7-02", name: "page not found", path: "./#/nowhere", ready: "Go to projects" },
   { id: "S7-02", name: "project not found", path: "./#/projects/NOPE", ready: "Project not found" },

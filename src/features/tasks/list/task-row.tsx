@@ -1,6 +1,7 @@
 "use client";
 
 import { ListChecksIcon } from "@phosphor-icons/react";
+import { memo, type ComponentProps } from "react";
 
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { CategoryChip } from "@/components/ui/category-chip";
@@ -26,7 +27,7 @@ const NO_HIDDEN_COLUMNS: ReadonlySet<ListColumn> = new Set();
  * One task in the list (DESIGN.md 9 "List row"; LLD-frontend 4.3). The title is a real link to the
  * task, so it opens in a new tab with Ctrl/Cmd+click; the other cells edit in place.
  */
-export function TaskRow({
+function TaskRowView({
   task,
   project,
   state,
@@ -54,18 +55,22 @@ export function TaskRow({
   const show = (column: ListColumn) => !hidden.has(column);
 
   return (
-    <tr
+    <div
+      role="row"
       className={cn(
-        "border-t border-border [contain-intrinsic-size:auto_var(--size-row)] [content-visibility:auto] hover:bg-surface-muted",
+        "flex border-t border-border [contain-intrinsic-size:auto_var(--size-row)] [content-visibility:auto] hover:bg-surface-muted",
         selected && "bg-accent-subtle hover:bg-accent-subtle",
       )}
     >
       {show("key") ? (
-        <td className="hidden w-20 px-3 py-1.5 align-middle font-mono text-xs text-fg-muted @2xl:table-cell">
+        <div
+          role="cell"
+          className="hidden w-20 shrink-0 items-center px-3 py-1.5 font-mono text-xs text-fg-muted @2xl:flex"
+        >
           <span translate="no">{task.key}</span>
-        </td>
+        </div>
       ) : null}
-      <td className="min-w-0 px-3 py-1.5 align-middle">
+      <div role="cell" className="flex min-w-0 flex-1 items-center px-3 py-1.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="font-mono text-xs text-fg-muted @2xl:hidden" translate="no">
             {task.key}
@@ -105,57 +110,51 @@ export function TaskRow({
             </span>
           ) : null}
         </div>
-      </td>
+      </div>
       {show("status") ? (
-        <td className="hidden w-32 px-1.5 py-1.5 align-middle @2xl:table-cell">
+        <div role="cell" className="hidden w-32 shrink-0 items-center px-1.5 py-1.5 @2xl:flex">
           <StatusField
+            lazy
             label={of(t("task.status"))}
             statuses={project.statuses}
             value={edit.statusId}
             disabled={readOnly}
             onChange={(statusId) => edit.change({ statusId })}
           />
-        </td>
+        </div>
       ) : null}
       {show("priority") ? (
-        <td className="w-12 px-1.5 py-1.5 align-middle @2xl:w-32">
-          <span className="@2xl:hidden">
-            <PriorityField
-              iconOnly
-              label={of(t("task.priorityLabel"))}
-              value={edit.priority}
-              disabled={readOnly}
-              onChange={(priority) => edit.change({ priority })}
-            />
-          </span>
-          <span className="hidden @2xl:inline">
-            <PriorityField
-              label={of(t("task.priorityLabel"))}
-              value={edit.priority}
-              disabled={readOnly}
-              onChange={(priority) => edit.change({ priority })}
-            />
-          </span>
-        </td>
+        <div role="cell" className="flex w-12 shrink-0 items-center px-1.5 py-1.5 @2xl:w-32">
+          <PriorityField
+            lazy
+            compact
+            label={of(t("task.priorityLabel"))}
+            value={edit.priority}
+            disabled={readOnly}
+            onChange={(priority) => edit.change({ priority })}
+          />
+        </div>
       ) : null}
       {show("assignee") ? (
-        <td className="hidden w-32 px-1.5 py-1.5 align-middle @4xl:table-cell">
+        <div role="cell" className="hidden w-32 shrink-0 items-center px-1.5 py-1.5 @4xl:flex">
           <AssigneeField
+            lazy
             label={of(t("task.assignee"))}
             value={edit.assigneeId}
             disabled={readOnly}
             onChange={(assigneeId) => edit.change({ assigneeId })}
           />
-        </td>
+        </div>
       ) : null}
       {show("due") ? (
-        <td className="w-20 px-1.5 py-1.5 align-middle @2xl:w-44">
+        <div role="cell" className="flex w-20 shrink-0 items-center px-1.5 py-1.5 @2xl:w-44">
           {/* Narrow lists show the date as text; it is edited in the drawer there. */}
           <span className="@2xl:hidden">
             {edit.dueDate ? <DueDate date={edit.dueDate} today={today} done={done} /> : null}
           </span>
           <span className="hidden @2xl:inline">
             <DueDateField
+              lazy
               label={of(t("task.dueDate"))}
               value={edit.dueDate}
               overdue={!done && edit.dueDate !== null && edit.dueDate < today}
@@ -163,17 +162,44 @@ export function TaskRow({
               onChange={(dueDate) => edit.change({ dueDate })}
             />
           </span>
-        </td>
+        </div>
       ) : null}
       {show("updated") ? (
-        <td className="hidden w-24 px-3 py-1.5 align-middle text-xs text-fg-muted @4xl:table-cell">
+        <div
+          role="cell"
+          className="hidden w-24 shrink-0 items-center px-3 py-1.5 text-xs text-fg-muted @4xl:flex"
+        >
           <Tooltip content={formatDateTime(task.updatedAt)}>
             <time dateTime={task.updatedAt} tabIndex={-1}>
               {formatRelativeTime(task.updatedAt, now)}
             </time>
           </Tooltip>
-        </td>
+        </div>
       ) : null}
-    </tr>
+    </div>
   );
 }
+
+type RowProps = ComponentProps<typeof TaskRowView>;
+
+/** The list state as it shapes a row's link, without the open task (which changes per click). */
+const linkState = (state: ListState) =>
+  JSON.stringify(listStateToSearch({ ...state, task: undefined }));
+
+/**
+ * A row re-renders only when its own task, its look or the list's filters change. Opening another
+ * task changes the list state but not this row, unless it was or becomes the open one
+ * (docs/PERFORMANCE.md).
+ */
+export const TaskRow = memo(
+  TaskRowView,
+  (before: RowProps, after: RowProps) =>
+    before.task === after.task &&
+    before.project === after.project &&
+    before.today === after.today &&
+    before.now === after.now &&
+    before.readOnly === after.readOnly &&
+    before.hidden === after.hidden &&
+    (before.state.task === before.task.key) === (after.state.task === after.task.key) &&
+    linkState(before.state) === linkState(after.state),
+);

@@ -1,4 +1,4 @@
-import { z } from "@/shared/zod";
+import * as z from "zod/mini";
 
 import { PALETTE } from "../palette";
 
@@ -8,18 +8,16 @@ export const LABEL_NAME_MAX_LENGTH = 50;
 
 export const LabelSchema = z.object({
   id: z.uuid(),
-  name: z.string().min(1).max(LABEL_NAME_MAX_LENGTH),
+  name: z.string().check(z.minLength(1), z.maxLength(LABEL_NAME_MAX_LENGTH)),
   color: z.enum(PALETTE),
-  version: z.number().int().positive(),
+  version: z.int().check(z.positive()),
 });
 
 export type Label = z.infer<typeof LabelSchema>;
 
-export const CreateLabelInputSchema = z
-  .object({
-    name: z.string().trim().min(1).max(LABEL_NAME_MAX_LENGTH),
-    color: z.enum(PALETTE).optional(),
-  })
-  .strict();
+export const CreateLabelInputSchema = z.strictObject({
+  name: z.string().check(z.trim(), z.minLength(1), z.maxLength(LABEL_NAME_MAX_LENGTH)),
+  color: z.optional(z.enum(PALETTE)),
+});
 
 export type CreateLabelInput = z.input<typeof CreateLabelInputSchema>;

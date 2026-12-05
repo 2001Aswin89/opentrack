@@ -22,7 +22,7 @@ async function countAndRows(page: Page, name: string) {
   const region = group(page, name);
   const label = await region.locator("h2 .sr-only").textContent();
   const count = Number(label?.match(/, (\d+)$/)?.[1]);
-  const rows = await region.locator("tbody tr").count();
+  const rows = await region.locator('[role="row"]:has([role="cell"])').count();
   return { count, rows };
 }
 
@@ -66,7 +66,7 @@ test("S11-02 priority groups run from Urgent to No priority, with counts that fo
     .getByRole("button", { name: /^Urgent/, expanded: true })
     .click();
   await expect(page).toHaveURL(/collapsed=priority-4/);
-  await expect(group(page, "Urgent").locator("table")).toHaveCount(0);
+  await expect(group(page, "Urgent").locator('[role="table"]')).toHaveCount(0);
 });
 
 test("S11-03 without grouping, one list holds every matching task", async ({ page }) => {
@@ -85,7 +85,7 @@ test("S11-03 without grouping, one list holds every matching task", async ({ pag
   await page.getByRole("menuitemcheckbox", { name: "To do" }).click();
   await page.keyboard.press("Escape");
   await expect(group(page, "All tasks")).toHaveAccessibleName("All tasks, 3");
-  await expect(group(page, "All tasks").locator("tbody tr")).toHaveCount(3);
+  await expect(group(page, "All tasks").locator('[role="row"]:has([role="cell"])')).toHaveCount(3);
 });
 
 test("S11-04 quick add in a priority group, or with no grouping", async ({ page }) => {
@@ -113,8 +113,8 @@ test("S11-05 columns can be hidden, per project, and the choice is kept", async 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("./#/projects/MBW/list");
   const backlog = group(page, "Backlog");
-  const headers = () => backlog.locator("thead th").allTextContents();
-  await expect(backlog.locator("thead th")).toHaveCount(7);
+  const headers = () => backlog.locator('[role="columnheader"]').allTextContents();
+  await expect(backlog.locator('[role="columnheader"]')).toHaveCount(7);
 
   await main(page).getByRole("button", { name: "Columns" }).click();
   await page.getByRole("menuitemcheckbox", { name: "Updated" }).click();
@@ -123,12 +123,14 @@ test("S11-05 columns can be hidden, per project, and the choice is kept", async 
   await expect(page.getByRole("menuitemcheckbox", { name: "Title" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   expect(await headers()).toEqual(["Title", "Status", "Priority", "Assignee", "Due date"]);
-  await expect(backlog.locator("tbody tr").first().locator("td")).toHaveCount(5);
+  await expect(
+    backlog.locator('[role="row"]:has([role="cell"])').first().locator('[role="cell"]'),
+  ).toHaveCount(5);
 
   await page.reload();
-  await expect(backlog.locator("thead th")).toHaveCount(5);
+  await expect(backlog.locator('[role="columnheader"]')).toHaveCount(5);
 
   // Another project keeps its own columns.
   await page.goto("./#/projects/ATL/list");
-  await expect(group(page, "Backlog").locator("thead th")).toHaveCount(7);
+  await expect(group(page, "Backlog").locator('[role="columnheader"]')).toHaveCount(7);
 });

@@ -3,6 +3,9 @@ import { defineConfig, devices } from "@playwright/test";
 const isCI = Boolean(process.env.CI);
 const DEMO_PORT = 4173;
 const GOLDEN_PATH = /golden-path\.spec\.ts$/;
+/** Timing checks run only when asked (npm run test:perf, docs/PERFORMANCE.md). */
+const PERFORMANCE = /performance\.spec\.ts$/;
+const measurePerformance = Boolean(process.env.OPENTRACK_PERF);
 /**
  * The tests build the site under a path, as GitHub Pages serves a project site
  * (https://<owner>.github.io/<repository>/), so every test also proves the base path works (S8-05).
@@ -24,10 +27,13 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: PERFORMANCE },
     // Other engines run the golden path only (S7-09); Chromium runs everything.
     { name: "firefox", use: { ...devices["Desktop Firefox"] }, testMatch: GOLDEN_PATH },
     { name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: GOLDEN_PATH },
+    ...(measurePerformance
+      ? [{ name: "performance", use: { ...devices["Desktop Chrome"] }, testMatch: PERFORMANCE }]
+      : []),
   ],
   webServer: {
     command: `npm run build:demo && node scripts/serve-static.mjs dist-e2e ${DEMO_PORT} ${BASE_PATH}`,

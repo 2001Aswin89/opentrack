@@ -1,14 +1,16 @@
 "use client";
 
 import { GearSixIcon } from "@phosphor-icons/react";
+import dynamic from "next/dynamic";
 
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { buttonVariants } from "@/components/ui/button";
+import { LoadingRegion } from "@/components/ui/skeleton";
 import { Tooltip } from "@/components/ui/tooltip";
 import { DRAWER_BESIDE_QUERY, TaskDrawer } from "@/features/tasks/drawer/task-drawer";
 import { FilterBar } from "@/features/tasks/filters/filter-bar";
 import { TaskList } from "@/features/tasks/list/task-list";
-import { TaskBoard } from "@/features/tasks/board/task-board";
+import { BoardSkeleton } from "@/features/tasks/task-skeletons";
 import { cn } from "@/lib/cn";
 import { NavLink, useNavigation } from "@/lib/nav/context";
 import { listStateToSearch, parseListState, type ListState } from "@/lib/nav/list-state";
@@ -26,6 +28,18 @@ const VIEW_LABELS: Record<ProjectView, MessageKey> = {
 };
 
 const PHONE_QUERY = "(max-width: 767px)";
+
+/** The board and its drag and drop load when the board is first opened (docs/PERFORMANCE.md). */
+const TaskBoard = dynamic(
+  () => import("@/features/tasks/board/task-board").then((m) => m.TaskBoard),
+  {
+    loading: () => (
+      <LoadingRegion label={t("tasks.loading")}>
+        <BoardSkeleton />
+      </LoadingRegion>
+    ),
+  },
+);
 
 export function ProjectScreen({
   projectKey,

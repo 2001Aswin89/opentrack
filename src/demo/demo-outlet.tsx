@@ -1,13 +1,30 @@
 "use client";
 
-import { KitchenSinkScreen } from "@/features/dev/kitchen-sink-screen";
+import dynamic from "next/dynamic";
+
 import { ProjectScreen } from "@/features/projects/project-screen";
-import { ProjectSettingsScreen } from "@/features/projects/project-settings-screen";
 import { ProjectsIndexScreen } from "@/features/projects/projects-index-screen";
-import { SettingsScreen } from "@/features/settings/settings-screen";
 import { NotFoundScreen } from "@/features/shell/not-found-screen";
 import { PageSkeleton } from "@/features/shell/page-skeleton";
 import { useNavigation } from "@/lib/nav/context";
+
+/**
+ * Screens people open less often load when first opened, so the first page carries only the
+ * project index and the project views (docs/PERFORMANCE.md).
+ */
+const loading = () => <PageSkeleton />;
+const ProjectSettingsScreen = dynamic(
+  () => import("@/features/projects/project-settings-screen").then((m) => m.ProjectSettingsScreen),
+  { loading },
+);
+const SettingsScreen = dynamic(
+  () => import("@/features/settings/settings-screen").then((m) => m.SettingsScreen),
+  { loading },
+);
+const KitchenSinkScreen = dynamic(
+  () => import("@/features/dev/kitchen-sink-screen").then((m) => m.KitchenSinkScreen),
+  { loading },
+);
 
 /** Maps the current route to its screen. The real app uses Next.js pages instead (from M2). */
 export function DemoOutlet() {

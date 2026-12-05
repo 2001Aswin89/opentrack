@@ -24,7 +24,8 @@
     "serve:demo": "node scripts/serve-static.mjs dist-demo 4173",
     "test:e2e": "playwright test",
     "screenshots": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/capture-screenshots.mts",
-    "brand": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/build-brand.mts"
+    "brand": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/build-brand.mts",
+    "test:perf": "cross-env OPENTRACK_PERF=1 playwright test --project=performance --workers=1"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -55,6 +56,7 @@
     "@types/node": "^22.20.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "babel-plugin-react-compiler": "^1.0.0",
     "cross-env": "^10.1.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.0",
