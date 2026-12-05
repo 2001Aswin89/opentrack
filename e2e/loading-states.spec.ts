@@ -90,7 +90,11 @@ test("L-07 with reduced motion the shimmer stands still", async ({ page }) => {
   await page.goto(`./?latency=${SLOW * 4}#/`);
   const shimmer = page.getByRole("main").locator(".skeleton-shimmer").first();
   await expect(shimmer).toBeVisible();
-  expect(await shimmer.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  // Polled: one shimmer can replace another while the page starts, so a single read may land on
+  // an element that is already gone.
+  await expect
+    .poll(() => shimmer.evaluate((el) => getComputedStyle(el).animationName))
+    .toBe("none");
 });
 
 for (const theme of ["light", "dark"] as const) {
