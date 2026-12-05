@@ -79,7 +79,7 @@ function TemplateForm({
           <label
             key={option.id}
             className={cn(
-              "flex cursor-pointer gap-3 rounded-card border border-border bg-surface p-3 hover:bg-surface-muted",
+              "flex cursor-pointer gap-3 rounded-card border border-border bg-surface p-3 transition-feedback hover:bg-surface-muted",
               "has-[:checked]:border-accent has-[:checked]:bg-accent-subtle",
               "has-[:focus-visible]:outline-(length:--focus-width) has-[:focus-visible]:outline-accent has-[:focus-visible]:outline-solid",
             )}

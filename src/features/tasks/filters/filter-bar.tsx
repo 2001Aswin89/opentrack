@@ -145,7 +145,7 @@ function FilterMenu({
         aria-label={summary ? `${name}: ${summary}` : name}
         className={cn(
           "inline-flex h-(--size-control-compact) items-center gap-1.5 rounded-control border px-2.5 text-sm",
-          "hover:bg-surface-muted data-[state=open]:bg-surface-muted",
+          "transition-feedback hover:bg-surface-muted data-[state=open]:bg-surface-muted",
           summary
             ? "border-accent bg-accent-subtle text-accent-strong"
             : "border-border-strong bg-surface text-fg-secondary",

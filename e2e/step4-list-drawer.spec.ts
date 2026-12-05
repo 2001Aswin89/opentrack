@@ -48,6 +48,8 @@ test("S4-01 the list shows tasks grouped by status with their details", async ({
     designRow.getByRole("button", { name: /Priority of MBW-1: High/ }).last(),
   ).toBeVisible();
   await expect(designRow.getByRole("button", { name: /^Assignee of MBW-1: Me/ })).toBeVisible();
+  // The Updated column shows on wide lists only (DESIGN.md 9).
+  await page.setViewportSize({ width: 1600, height: 900 });
   await expect(designRow.getByText(/ago|now/)).toBeVisible();
   // Board order inside a group.
   await expect(group(page, "To do").getByRole("link")).toHaveText([
@@ -123,15 +125,15 @@ test("S4-06 priority and due date edits save at once and survive a reload", asyn
   await expect(
     page.getByRole("button", { name: /^Priority of MBW-9: Urgent/ }).first(),
   ).toBeAttached();
-  // The page's own locale decides the order of day and month.
+  // Shown as dates are shown elsewhere, in the page's own locale ("15 Jan 2027").
   const date = await page.evaluate(() =>
     new Date(2027, 0, 15).toLocaleDateString(undefined, {
-      day: "2-digit",
-      month: "2-digit",
+      day: "numeric",
+      month: "short",
       year: "numeric",
     }),
   );
-  await expect(page.getByRole("button", { name: `Due date of MBW-9: ${date}` })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Due date of MBW-9: Due ${date}` })).toBeVisible();
 });
 
 test("S4-08 a task title is a real link that opens the task in a new tab", async ({

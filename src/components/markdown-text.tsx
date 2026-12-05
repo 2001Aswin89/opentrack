@@ -16,7 +16,8 @@ import { t } from "@/lib/i18n";
  */
 
 const LINK = { target: "_blank", rel: "noopener noreferrer nofollow" } as const;
-const LINK_CLASS = "text-accent underline underline-offset-2 hover:text-accent-strong";
+const LINK_CLASS =
+  "text-accent underline underline-offset-2 transition-feedback hover:text-accent-strong";
 
 // Headings start at h3: the drawer's own headings are h2 (the task) and h3 (its sections).
 const components: Components = {

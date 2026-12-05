@@ -15,7 +15,7 @@ export function TaskMeta({ task, today, done }: { task: Task; today: string; don
   const hidden = task.labels.length - shown.length;
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-      <span className="font-mono text-xs text-fg-muted" translate="no">
+      <span className="font-mono text-xs whitespace-nowrap text-fg-muted" translate="no">
         {task.key}
       </span>
       {shown.map((label) => (
@@ -59,7 +59,7 @@ export function TaskMeta({ task, today, done }: { task: Task; today: string; don
 /** A card's content (DESIGN.md 9), shared by the board card and the lifted card while dragging. */
 export function TaskCard({ task, today, done }: { task: Task; today: string; done: boolean }) {
   return (
-    <div className="flex flex-col gap-2 rounded-card border border-border bg-surface-raised p-3 shadow-1 hover:border-border-strong">
+    <div className="flex flex-col gap-2 rounded-card border border-border bg-surface-raised p-3 shadow-1 transition-feedback hover:border-border-strong">
       {/* pe-8 leaves room for the card's Move menu button. */}
       <p className="line-clamp-2 pe-8 text-sm text-fg">{task.title}</p>
       <TaskMeta task={task} today={today} done={done} />

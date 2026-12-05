@@ -143,7 +143,7 @@ function CardMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t("board.moveMenu", { key: task.key })}
-        className="absolute end-1.5 top-1.5 inline-flex size-(--size-icon-button) items-center justify-center rounded-control text-fg-muted hover:bg-surface-muted hover:text-fg data-[state=open]:bg-surface-muted"
+        className="absolute end-1.5 top-1.5 inline-flex size-(--size-icon-button) items-center justify-center rounded-control text-fg-muted transition-feedback hover:bg-surface-muted hover:text-fg data-[state=open]:bg-surface-muted"
       >
         <DotsThreeIcon aria-hidden weight="bold" className="size-4" />
       </DropdownMenuTrigger>

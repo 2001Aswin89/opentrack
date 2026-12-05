@@ -396,14 +396,14 @@ From LLD-frontend 10 (budgets: smooth scrolling with 5,000 tasks; full virtualis
 | S15-03 | The measurements and the decision on virtualisation are recorded in docs/PERFORMANCE.md, with the command that repeats them. | M | covered (manual: docs/PERFORMANCE.md) |
 | S15-04 | Found by S15-02: typing a search on a slow device keeps every character. A search update coming back late never undoes newer typing; a change from outside (Clear filters, Back) still resets the field. | C | covered (`search-field.test.tsx`) |
 
-### M1.5 step 8: Design audit pass
+### M1.5 step 8: Design audit pass (done)
 
 From LLD-frontend 15 (a `redesign-existing-projects` audit pass in M1.5). Scenarios written before building.
 
-| ID | Scenario | Level |
-|---|---|---|
-| S16-01 | The app is audited against the `redesign-existing-projects` checklist; every finding is fixed or recorded with a reason in docs/reviews. | M |
-| S16-02 | Every fix keeps all earlier scenarios passing, including axe in both themes and the phone layouts. | E, A |
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S16-01 | The app is audited against the `redesign-existing-projects` checklist; every finding is fixed or recorded with a reason in docs/reviews. | M | covered (manual: `docs/reviews/2026-10-22-design-audit.md`) |
+| S16-02 | Every fix keeps all earlier scenarios passing, including axe in both themes and the phone layouts. | E, A | covered (`m15-design-audit.spec.ts`, `accessibility.spec.ts` and the full suite) |
 
 ### Later milestones
 

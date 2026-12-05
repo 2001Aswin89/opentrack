@@ -32,11 +32,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useToast } from "@/components/ui/toast";
 import { IconButton } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
-import { formatNumericDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { Status } from "@/shared/schemas/status";
 import { PRIORITIES, type Priority } from "@/shared/schemas/task";
 
+import { DueDate, dueDateText } from "./due-date";
 import { PriorityIcon, priorityName } from "./priority";
 import { useCreateLabel, useLabels } from "./queries";
 import { StatusIcon } from "./status-icon";
@@ -44,7 +44,7 @@ import { StatusIcon } from "./status-icon";
 /** Field triggers look like quiet text until hovered (DESIGN.md 9, list row inline edits). */
 export const fieldTriggerClass = cn(
   "inline-flex h-(--size-control-compact) max-w-full min-w-0 items-center gap-1.5 rounded-control px-1.5 text-sm text-fg-secondary",
-  "hover:bg-surface-muted hover:text-fg disabled:pointer-events-none data-[state=open]:bg-surface-muted",
+  "transition-feedback hover:bg-surface-muted hover:text-fg disabled:pointer-events-none data-[state=open]:bg-surface-muted",
 );
 
 type MenuFieldProps<T extends string> = {
@@ -305,7 +305,7 @@ export function DueDateField({
   onChange,
   overdue,
   disabled,
-  lazy = false,
+  lazy,
 }: {
   label: string;
   value: string | null;
@@ -313,10 +313,11 @@ export function DueDateField({
   overdue: boolean;
   disabled?: boolean;
   /**
-   * For list rows: a light button that looks the same becomes the date field when used, so a
-   * page of rows mounts no date fields, which cost more than the rest of a row (docs/PERFORMANCE.md).
+   * For list rows: the date shows as it does elsewhere in the app (red when overdue, amber when
+   * due soon) on a light button that becomes the date field when used, so a page of rows mounts
+   * no date fields, which cost more than the rest of a row (docs/PERFORMANCE.md).
    */
-  lazy?: boolean;
+  lazy?: { today: string; done: boolean };
 }) {
   const [woken, setWoken] = useState<"pointer" | "keyboard" | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -336,22 +337,25 @@ export function DueDateField({
 
   const look = cn(
     "h-(--size-control-compact) rounded-control border border-transparent bg-transparent px-1.5 text-sm",
-    "hover:border-border focus-visible:border-border-strong disabled:opacity-(--opacity-disabled)",
+    "transition-feedback hover:border-border focus-visible:border-border-strong disabled:opacity-(--opacity-disabled)",
     value ? (overdue ? "text-danger" : "text-fg-secondary") : "text-fg-muted",
   );
 
   if (lazy && !woken) {
-    const shown = value ? formatNumericDate(value) : null;
+    const spoken = value ? dueDateText(value, lazy.today, lazy.done) : t("task.noDueDate");
     return (
       <button
         type="button"
         disabled={disabled}
-        aria-label={`${label}: ${shown ?? t("task.noDueDate")}`}
+        aria-label={`${label}: ${spoken}`}
         onClick={(event) => setWoken(event.detail > 0 ? "pointer" : "keyboard")}
-        className={cn(look, "inline-flex items-center gap-1.5 tabular-nums")}
+        className={cn(look, "inline-flex items-center")}
       >
-        {shown}
-        <CalendarBlankIcon aria-hidden className="size-3.5 shrink-0 opacity-60" />
+        {value ? (
+          <DueDate date={value} today={lazy.today} done={lazy.done} />
+        ) : (
+          <CalendarBlankIcon aria-hidden className="size-3.5 shrink-0 opacity-60" />
+        )}
       </button>
     );
   }
@@ -461,7 +465,7 @@ export function LabelsField({
         <ul className="flex max-h-64 flex-col overflow-y-auto overscroll-contain">
           {matches.map((item) => (
             <li key={item.id}>
-              <label className="flex min-h-(--size-control) cursor-pointer items-center gap-2 rounded-chip px-2 text-sm text-fg hover:bg-surface-muted">
+              <label className="flex min-h-(--size-control) cursor-pointer items-center gap-2 rounded-chip px-2 text-sm text-fg transition-feedback hover:bg-surface-muted">
                 <input
                   type="checkbox"
                   checked={value.includes(item.id)}
@@ -478,7 +482,7 @@ export function LabelsField({
             type="button"
             onClick={() => void createLabel()}
             disabled={create.isPending}
-            className="mt-1 flex min-h-(--size-control) w-full items-center gap-2 rounded-chip px-2 text-start text-sm text-fg hover:bg-surface-muted"
+            className="mt-1 flex min-h-(--size-control) w-full items-center gap-2 rounded-chip px-2 text-start text-sm text-fg transition-feedback hover:bg-surface-muted"
           >
             <PlusIcon aria-hidden className="size-4 shrink-0" />
             {t("task.createLabel", { name: wanted })}

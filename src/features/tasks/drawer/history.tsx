@@ -30,7 +30,7 @@ export function History({ task, today }: { task: Task; today: string }) {
           aria-expanded={open}
           aria-controls={listId}
           onClick={() => setOpen(!open)}
-          className="-ms-1.5 inline-flex h-(--size-control-compact) items-center gap-1.5 rounded-control px-1.5 hover:bg-surface-muted"
+          className="-ms-1.5 inline-flex h-(--size-control-compact) items-center gap-1.5 rounded-control px-1.5 transition-feedback hover:bg-surface-muted"
         >
           <Caret aria-hidden className="size-3.5 text-fg-muted" />
           {t("history.heading")}

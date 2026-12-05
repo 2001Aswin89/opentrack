@@ -119,7 +119,7 @@ function ProjectPage({
               search={listStateToSearch({ ...state, task: undefined })}
               aria-current={option === view ? "page" : undefined}
               className={cn(
-                "-mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-fg-secondary hover:text-fg",
+                "-mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-fg-secondary transition-feedback hover:text-fg",
                 option === view && "border-accent text-fg",
               )}
             >

@@ -77,14 +77,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <ToastPrimitive.Action
                 altText={item.action.label}
                 onClick={item.action.onClick}
-                className="shrink-0 rounded-control px-2 text-sm font-medium text-accent hover:text-accent-strong"
+                className="shrink-0 rounded-control px-2 text-sm font-medium text-accent transition-feedback hover:text-accent-strong"
               >
                 {item.action.label}
               </ToastPrimitive.Action>
             ) : null}
             <ToastPrimitive.Close
               aria-label={t("common.close")}
-              className="inline-flex size-6 shrink-0 items-center justify-center rounded-control text-fg-muted hover:bg-surface-muted hover:text-fg"
+              className="inline-flex size-6 shrink-0 items-center justify-center rounded-control text-fg-muted transition-feedback hover:bg-surface-muted hover:text-fg"
             >
               <XIcon aria-hidden className="size-3.5" />
             </ToastPrimitive.Close>

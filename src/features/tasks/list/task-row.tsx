@@ -58,7 +58,7 @@ function TaskRowView({
     <div
       role="row"
       className={cn(
-        "flex border-t border-border [contain-intrinsic-size:auto_var(--size-row)] [content-visibility:auto] hover:bg-surface-muted",
+        "flex border-t border-border [contain-intrinsic-size:auto_var(--size-row)] [content-visibility:auto] transition-feedback hover:bg-surface-muted",
         selected && "bg-accent-subtle hover:bg-accent-subtle",
       )}
     >
@@ -72,18 +72,24 @@ function TaskRowView({
       ) : null}
       <div role="cell" className="flex min-w-0 flex-1 items-center px-3 py-1.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="font-mono text-xs text-fg-muted @2xl:hidden" translate="no">
-            {task.key}
+          {/* Key and title stay on one line and the title truncates (DESIGN.md 9); labels wrap. */}
+          <span className="flex min-w-0 max-w-full items-baseline gap-2">
+            <span
+              className="shrink-0 font-mono text-xs whitespace-nowrap text-fg-muted @2xl:hidden"
+              translate="no"
+            >
+              {task.key}
+            </span>
+            <NavLink
+              to={{ name: "project", key: project.key, view: "list" }}
+              search={listStateToSearch({ ...state, task: task.key })}
+              data-task-link={task.key}
+              aria-current={selected ? "true" : undefined}
+              className="min-w-0 truncate text-sm text-fg hover:underline"
+            >
+              {task.title}
+            </NavLink>
           </span>
-          <NavLink
-            to={{ name: "project", key: project.key, view: "list" }}
-            search={listStateToSearch({ ...state, task: task.key })}
-            data-task-link={task.key}
-            aria-current={selected ? "true" : undefined}
-            className="min-w-0 max-w-full truncate text-sm text-fg hover:underline"
-          >
-            {task.title}
-          </NavLink>
           {shownLabels.map((label) => (
             <CategoryChip key={label.id} color={label.color}>
               {label.name}
@@ -112,7 +118,7 @@ function TaskRowView({
         </div>
       </div>
       {show("status") ? (
-        <div role="cell" className="hidden w-32 shrink-0 items-center px-1.5 py-1.5 @2xl:flex">
+        <div role="cell" className="hidden w-36 shrink-0 items-center px-1.5 py-1.5 @2xl:flex">
           <StatusField
             lazy
             label={of(t("task.status"))}
@@ -136,7 +142,7 @@ function TaskRowView({
         </div>
       ) : null}
       {show("assignee") ? (
-        <div role="cell" className="hidden w-32 shrink-0 items-center px-1.5 py-1.5 @4xl:flex">
+        <div role="cell" className="hidden w-36 shrink-0 items-center px-1.5 py-1.5 @4xl:flex">
           <AssigneeField
             lazy
             label={of(t("task.assignee"))}
@@ -147,14 +153,14 @@ function TaskRowView({
         </div>
       ) : null}
       {show("due") ? (
-        <div role="cell" className="flex w-20 shrink-0 items-center px-1.5 py-1.5 @2xl:w-44">
+        <div role="cell" className="flex w-20 shrink-0 items-center px-1.5 py-1.5 @2xl:w-40">
           {/* Narrow lists show the date as text; it is edited in the drawer there. */}
           <span className="@2xl:hidden">
             {edit.dueDate ? <DueDate date={edit.dueDate} today={today} done={done} /> : null}
           </span>
           <span className="hidden @2xl:inline">
             <DueDateField
-              lazy
+              lazy={{ today, done }}
               label={of(t("task.dueDate"))}
               value={edit.dueDate}
               overdue={!done && edit.dueDate !== null && edit.dueDate < today}
@@ -167,7 +173,7 @@ function TaskRowView({
       {show("updated") ? (
         <div
           role="cell"
-          className="hidden w-24 shrink-0 items-center px-3 py-1.5 text-xs text-fg-muted @4xl:flex"
+          className="hidden w-28 shrink-0 items-center px-3 py-1.5 text-xs whitespace-nowrap text-fg-muted @5xl:flex"
         >
           <Tooltip content={formatDateTime(task.updatedAt)}>
             <time dateTime={task.updatedAt} tabIndex={-1}>
