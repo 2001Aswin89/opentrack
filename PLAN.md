@@ -167,6 +167,9 @@ The order of items 1 and 2 reflects the target user and is confirmed or changed 
 
 ## 8. Verification
 
+Per-step scenarios and the definition of done: [docs/TEST-PLAN.md](docs/TEST-PLAN.md).
+
+
 - M1: exercise create/edit/drag/filter in a browser; Playwright e2e for the golden path; in the static demo build, create a project, open its board, refresh, and use a deep link. Publish the demo and collect feedback (Demo gate).
 - M2.5: two browsers with two users: invite, accept, assign, comment, change a role, remove a member.
 - M2: integration tests against real Postgres; restart the server and confirm data persists.

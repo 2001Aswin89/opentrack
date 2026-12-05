@@ -1,0 +1,279 @@
+# Test Plan
+
+How every build step is verified. HLD section 15 sets the test levels, LLD-frontend section 14 and LLD-backend section 11 list the tools and the hard backend cases. This document adds the part they leave open: **for each step, the exact scenarios its finished output must handle, written before the step is built, each with a test that proves it.**
+
+## 1. The rule
+
+1. **Scenarios first.** Before a step starts, its scenario list in section 5 is complete. The scenarios come from what the step is planned to deliver (PLAN.md, LLD-frontend section 15, the LLD sections the step implements). Nothing is invented during the build to fit what got built.
+2. **Every scenario gets a test.** A scenario is covered when an automated test exercises it and passes. Each test name carries its scenario ID (for example `S4-07 a stale title edit shows the conflict banner`), so coverage can be checked by searching for the ID.
+3. **Manual only when automation is impossible.** A few checks need human eyes (visual polish, a real phone, screen reader speech). They are marked **M**, written as numbered steps, and the result is recorded in the step's pull request.
+4. **A step is done** only when:
+   - every scenario of that step has a passing test, or a recorded manual result;
+   - every earlier step's tests still pass (nothing is ever deleted to make a step pass);
+   - the gate commands in section 4 are green.
+5. **New behaviour found during the build** (an edge case, a bug) gets a new scenario ID and a test in the same pull request. A bug fix always comes with a test that fails without the fix.
+
+## 2. Scenario coverage checklist
+
+Every user-facing step is checked against these angles. A scenario list that skips one must say why (for example "no form in this step").
+
+| Angle | Question the scenarios must answer |
+|---|---|
+| Happy path | Does the main thing work end to end? |
+| Validation | What happens with empty, too long, malformed or duplicate input? |
+| Business rules | Are the shared domain rules enforced (and by the same code the server will use)? |
+| Persistence | Does it survive a reload? Does a deep link open it directly? |
+| Concurrency | Second tab (demo) or second user (server): stale versions, simultaneous changes. |
+| Empty, loading, error states | What shows with no data, while loading, and when a call fails? |
+| Navigation | Back button, real links (Ctrl/Cmd+click), unknown addresses. |
+| Keyboard | Can everything be done without a mouse? Is focus moved and restored correctly? |
+| Accessibility | axe has no WCAG 2.1 AA violations, in light and dark, including open dialogs and menus. |
+| Responsive | Phone (375 px), tablet (768 px), desktop (1280 px); no sideways page scroll; touch targets. |
+| Theming | Both themes render; no colour outside `tokens.css` (the design-token guard). |
+| Text | Every string comes from `en.json` (type-checked keys). |
+
+## 3. Test levels and where they live
+
+| Level | Tool | Location | Used for |
+|---|---|---|---|
+| **U** Unit | Vitest | `src/**/*.test.ts`, next to the code | Pure rules, schemas, repositories over the in-browser store, templates, formatting. |
+| **C** Component | Vitest + Testing Library + user-event (added in step 4) | `src/**/*.test.tsx` | Complex widgets alone: drawer autosave, quick-add keyboard flow, filter bar to URL. |
+| **E** End-to-end | Playwright (Chromium) | `e2e/*.spec.ts` | User journeys in the built static demo (later the full app). |
+| **A** Accessibility | Playwright + axe | `e2e/accessibility.spec.ts` | Every screen and every open dialog or menu, light and dark. |
+| **I** Integration (M2+) | Vitest + real Postgres | `src/server/**/*.int.test.ts` | Services, SQL, concurrency, migrations. |
+| **K** Contract (M2+) | Vitest | `src/client/conformance.test.ts` | The same scenarios against the browser store and the HTTP API. |
+| **M** Manual | A person | Step's pull request | Visual review, real devices, screen reader speech. |
+
+## 4. Gate commands (run before every pull request)
+
+```bash
+npm run check
+```
+
+```bash
+npm run build
+```
+
+```bash
+npm run build:demo
+```
+
+```bash
+npx playwright test
+```
+
+Note: `npx playwright test` reuses a server already running on port 4173, which may be serving an old `dist-demo`. Run `npm run build:demo` first, as above. Once GitHub Actions runs for this repository, CI runs the same gate on every pull request.
+
+## 5. Scenarios per step
+
+Status for finished steps: **covered** (test exists and passes), **gap** (to be added; see section 6).
+
+### M0: Foundation (done)
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S0-01 | Every palette name has fg, bg and dot tokens in light and dark. | U | covered (`src/theme/tokens.test.ts`) |
+| S0-02 | Every text and control colour pair meets WCAG AA contrast in both themes. | U | covered (`tokens.test.ts`) |
+| S0-03 | No colour, hex value or banned icon set appears outside `tokens.css`. | U (lint) | covered (`scripts/check-design-tokens.mjs`) |
+| S0-04 | Token class names known to `cn()` match `globals.css`. | U | covered (`src/lib/cn.test.ts`) |
+| S0-05 | `t()` fills parameters and leaves unknown ones untouched. | U | covered (`src/lib/i18n.test.ts`) |
+| S0-06 | UUIDv7 ids are valid and time-ordered. | U | covered (`src/shared/ids.test.ts`) |
+
+### M1 step 1: Demo build, routing, theme and base components (done)
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S1-01 | A project created in the browser opens on its board and survives a reload. | E | covered (`demo-routing.spec.ts`) |
+| S1-02 | A deep link to a project view opens directly in a new tab. | E | covered |
+| S1-03 | Project links are real links; Ctrl/Cmd+click opens a new tab. | E | covered |
+| S1-04 | An unknown project and an unknown address each show a helpful page with a way back. | E | covered |
+| S1-05 | Every route round-trips between path and route; query strings are ignored when parsing. | U | covered (`routes.test.ts`) |
+| S1-06 | Creating a project with a key already in use shows the error on the key field. | E | covered |
+| S1-07 | An empty name and a malformed key are rejected on the field, before any save. | E | gap |
+| S1-08 | A chosen theme applies, is remembered, and sets the browser colour. | E | covered (`ui-components.spec.ts`) |
+| S1-09 | The stored theme applies before any app code runs (no flash). | E | covered |
+| S1-10 | "System" follows the operating-system setting live. | E | covered |
+| S1-11 | A theme change in one tab applies in another open tab. | E | gap |
+| S1-12 | A confirmation dialog starts on Cancel, closes with Escape and returns focus. | E | covered |
+| S1-13 | Confirming runs the action and shows a notification. | E | covered |
+| S1-14 | The side panel opens with a title and closes from its close button. | E | covered |
+| S1-15 | Notifications appear, are announced, and can be dismissed. | E | covered |
+| S1-16 | With storage blocked, the demo still works in memory. | U, E | U covered (`local-store.test.ts`); E gap |
+| S1-17 | A change in one tab appears in another open tab without a reload. | E | gap |
+| S1-18 | Several changes in one action cost one storage write; a new tab sees them at once. | U | covered (`local-store.test.ts`) |
+| S1-19 | The projects page and the component gallery pass axe in both themes. | A | covered |
+| S1-20 | Controls are 44 px tall on touch screens and at least 24 px with a mouse. | E | gap |
+| S1-21 | The gallery shows every component state correctly in light and dark. | M | gap (not yet recorded) |
+
+### M1 step 2: Contract, shared rules and local data (done)
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S2-01 | Ordering keys compare like Postgres `COLLATE "C"`; keys between, after and fresh keys are strictly ordered. | U | covered (`ordering.test.ts`) |
+| S2-02 | Placing an item after or before a neighbour, or at the end when the neighbour is gone, gives the expected order. | U | covered |
+| S2-03 | When neighbours share a key, the column is renumbered and the item still lands in the right place. | U | covered |
+| S2-04 | Task keys format and parse (`web-12` to `WEB`, 12); non-keys are rejected. | U | covered (`tasks.test.ts`) |
+| S2-05 | Subtasks: same project only, one level deep, parent not deleted. | U | covered |
+| S2-06 | Completion date is set on entering Done, kept within Done, cleared on leaving. | U | covered |
+| S2-07 | Title and description edits need the current text version; a stale one is a conflict. | U | covered (`local-tasks.test.ts`) |
+| S2-08 | Tasks are numbered per project and numbers are never reused after a delete. | U | covered |
+| S2-09 | Statuses, labels and assignees that do not belong are rejected; a rejected update changes nothing. | U | covered |
+| S2-10 | History records created, moved and updated entries; description text is never copied, only its length. | U | covered |
+| S2-11 | Deleting a task also deletes its subtasks (soft delete). | U | covered |
+| S2-12 | Filters: due (overdue, today, this week, none), priority, label, assignee (me, none), text; subtasks hidden by default. | U | covered (`local-task-query.test.ts`) |
+| S2-13 | Sorting by due date puts undated tasks last in both directions; priority sorts highest first; paging with a cursor. | U | covered |
+| S2-14 | The board returns every status column with its count and first tasks, and applies filters to every column. | U | covered |
+| S2-15 | Labels are unique ignoring case; listed by name. | U | covered (`local-repositories.test.ts`) |
+| S2-16 | Version-1 data is upgraded to version 2 and saved at once; unknown or corrupt data starts fresh. | U | covered (`seed.test.ts`, `local-store.test.ts`) |
+| S2-17 | A first visit gets the sample projects; every entity matches the contract; due dates are relative to today. | U | covered (`seed.test.ts`) |
+| S2-18 | Sample data is added once, never on top of existing data, and a second instance finds the same data. | U | covered |
+| S2-19 | The first visit shows the sample projects in the browser, once. | E | covered (`sample-data.spec.ts`) |
+| S2-20 | The board preview shows tasks by status with key, labels, overdue date, priority and subtask progress. | E | covered |
+| S2-21 | The list preview groups tasks by status. | E | covered |
+| S2-22 | Neither preview scrolls the page sideways on a phone. | E | covered |
+| S2-23 | Board and list previews pass axe in both themes. | A | covered |
+
+### M1 step 3: Shell, projects, templates and settings (done)
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S3-01 | The sidebar lists projects, marks the current one, and can be hidden; the choice survives a reload. | E | covered (`app-shell.spec.ts`) |
+| S3-02 | On a phone the menu opens as a panel and closes after choosing a page; no sideways scroll. | E | covered |
+| S3-03 | Escape closes the phone menu and returns focus to the menu button. | E | gap |
+| S3-04 | Breadcrumbs show the path and lead back. | E | covered |
+| S3-05 | The skip link moves keyboard focus to the main content. | E | gap |
+| S3-06 | Icon-only buttons show a tooltip on keyboard focus and have an accessible name. | E | gap |
+| S3-07 | "New project" saves name, key, colour and description; the project opens on its board. | E | gap (name and key covered; colour and description not checked) |
+| S3-08 | Cancelling "New project" closes the dialog and the next open starts empty. | E | gap |
+| S3-09 | The client template adds "Waiting on client" before Done and puts its tasks in their statuses. | U, E | covered (`templates.test.ts`, `app-shell.spec.ts`) |
+| S3-10 | The personal template creates its four tasks in the default statuses. | U, E | U covered; E gap |
+| S3-11 | Project counts show open and total top-level tasks. | U, E | U covered; E gap |
+| S3-12 | Project details can be edited; the key is shown but cannot change. | E | covered |
+| S3-13 | An edit based on an old version is rejected with a clear message (second tab). | U, E | U covered; E gap |
+| S3-14 | Archiving asks for confirmation, hides the project from Active and shows it under Archived. | E | covered |
+| S3-15 | An archived project is read-only (task, status and project changes rejected) and can be restored. | U, E | covered |
+| S3-16 | Empty states: no active projects (both actions offered) and no archived projects. | E | gap |
+| S3-17 | The user menu changes the theme. | E | covered |
+| S3-18 | "Reset demo data" asks for confirmation and brings back the sample projects. | U, E | covered |
+| S3-19 | Project settings and workspace settings pass axe in both themes. | A | covered |
+| S3-20 | The open "New project" dialog, template dialog, phone menu and user menu pass axe. | A | gap |
+| S3-21 | When loading projects fails, an error with "Try again" is shown. | E | gap (needs the `?failRate` switch, see S7-05) |
+
+### M1 step 4: List view and task drawer (next)
+
+Delivers LLD-frontend 4.3 and 4.5: a table grouped by status, sorting, inline edits, and a drawer with autosave, labels, subtasks and history. Introduces component tests (Testing Library).
+
+| ID | Scenario | Level |
+|---|---|---|
+| S4-01 | The list shows tasks grouped by status in board order, with key, title, labels, subtask progress, status, priority, due date and updated time. | E |
+| S4-02 | Group headers show the count; groups collapse and the collapsed state is in the URL. | E |
+| S4-03 | Clicking a column header sorts (updated, due, created, priority) and writes `sort`/`dir` to the URL; a deep link restores it. | E |
+| S4-04 | Undated tasks sort last; ties keep board order. | U |
+| S4-05 | Inline status change moves the task to its new group at once; completion date follows the rule. | E |
+| S4-06 | Inline priority and due date changes save at once and survive a reload. | E |
+| S4-07 | A failed inline change rolls back and shows an error notification. | C |
+| S4-08 | The task title is a real link (`?task=KEY-n`); Ctrl/Cmd+click opens the task in a new tab. | E |
+| S4-09 | Opening a task by link on first load shows the drawer; back closes it; the URL updates. | E |
+| S4-10 | An unknown or deleted task key in the URL shows a "not found" message in the drawer. | E |
+| S4-11 | The title edits in place and saves on Enter or blur; empty titles are refused. | E |
+| S4-12 | The description saves 800 ms after typing stops and on blur or close; "Saving…" then "Saved" is announced. | C |
+| S4-13 | A title save and a description save made back to back never conflict with each other (save queue). | C |
+| S4-14 | A text edit that conflicts with a change from another tab shows "Updated elsewhere" with Reload and Keep my change; both work. | C, E |
+| S4-15 | Leaving or closing the tab with an unsaved or failed text save asks first. | C |
+| S4-16 | Labels: pick existing ones, create one inline, remove one; duplicates by case are refused. | E |
+| S4-17 | Subtasks: add inline, check off (moves to Done), progress updates on the parent row and card. | E |
+| S4-18 | History lists created, moved and changed entries, newest first, and loads when expanded. | E |
+| S4-19 | Deleting a task asks for confirmation, closes the drawer, removes it from the list and shows a notification. | E |
+| S4-20 | In an archived project every edit control is disabled and the archived notice shows. | E |
+| S4-21 | Lists with many tasks load more as you scroll (pages of 50) without duplicates or gaps. | U, E |
+| S4-22 | Keyboard only: reach a row, open it with Enter, edit fields, close with Escape, focus returns to the row. | E |
+| S4-23 | On a phone the drawer fills the screen with safe-area padding; the list has no sideways scroll. | E |
+| S4-24 | The list and the open drawer pass axe in both themes. | A |
+| S4-25 | Empty project: the list shows the "No tasks yet" state. | E |
+
+### M1 step 5: Quick-add, filters, search and shortcuts
+
+Delivers LLD-frontend 4.6 (title-only quick-add), the basic filters and search, and the core shortcuts.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S5-01 | Quick-add at the top of a group creates a task in that status; Enter creates and keeps focus for the next one. | E |
+| S5-02 | Escape cancels quick-add; an empty title creates nothing. | E |
+| S5-03 | A second Enter while the first create is pending does not create a duplicate. | C |
+| S5-04 | `c` opens quick-add from anywhere in a project. | E |
+| S5-05 | Quick-add is not focused automatically on touch screens (no keyboard pop-up). | E |
+| S5-06 | Filter by status, priority, label and due date; filters combine; the URL holds them. | E |
+| S5-07 | A filtered deep link restores the same filters; invalid values in the URL are ignored. | U, E |
+| S5-08 | Text search matches title and description, ignoring case. | E |
+| S5-09 | `/` focuses search; Escape clears and leaves it. | E |
+| S5-10 | Single-key shortcuts never fire while typing in an input, textarea or editable area. | E |
+| S5-11 | Shortcuts can be turned off in settings and then do nothing (WCAG 2.1.4). | E |
+| S5-12 | Filter changes replace the history entry; back does not step through every filter change. | E |
+| S5-13 | "No tasks match" state with a way to clear filters. | E |
+| S5-14 | Filter bar and quick-add pass axe in both themes. | A |
+
+### M1 step 6: Board view and drag-and-drop
+
+Delivers LLD-frontend 4.4 and section 6.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S6-01 | One column per status with name, count from the board query and first 30 cards. | E |
+| S6-02 | "Load more" in a column loads the next page without duplicates. | E |
+| S6-03 | Drag a card within a column and to another column with the mouse; the order survives a reload. | E |
+| S6-04 | Drag with touch (long press) on a phone-sized screen. | E |
+| S6-05 | Move a card with the keyboard only (pick up, arrow keys, drop, cancel with Escape); moves are announced. | E |
+| S6-06 | "Move to…" menu moves a card without dragging. | E |
+| S6-07 | Placement maths: a drop between two cards produces the right status, after and before ids. | U |
+| S6-08 | A failed move rolls the card back and shows an error. | U, C |
+| S6-09 | Quick moves of the same card are applied in order (per-task queue). | U |
+| S6-10 | With filters on, reordering within a column is off (with a hint), moving between columns still works. | E |
+| S6-11 | A card is a single link with an accessible name such as "WEB-12, title, status In progress, priority High, due 3 Nov". | E |
+| S6-12 | Due chips: red when overdue, amber within 2 days, based on the viewer's local date. | U |
+| S6-13 | Phones show one column at a time with a column switcher. | E |
+| S6-14 | The board scrolls sideways inside itself only; the page never does. | E |
+| S6-15 | Moving into Done sets completion; moving out clears it. | E |
+| S6-16 | Board passes axe in both themes, including while a card is picked up. | A |
+
+### M1 step 7: Essentials pass
+
+| ID | Scenario | Level |
+|---|---|---|
+| S7-01 | Every screen has one `h1`, ordered headings and the header, nav and main landmarks. | A, E |
+| S7-02 | Every screen and dialog passes axe in both themes (full sweep). | A |
+| S7-03 | Every screen works at 320 px width and 200% text size. | E, M |
+| S7-04 | Tablet (768 px) layout: overlay menu, board columns scroll, drawer overlays. | E |
+| S7-05 | `?failRate=0.1` and `?latency=300` switches exist; every screen shows its error state with "Try again", and loading skeletons appear. | E |
+| S7-06 | The demo build sends a content security policy that blocks inline scripts other than the theme script's hash. | E |
+| S7-07 | Keyboard-only run through the golden path with shortcuts turned off. | E |
+| S7-08 | `web-design-guidelines` review: every finding fixed or recorded. | M |
+| S7-09 | Firefox and WebKit smoke run of the golden path. | E |
+| S7-10 | Visual review of every screen in light and dark on a real phone. | M |
+
+### M1 step 8: Demo gate
+
+| ID | Scenario | Level |
+|---|---|---|
+| S8-01 | The landing page links to the demo; the demo works when hosted on a plain static host (GitHub Pages). | E, M |
+| S8-02 | Logo and favicon appear in both themes. | M |
+| S8-03 | Landing page passes axe and has no sideways scroll on a phone. | A, E |
+| S8-04 | Feedback from 5 to 10 target users recorded; go, adjust or stop decided. | M |
+
+### Later milestones
+
+Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.
+
+| Milestone | Sources | Headline scenarios |
+|---|---|---|
+| M2 Server and database | LLD-backend 4, 11 | Data survives a server restart; the browser store and the HTTP API pass one conformance suite (K); 20 concurrent creates give gap-free numbers; concurrent moves never lose or duplicate tasks and never deadlock; stale text edits return 409; keyset pages have no duplicates or gaps; migrations run from empty and from the previous release; login and setup token flow. |
+| M2.5 Team | LLD-backend 4, 11; LLD-frontend 4.8 | Invite link works once (concurrent accepts give exactly one success); expired or revoked link is refused; roles limit actions per the permission matrix; the last owner cannot be removed; comments and history merge in the timeline; statuses editor and labels manager; axe on every screen. |
+| M3 Release | PLAN.md 8 | On a clean machine `docker compose up` works; custom domain; backup and restore; upgrade to a newer image keeps data; export imports into a fresh instance; runs in 1 vCPU and 1 GB with a seeded workspace; p95 list and board times on 10k tasks; dependency, licence and container scans. |
+| M5 Multi-tenant | LLD-backend 11 | Workspace A can never read or write workspace B's data, checked per endpoint, first in the app layer and again with row-level security on. |
+
+## 6. Gaps in finished steps
+
+These scenarios from steps 1 to 3 are not yet covered by a test. They are added in a "test catch-up" pull request **before step 4 starts**, so step 4 begins from a fully verified base:
+
+- **Step 1:** S1-07 (field validation), S1-11 (theme across tabs), S1-16 E (storage blocked in the browser), S1-17 (data across tabs), S1-20 (touch target sizes), S1-21 (manual gallery review, recorded).
+- **Step 3:** S3-03 (Escape and focus return), S3-05 (skip link), S3-06 (tooltips on focus), S3-07 (colour and description saved), S3-08 (cancel resets the form), S3-10 E (personal template), S3-11 E (counts on screen), S3-13 E (stale edit from a second tab), S3-16 (empty states), S3-20 (axe on open dialogs and menus).
+- **S3-21** depends on the failure switch planned in S7-05. It moves to step 7 rather than adding test-only hooks now.
