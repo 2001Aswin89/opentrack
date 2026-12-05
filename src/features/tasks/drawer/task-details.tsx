@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
-import { TextAreaField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
 import { IconButton } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
@@ -26,6 +25,7 @@ import { useRemoveTask, useTask } from "../queries";
 import { DrawerSkeleton } from "../task-skeletons";
 import { useTaskEdit } from "../use-task-edit";
 
+import { DescriptionField } from "./description-field";
 import { History } from "./history";
 import { Subtasks } from "./subtasks";
 import { useTextAutosave, type SaveState } from "./use-text-autosave";
@@ -291,14 +291,10 @@ function LoadedTask(props: DetailsProps & { task: Task }) {
           )}
         </dl>
 
-        <TextAreaField
-          label={t("drawer.description")}
-          name="description"
-          rows={5}
+        <DescriptionField
           value={text.description}
           readOnly={readOnly}
-          placeholder={readOnly ? undefined : t("drawer.descriptionPlaceholder")}
-          onChange={(event) => text.changeDescription(event.target.value)}
+          onChange={text.changeDescription}
           onBlur={text.flushDescription}
         />
 

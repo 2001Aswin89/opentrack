@@ -73,6 +73,35 @@ describe("task drawer text editing", () => {
     );
   });
 
+  it("S13-03 Preview saves at once and shows the text formatted; Write brings the text back", async () => {
+    const { local, user } = await setup();
+    await user.type(description(), "Call **Asha** first");
+    await user.click(screen.getByRole("tab", { name: "Preview" }));
+    // Leaving the text area saved it, without waiting for the pause.
+    await waitFor(async () =>
+      expect((await local.tasks.getByKey("WEB-1")).description).toBe("Call **Asha** first"),
+    );
+    expect((await screen.findByText("Asha")).tagName).toBe("STRONG");
+    await user.click(screen.getByRole("tab", { name: "Write" }));
+    expect(description()).toHaveProperty("value", "Call **Asha** first");
+  });
+
+  it("S13-03 an unsaved description still warns before leaving while previewed", async () => {
+    const { user } = await setup({ failUpdates: true });
+    await user.type(description(), "Not saved");
+    await user.click(screen.getByRole("tab", { name: "Preview" }));
+    await screen.findByText("Not saved");
+    const leaving = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
+  });
+
+  it("S13-04 an empty description previews as Nothing to preview", async () => {
+    const { user } = await setup();
+    await user.click(screen.getByRole("tab", { name: "Preview" }));
+    expect(screen.getByText("Nothing to preview")).toBeTruthy();
+  });
+
   it("S4-11 saves the title on Enter and refuses an empty title", async () => {
     const { local, user } = await setup();
     const title = screen.getByLabelText("Task title");

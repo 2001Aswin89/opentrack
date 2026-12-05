@@ -365,16 +365,16 @@ From LLD-frontend 4.6: `parseQuickAdd` is a pure function; unknown tokens stay i
 | S12-05 | While typing, a line under the field shows what the shortcuts will do; the created task has them, and its title is the text without them. | E | covered (`m15-quick-add.spec.ts`) |
 | S12-06 | Text made only of shortcuts creates nothing and asks for a title. | U, E | covered (`quick-add.test.ts`, `m15-quick-add.spec.ts`) |
 
-### M1.5 step 5: Markdown descriptions
+### M1.5 step 5: Markdown descriptions (done)
 
 Required for v0.1 (LLD-frontend 4.5) and frontend only. Scenarios written before building.
 
-| ID | Scenario | Level |
-|---|---|---|
-| S13-01 | The description has Write and Preview; Preview shows headings, emphasis, lists, task lists, links, quotes and code formatted. | C, E |
-| S13-02 | Raw HTML and scripts in a description show as text and never run; links open in a new tab with `rel="noopener noreferrer nofollow"`. | U |
-| S13-03 | Switching between Write and Preview keeps autosave, the unsaved-text warning and conflict handling as they were. | C |
-| S13-04 | An empty description previews as "Nothing to preview"; the preview passes axe in both themes. | E, A |
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S13-01 | The description has Write and Preview; Preview shows headings, emphasis, lists, task lists, links, quotes and code formatted. | C, E | covered (`markdown-text.test.tsx`, `m15-markdown.spec.ts`) |
+| S13-02 | Raw HTML and scripts in a description show as text and never run; links open in a new tab with `rel="noopener noreferrer nofollow"`. | U | covered (`markdown-text.test.tsx`) |
+| S13-03 | Switching between Write and Preview keeps autosave, the unsaved-text warning and conflict handling as they were. | C | covered (`task-details.test.tsx`) |
+| S13-04 | An empty description previews as "Nothing to preview"; the preview passes axe in both themes. | E, A | covered (`task-details.test.tsx`, `m15-markdown.spec.ts`) |
 
 ### Later milestones
 
