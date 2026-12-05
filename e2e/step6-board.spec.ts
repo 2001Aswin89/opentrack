@@ -22,7 +22,7 @@ type StoredTask = {
 };
 const storedTask = (page: Page, number: number) =>
   page.evaluate((n) => {
-    const data = JSON.parse(localStorage.getItem("opentrack.demo.v1") ?? "{}");
+    const data = JSON.parse(localStorage.getItem("plotstead.demo.v1") ?? "{}");
     const project = data.projects.find((p: { key: string }) => p.key === "MBW");
     return data.tasks.find(
       (t: StoredTask & { projectId: string }) => t.projectId === project.id && t.number === n,
@@ -188,7 +188,7 @@ test("S6-15 moving into Done sets the completion time; moving out clears it", as
 
 test("S6-16 the board passes axe while a card is picked up", async ({ page }) => {
   for (const theme of ["light", "dark"]) {
-    await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+    await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
     await openBoard(page);
     await card(page, "MBW-9").focus();
     await page.keyboard.press("Space");

@@ -14,7 +14,7 @@ import { connectDirect } from "../src/server/data/client.ts";
 import { migrate, readMigrations } from "../src/server/data/migrate.ts";
 
 const adminUrl =
-  process.env.TEST_DATABASE_URL || "postgres://opentrack:opentrack@localhost:5432/postgres";
+  process.env.TEST_DATABASE_URL || "postgres://plotstead:plotstead@localhost:5432/postgres";
 const port = process.env.SERVER_E2E_PORT ?? "3400";
 const name = `pm_e2e_${randomBytes(6).toString("hex")}`;
 

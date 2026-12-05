@@ -34,7 +34,7 @@ for (const theme of ["light", "dark"] as const) {
   test(`S46-01 the empty board has no WCAG 2.1 AA violations (${theme} theme)`, async ({
     page,
   }) => {
-    await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+    await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
     await page.goto("./");
     await main(page).getByRole("button", { name: "New project" }).first().click();
     const dialog = page.getByRole("dialog", { name: "New project" });

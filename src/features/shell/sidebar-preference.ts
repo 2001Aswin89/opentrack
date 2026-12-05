@@ -6,7 +6,7 @@ import { createStoredValue } from "@/lib/stored-value";
 
 /** Whether the desktop sidebar is shown, remembered in this browser (LLD-frontend 4.1). */
 
-const SIDEBAR_STORAGE_KEY = "opentrack.sidebar";
+const SIDEBAR_STORAGE_KEY = "plotstead.sidebar";
 const SIDEBAR_STATES = ["open", "closed"] as const;
 type SidebarState = (typeof SIDEBAR_STATES)[number];
 

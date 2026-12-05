@@ -78,7 +78,7 @@ export function DemoApp() {
   }));
   const [demoControls] = useState<DemoControls>(() => ({ resetData: async () => reset() }));
   // Settings, Your data: the same export the server writes, so the demo's projects can move to
-  // someone's own OpenTrack (S45).
+  // someone's own Plotstead (S45).
   const [dataExport] = useState<DataExport>(() => ({
     kind: "file",
     create: () => {
@@ -90,7 +90,7 @@ export function DemoApp() {
       });
       return new Blob([JSON.stringify(document, null, 2)], { type: "application/json" });
     },
-    fileName: () => `opentrack-export-${localIsoDate(new Date())}.json`,
+    fileName: () => `plotstead-export-${localIsoDate(new Date())}.json`,
   }));
 
   useEffect(() => {

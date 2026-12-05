@@ -1,4 +1,4 @@
-# HTTPS in front of OpenTrack (docker compose --profile https). Caddy gets and renews the
+# HTTPS in front of Plotstead (docker compose --profile https). Caddy gets and renews the
 # certificate for DOMAIN by itself; point the domain's DNS at this machine first, and set
 # TRUST_PROXY=true in docker/.env so the app believes the forwarded host.
 {$DOMAIN} {

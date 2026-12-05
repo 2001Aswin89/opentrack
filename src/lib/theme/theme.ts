@@ -8,7 +8,7 @@ export const THEME_PREFERENCES = ["system", "light", "dark"] as const;
 export type ThemePreference = (typeof THEME_PREFERENCES)[number];
 export type ResolvedTheme = "light" | "dark";
 
-export const THEME_STORAGE_KEY = "opentrack.theme";
+export const THEME_STORAGE_KEY = "plotstead.theme";
 export const DEFAULT_THEME_PREFERENCE: ThemePreference = "system";
 export const DARK_CLASS = "dark";
 export const DARK_MEDIA_QUERY = "(prefers-color-scheme: dark)";

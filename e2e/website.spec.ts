@@ -3,15 +3,15 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * M4 step 4: the project website (docs/TEST-PLAN.md S43-01 to S43-06). Like landing.spec.ts, the
- * site is built under /opentrack/ and pages are opened relative to /opentrack/demo/.
+ * site is built under /plotstead/ and pages are opened relative to /plotstead/demo/.
  */
 
 const LANDING = "../";
 const INSTALL = "../install/";
-const REPOSITORY = "https://github.com/2001Aswin89/opentrack";
+const REPOSITORY = "https://github.com/2001Aswin89/plotstead";
 
 async function useTheme(page: Page, theme: "light" | "dark") {
-  await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+  await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
 }
 
 async function axeViolations(page: Page) {
@@ -26,32 +26,32 @@ test("S43-01 Self-host it opens the install page, and the header and footer link
 }) => {
   await page.goto(LANDING);
   const hero = page.getByRole("main").getByRole("link", { name: "Self-host it" }).first();
-  await expect(hero).toHaveAttribute("href", "/opentrack/install/");
+  await expect(hero).toHaveAttribute("href", "/plotstead/install/");
   await expect(page.getByRole("banner").getByRole("link", { name: "Self-host it" })).toBeVisible();
   const footer = page.getByRole("contentinfo");
   await expect(footer.getByRole("link", { name: "Self-host it" })).toHaveAttribute(
     "href",
-    "/opentrack/install/",
+    "/plotstead/install/",
   );
   await expect(footer.getByRole("link", { name: "Self-hosting docs" })).toHaveAttribute(
     "href",
     `${REPOSITORY}/blob/main/docker/README.md`,
   );
   await hero.click();
-  await expect(page).toHaveURL(/\/opentrack\/install\/$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Install OpenTrack" })).toBeVisible();
+  await expect(page).toHaveURL(/\/plotstead\/install\/$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Install Plotstead" })).toBeVisible();
 });
 
 test("S43-02 the three steps show the commands and lead to the install page", async ({ page }) => {
   await page.goto(LANDING);
   const steps = page.getByRole("region", { name: "Run it in three steps" });
-  for (const title of ["Get OpenTrack", "Set a password", "Start it"]) {
+  for (const title of ["Get Plotstead", "Set a password", "Start it"]) {
     await expect(steps.getByRole("heading", { level: 3, name: title })).toBeVisible();
   }
   await expect(steps.getByText(`git clone ${REPOSITORY}.git`)).toBeVisible();
   await expect(steps.getByText("docker compose up -d --build")).toBeVisible();
   await steps.getByRole("link", { name: "Read the install guide" }).click();
-  await expect(page).toHaveURL(/\/opentrack\/install\/$/);
+  await expect(page).toHaveURL(/\/plotstead\/install\/$/);
 });
 
 test("S43-03 the install page shows both guides, sign-in note first, with links to GitHub", async ({
@@ -59,8 +59,8 @@ test("S43-03 the install page shows both guides, sign-in note first, with links 
 }) => {
   await page.goto(INSTALL);
   for (const [jump, heading] of [
-    ["On a server", "OpenTrack on a 1 GB virtual server"],
-    ["On your computer", "OpenTrack on your own computer"],
+    ["On a server", "Plotstead on a 1 GB virtual server"],
+    ["On your computer", "Plotstead on your own computer"],
   ] as const) {
     const guide = page.getByRole("region", { name: jump });
     await expect(guide.getByRole("heading", { level: 2, name: heading })).toBeVisible();
@@ -123,9 +123,9 @@ test.describe("without JavaScript", () => {
   test("S43-06 the install page reads in full without JavaScript", async ({ page }) => {
     await page.goto(INSTALL);
     for (const name of [
-      "Install OpenTrack",
-      "OpenTrack on a 1 GB virtual server",
-      "OpenTrack on your own computer",
+      "Install Plotstead",
+      "Plotstead on a 1 GB virtual server",
+      "Plotstead on your own computer",
       "Everything else",
     ]) {
       await expect(page.getByRole("heading", { name })).toBeVisible();
@@ -151,7 +151,7 @@ for (const theme of ["light", "dark"] as const) {
   }) => {
     await useTheme(page, theme);
     await page.goto(INSTALL);
-    await expect(page.getByRole("heading", { level: 1, name: "Install OpenTrack" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Install Plotstead" })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
   });
 }

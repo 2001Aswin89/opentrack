@@ -1,10 +1,10 @@
-# OpenTrack with its database (docs: docker/README.md). From this folder:
+# Plotstead with its database (docs: docker/README.md). From this folder:
 #
 #   cp .env.example .env      # then set POSTGRES_PASSWORD (and DOMAIN for HTTPS)
 #   docker compose up -d      # http://localhost:3000
 #   docker compose --profile https up -d    # with Caddy and automatic HTTPS on DOMAIN
 #
-# The data lives in the opentrack-data volume; back it up with docker/README.md's commands.
+# The data lives in the plotstead-data volume; back it up with docker/README.md's commands.
 services:
   db:
     image: postgres:17-alpine
@@ -12,12 +12,12 @@ services:
     # POSTGRES_PASSWORD comes from docker/.env; without it Postgres refuses to start and says so.
     env_file: .env
     environment:
-      POSTGRES_USER: opentrack
-      POSTGRES_DB: opentrack
+      POSTGRES_USER: plotstead
+      POSTGRES_DB: plotstead
     volumes:
-      - opentrack-data:/var/lib/postgresql/data
+      - plotstead-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U opentrack -d opentrack"]
+      test: ["CMD-SHELL", "pg_isready -U plotstead -d plotstead"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -25,7 +25,7 @@ services:
     command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=50"]
 
   app:
-    image: ${OPENTRACK_IMAGE:-ghcr.io/2001aswin89/opentrack:latest}
+    image: ${PLOTSTEAD_IMAGE:-ghcr.io/2001aswin89/plotstead:latest}
     build:
       context: ..
     restart: unless-stopped
@@ -36,7 +36,7 @@ services:
     # are set or defaulted by Compose itself.
     env_file: .env
     environment:
-      DATABASE_URL: postgres://opentrack:${POSTGRES_PASSWORD}@db:5432/opentrack
+      DATABASE_URL: postgres://plotstead:${POSTGRES_PASSWORD}@db:5432/plotstead
       TRUST_PROXY: ${TRUST_PROXY:-false}
       DB_POOL_MAX: ${DB_POOL_MAX:-10}
       MAINTENANCE_ENABLED: ${MAINTENANCE_ENABLED:-true}
@@ -67,6 +67,6 @@ services:
       - caddy-config:/config
 
 volumes:
-  opentrack-data:
+  plotstead-data:
   caddy-data:
   caddy-config:

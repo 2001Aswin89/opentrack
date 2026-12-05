@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 /** The untranslated-text warnings (eslint.config.mjs; TEST-PLAN S14-01, S14-02). */
 
 const eslint = new ESLint({ cwd: process.cwd() });
-const TEXT_RULES = ["react/jsx-no-literals", "opentrack/attribute-text"];
+const TEXT_RULES = ["react/jsx-no-literals", "plotstead/attribute-text"];
 
 async function warnings(code, filePath = "src/features/example/example.tsx") {
   const [result] = await eslint.lintText(code, { filePath });

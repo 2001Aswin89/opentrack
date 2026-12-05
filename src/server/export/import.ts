@@ -33,16 +33,16 @@ export function upgradeExport(
   current = EXPORT_SCHEMA_VERSION,
 ): Document {
   if (input === null || typeof input !== "object" || Array.isArray(input)) {
-    throw new ImportError("The file is not an OpenTrack export.");
+    throw new ImportError("The file is not an Plotstead export.");
   }
   let document = input as Document;
   const version = document.schemaVersion;
   if (!Number.isInteger(version) || version < 1) {
-    throw new ImportError("The file is not an OpenTrack export: it has no schemaVersion.");
+    throw new ImportError("The file is not an Plotstead export: it has no schemaVersion.");
   }
   if (version > current) {
     throw new ImportError(
-      `The export is schema version ${version}; this version of OpenTrack reads up to ${current}. Upgrade OpenTrack first.`,
+      `The export is schema version ${version}; this version of Plotstead reads up to ${current}. Upgrade Plotstead first.`,
     );
   }
   for (let from = version; from < current; from += 1) {

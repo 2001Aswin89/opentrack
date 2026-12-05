@@ -25,7 +25,7 @@ Date: 2026-10-22. The app was checked against the `redesign-existing-projects` c
 
 ## Deliberate differences from the checklist
 
-| Checklist suggestion | OpenTrack | Why |
+| Checklist suggestion | Plotstead | Why |
 |---|---|---|
 | Grain, noise, background images, mesh gradients, glass effects, spotlight borders | Flat surfaces | DESIGN.md 2: calm over clever, content first. A work tool used all day should not decorate its background. |
 | Staggered entrances, scroll reveals, parallax, spring physics, smooth-scroll inertia | Motion only as feedback | DESIGN.md 8: no entrance animations, no scroll effects. |

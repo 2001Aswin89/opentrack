@@ -276,7 +276,7 @@ describe("S29-05 a broken file lands nothing", () => {
   it("refuses what is not an export, or a section that is not a list", async () => {
     const target = await addWorkspace(pool);
     for (const [document, message] of [
-      [[], /not an OpenTrack export/],
+      [[], /not an Plotstead export/],
       [{ hello: 1 }, /no schemaVersion/],
       [{ schemaVersion: 1, tasks: "many" }, /tasks must be a list of rows/],
     ] as const) {
@@ -296,7 +296,7 @@ describe("S29-06 schema versions", () => {
         workspaceId: target,
         document: { schemaVersion: EXPORT_SCHEMA_VERSION + 1 },
       }),
-    ).rejects.toThrow(/Upgrade OpenTrack first/);
+    ).rejects.toThrow(/Upgrade Plotstead first/);
   });
 });
 
@@ -320,7 +320,7 @@ describe("S29-07 GET /api/v1/export", () => {
     const response = await download();
     expect(response.status).toBe(200);
     expect(response.headers.get("content-disposition")).toBe(
-      'attachment; filename="opentrack-export-2026-11-03.json"',
+      'attachment; filename="plotstead-export-2026-11-03.json"',
     );
     const document = (await response.json()) as ExportDocument;
     expect(document).toEqual((await exported(workspaceId)).document);

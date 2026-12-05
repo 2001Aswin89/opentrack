@@ -3,7 +3,7 @@
 # its migrations when it starts. A test keeps every setting here one the server reads.
 services:
   - type: web
-    name: opentrack
+    name: plotstead
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: starter
@@ -11,7 +11,7 @@ services:
     envVars:
       - key: DATABASE_URL
         fromDatabase:
-          name: opentrack-db
+          name: plotstead-db
           property: connectionString
       # Render serves the app over HTTPS through its own proxy.
       - key: TRUST_PROXY
@@ -23,6 +23,6 @@ services:
         generateValue: true
 
 databases:
-  - name: opentrack-db
+  - name: plotstead-db
     plan: basic-256mb
     postgresMajorVersion: "17"

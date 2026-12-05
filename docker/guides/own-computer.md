@@ -1,9 +1,9 @@
-# OpenTrack on your own computer
+# Plotstead on your own computer
 
-About 15 minutes on Windows, macOS or Linux. Your data stays on your computer, and OpenTrack runs
+About 15 minutes on Windows, macOS or Linux. Your data stays on your computer, and Plotstead runs
 whenever Docker Desktop does.
 
-> **Your first sign-in.** The first time you open OpenTrack it asks for a setup token, which it
+> **Your first sign-in.** The first time you open Plotstead it asks for a setup token, which it
 > prints in its log when it first starts; step 4 shows where. These steps open it to your computer
 > only (`APP_BIND`), so other people on your network cannot reach it.
 
@@ -13,13 +13,13 @@ Download Docker Desktop from <https://www.docker.com/products/docker-desktop/> a
 with the defaults. Start it and wait until it says the engine is running. It needs about 6 GB of
 free disk space for the first build.
 
-## 2. Get OpenTrack
+## 2. Get Plotstead
 
 Open a terminal (on Windows, PowerShell; on macOS, Terminal) and run:
 
 ```bash
-git clone https://github.com/2001Aswin89/opentrack.git
-cd opentrack/docker
+git clone https://github.com/2001Aswin89/plotstead.git
+cd plotstead/docker
 ```
 
 No `git`? Download the ZIP from the repository's green Code button instead, unzip it and open a
@@ -45,13 +45,13 @@ docker compose logs app
 ```
 
 Enter it with your name, email, a password and your workspace's name; that makes your account and
-signs you in. OpenTrack starts again by itself whenever Docker Desktop starts.
+signs you in. Plotstead starts again by itself whenever Docker Desktop starts.
 
 ## 5. Stop, back up and upgrade
 
 - Stop it with `docker compose stop` and start it again with `docker compose start`, in the
   `docker` folder. Your data stays in Docker until you remove it on purpose.
-- Back up with Settings, Your data, Download export: one file that any OpenTrack installation can
+- Back up with Settings, Your data, Download export: one file that any Plotstead installation can
   load. [The main guide](../README.md#3-backups) also shows a full database dump.
 - To upgrade, back up first, then download the new version (`git pull`) and run
   `docker compose up -d --build` again.

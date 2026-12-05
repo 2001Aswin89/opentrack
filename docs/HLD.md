@@ -509,7 +509,7 @@ Each decision has its own record in [`docs/adr/`](adr/README.md): the context, t
 | No community forms ("build and forget" fails) | High | M4 handover work, co-maintainers before announcing, demo and docs, no-database contributor setup. |
 | Unclear positioning against existing OSS tools | High | Target user decided (freelancers and small businesses, low or zero cost); positioning statement and user feedback at the Demo gate. |
 | Target users can't or won't self-host | High | Non-expert install path (VPS guide, one-click templates, run-on-your-computer guide), small footprint, Demo gate question; Apache 2.0 lets community or partner hosts offer it if needed. |
-| Name collision ("OpenTrack" is used by several existing projects) | Medium | Final name settled in M0 after checking GitHub, npm and container registries. |
+| Name collision | Medium | Settled 2026-12-05: the working name "OpenTrack" was in use elsewhere, so the project became Plotstead after checking GitHub, npm and the web. |
 | Cross-tenant data leak in multi mode | Critical for SaaS operators | Three isolation layers, composite keys, RLS at M5, isolation test gate; multi mode unsupported before M5. |
 | Static demo infeasible with Next.js export | Medium | Spike in M1 step 1; fallback is a separate Vite build of the same screens. |
 | Dependency churn (Next.js, React, Tailwind, the auth library) | High over time | Automated update PRs, strong CI, module boundaries around replaceable libraries. |
@@ -524,7 +524,7 @@ Each decision has its own record in [`docs/adr/`](adr/README.md): the context, t
 
 ## 19. Open questions
 
-1. **Project name**: "OpenTrack" is proposed but collides with existing projects (PLAN section 7); settle in M0.
+1. **Project name**: settled on 2026-12-05 as Plotstead (PLAN section 7).
 2. **Positioning**: target user decided (freelancers and small businesses, low or zero cost); the positioning statement is validated at the Demo gate.
 3. **Backlog order after v0.1**: client sharing and time tracking first (PLAN section 6), confirmed at the Demo gate.
 4. **Demo hosting**: for example GitHub Pages under the project organisation.
@@ -574,7 +574,7 @@ Each decision has its own record in [`docs/adr/`](adr/README.md): the context, t
 | R37 | HLD reduced to decisions only; each design fact lives in one document |
 | R38 | Target user decided (freelancers and small businesses); footprint target 1 vCPU / 1 GB; non-expert install path; backlog reordered (client sharing, time tracking) |
 | R39 | Owner's dev environment: Docker Desktop |
-| R40 | Name "OpenTrack" proposed; collision with existing projects recorded as an open question |
+| R40 | Name "Plotstead" proposed; collision with existing projects recorded as an open question |
 | R41 | UI review against the installed design skills: DESIGN.md added as the single source for appearance and copy |
 | R42 | Verified palette (WCAG AA), ink primary buttons, single accent, nine named category colours stored by name instead of hex |
 | R43 | Geist fonts self-hosted; Phosphor icons replace Lucide; shadcn components restyled before use |

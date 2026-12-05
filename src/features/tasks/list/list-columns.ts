@@ -12,7 +12,7 @@ import { createStoredValue, type StoredValue } from "@/lib/stored-value";
 export const LIST_COLUMNS = ["key", "status", "priority", "assignee", "due", "updated"] as const;
 export type ListColumn = (typeof LIST_COLUMNS)[number];
 
-const STORAGE_PREFIX = "opentrack.columns.";
+const STORAGE_PREFIX = "plotstead.columns.";
 const isColumn = (value: string): value is ListColumn =>
   (LIST_COLUMNS as readonly string[]).includes(value);
 

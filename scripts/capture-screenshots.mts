@@ -34,7 +34,7 @@ const SHOTS: Shot[] = [
     // Sidebar hidden and just wide enough for all four columns, so text stays legible when the
     // landing page scales the picture down.
     context: { viewport: { width: 1320, height: 600 }, deviceScaleFactor: 2 },
-    storage: { "opentrack.sidebar": "closed" },
+    storage: { "plotstead.sidebar": "closed" },
   },
   {
     // A task open on the board (S43-05); the subtask only shows once the drawer is open.
@@ -42,7 +42,7 @@ const SHOTS: Shot[] = [
     path: "/demo/#/projects/MBW/board?task=MBW-1",
     ready: "Menu grid for phones",
     context: { viewport: { width: 1200, height: 700 }, deviceScaleFactor: 2 },
-    storage: { "opentrack.sidebar": "closed" },
+    storage: { "plotstead.sidebar": "closed" },
   },
   {
     name: "phone-list",
@@ -81,7 +81,7 @@ try {
       const context = await browser.newContext({ ...shot.context, colorScheme: theme });
       await context.addInitScript(
         (entries) => entries.forEach(([key, value]) => localStorage.setItem(key, value)),
-        Object.entries({ ...shot.storage, "opentrack.theme": theme }),
+        Object.entries({ ...shot.storage, "plotstead.theme": theme }),
       );
       const page = await context.newPage();
       await page.goto(`${ORIGIN}${shot.path}`);

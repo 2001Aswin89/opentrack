@@ -33,7 +33,7 @@ const audit = async (page: Page) =>
 /** Audits the page in both themes. */
 async function auditBothThemes(page: Page) {
   for (const theme of ["light", "dark"]) {
-    await page.evaluate((value) => localStorage.setItem("opentrack.theme", value), theme);
+    await page.evaluate((value) => localStorage.setItem("plotstead.theme", value), theme);
     await page.reload();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect([theme, await audit(page)]).toEqual([theme, []]);
@@ -52,7 +52,7 @@ test("S58-09 a new instance is set up on its screen, and the owner signs out and
   page,
 }) => {
   await page.goto("/app");
-  await expect(page.getByRole("heading", { level: 1, name: "Set up OpenTrack" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Set up Plotstead" })).toBeVisible();
   await expect(page).toHaveTitle(/^Set up/);
   await auditBothThemes(page);
 
@@ -248,7 +248,7 @@ test("S29-10 settings download the workspace as an export file", async ({ page }
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download export" }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toMatch(/^opentrack-export-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(file.suggestedFilename()).toMatch(/^plotstead-export-\d{4}-\d{2}-\d{2}\.json$/);
   const path = await file.path();
   const { readFile } = await import("node:fs/promises");
   const document = JSON.parse(await readFile(path, "utf8")) as {
@@ -321,7 +321,7 @@ test("S61-08 the owner invites someone, assigns them a task, and they comment on
   // Another browser, signed in as nobody, opens the link and joins.
   const ravi = await (await browser.newContext()).newPage();
   await ravi.goto(link);
-  await expect(ravi.getByRole("heading", { level: 1, name: "Join on OpenTrack" })).toBeVisible();
+  await expect(ravi.getByRole("heading", { level: 1, name: "Join on Plotstead" })).toBeVisible();
   await expect(ravi.getByText(`You're invited to ${OWNER.workspace} as member.`)).toBeVisible();
   await ravi.getByLabel("Your name").fill(RAVI.name);
   await ravi.getByLabel("Email").fill(RAVI.email);
@@ -427,6 +427,6 @@ test("S61-09 Members and the join page have no WCAG 2.1 AA violations", async ({
 
   const someone = await (await browser.newContext()).newPage();
   await someone.goto(link);
-  await expect(someone.getByRole("heading", { level: 1, name: "Join on OpenTrack" })).toBeVisible();
+  await expect(someone.getByRole("heading", { level: 1, name: "Join on Plotstead" })).toBeVisible();
   await auditBothThemes(someone);
 });

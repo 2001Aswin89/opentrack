@@ -60,12 +60,12 @@ test("S44-04 pages that do not exist name the tab after themselves", async ({ pa
   await expect(page).toHaveTitle(/^Malabar Bakes website/);
   await page.goto("./#/no/such/page");
   await expect(main(page).getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
-  await expect(page).toHaveTitle("Page not found · OpenTrack demo");
+  await expect(page).toHaveTitle("Page not found · Plotstead demo");
   await page.goto("./#/projects/NOPE/board");
   await expect(
     main(page).getByRole("heading", { level: 1, name: "Project not found" }),
   ).toBeVisible();
-  await expect(page).toHaveTitle("Project not found · OpenTrack demo");
+  await expect(page).toHaveTitle("Project not found · Plotstead demo");
 });
 
 test("S44-05 a project that does not exist offers the way back", async ({ page }) => {

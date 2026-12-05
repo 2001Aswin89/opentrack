@@ -13,7 +13,7 @@ import { SAVED_VIEWS_MAX, SavedViewSchema, type SavedView } from "@/shared/schem
  * they describe a moment, not a way of looking at the work.
  */
 
-const STORAGE_PREFIX = "opentrack.views.";
+const STORAGE_PREFIX = "plotstead.views.";
 const EMPTY = "[]";
 
 /** The query string a state saves as; equal states give equal strings. */

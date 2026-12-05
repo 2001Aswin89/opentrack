@@ -25,7 +25,7 @@ const RATE_LIMIT_MAX_KEYS = 50_000;
 const RATE_LIMIT_IDLE_MS = 15 * 60_000;
 
 type Running = { pool: Pool; handle: (request: Request) => Promise<Response> };
-const store = globalThis as typeof globalThis & { __opentrack?: Running };
+const store = globalThis as typeof globalThis & { __plotstead?: Running };
 
 function start(): Running {
   const database = loadDatabaseSettings();
@@ -70,7 +70,7 @@ function start(): Running {
 /** Answers an API request; a missing or malformed setting is a clear 503, not a crash. */
 export async function handleApi(request: Request): Promise<Response> {
   try {
-    store.__opentrack ??= start();
+    store.__plotstead ??= start();
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return new Response(
@@ -85,5 +85,5 @@ export async function handleApi(request: Request): Promise<Response> {
       },
     );
   }
-  return store.__opentrack.handle(request);
+  return store.__plotstead.handle(request);
 }

@@ -40,7 +40,7 @@ for (const theme of ["light", "dark"]) {
           .analyze()
       ).violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`);
 
-    await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+    await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
     await page.goto("./#/projects/MBW/list?task=MBW-1");
     const comments = drawer(page).getByRole("region", { name: "Comments" });
     await comments.getByLabel("Add a comment").fill("A note");

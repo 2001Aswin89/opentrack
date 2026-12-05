@@ -1,10 +1,10 @@
-# OpenTrack on a 1 GB virtual server
+# Plotstead on a 1 GB virtual server
 
 About 20 minutes, no earlier experience with servers needed. Any host's smallest Linux server
-works (1 vCPU, 1 GB of memory, 25 GB of disk); OpenTrack and its database use about 110 MB when
+works (1 vCPU, 1 GB of memory, 25 GB of disk); Plotstead and its database use about 110 MB when
 idle and under 200 MB when busy. These steps use Ubuntu 24.04.
 
-> **Your first sign-in.** The first time you open OpenTrack it asks for a setup token, which it
+> **Your first sign-in.** The first time you open Plotstead it asks for a setup token, which it
 > prints in its log when it first starts; step 4 shows where. These steps keep the app open only on
 > the server itself (`APP_BIND`), reached from your computer through an SSH tunnel. To reach it
 > from anywhere instead, give it a domain with HTTPS ([the main guide](../README.md), section 2)
@@ -38,11 +38,11 @@ fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /
 echo '/swapfile none swap sw 0 0' >> /etc/fstab
 ```
 
-## 3. Start OpenTrack
+## 3. Start Plotstead
 
 ```bash
-git clone https://github.com/2001Aswin89/opentrack.git
-cd opentrack/docker
+git clone https://github.com/2001Aswin89/plotstead.git
+cd plotstead/docker
 cp .env.example .env
 sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
 docker compose up -d --build
@@ -63,11 +63,11 @@ Then open <http://localhost:3000/app> in your browser. It asks for the setup tok
 server, this shows it:
 
 ```bash
-cd /root/opentrack/docker && docker compose logs app | grep -A 2 "setup token"
+cd /root/plotstead/docker && docker compose logs app | grep -A 2 "setup token"
 ```
 
 Enter it with your name, email, a password and your workspace's name; that makes your account and
-signs you in. Close the tunnel with Ctrl+C when you are done; OpenTrack keeps running on the server.
+signs you in. Close the tunnel with Ctrl+C when you are done; Plotstead keeps running on the server.
 
 ## 5. Keep it safe
 
@@ -75,14 +75,14 @@ signs you in. Close the tunnel with Ctrl+C when you are done; OpenTrack keeps ru
 
   ```bash
   mkdir -p /root/backups
-  (crontab -l 2>/dev/null; echo '0 3 * * * cd /root/opentrack/docker && docker compose exec -T db pg_dump -U opentrack -Fc opentrack > /root/backups/opentrack-$(date +\%F).dump') | crontab -
+  (crontab -l 2>/dev/null; echo '0 3 * * * cd /root/plotstead/docker && docker compose exec -T db pg_dump -U plotstead -Fc plotstead > /root/backups/plotstead-$(date +\%F).dump') | crontab -
   ```
 
   Copy the files off the server from time to time, for example with
   `scp root@203.0.113.10:/root/backups/* .` from your computer.
 - **Upgrades:** back up first, then `git pull` and `docker compose up -d --build` in
-  `/root/opentrack/docker` ([the main guide](../README.md#4-upgrading) has the details).
-- **Moving elsewhere:** Settings, Your data, Download export gives one file that any OpenTrack
+  `/root/plotstead/docker` ([the main guide](../README.md#4-upgrading) has the details).
+- **Moving elsewhere:** Settings, Your data, Download export gives one file that any Plotstead
   installation can load.
 
 Everything else, settings included, is in [the main guide](../README.md).

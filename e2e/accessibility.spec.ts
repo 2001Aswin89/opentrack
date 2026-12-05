@@ -115,7 +115,7 @@ for (const theme of THEMES) {
     }) => {
       if (screen.empty) await useDemoData(page, bigProjectData(0));
       if (screen.phone) await page.setViewportSize({ width: 375, height: 812 });
-      await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+      await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
       await page.goto(screen.path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       // Failed loads are retried twice before the error shows.
@@ -288,7 +288,7 @@ for (const theme of THEMES) {
       page,
     }) => {
       if (state.phone) await page.setViewportSize({ width: 375, height: 812 });
-      await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+      await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
       await page.goto(state.path);
       // The page's heading element (an open modal hides it from the accessibility tree).
       await expect(page.locator("main h1")).toBeVisible();

@@ -85,7 +85,7 @@ function instance(overrides: Partial<ApiDeps> = {}) {
         method,
         headers: {
           "content-type": "application/json",
-          ...(init.session ? { cookie: `opentrack_session=${init.session}` } : {}),
+          ...(init.session ? { cookie: `plotstead_session=${init.session}` } : {}),
           ...init.headers,
         },
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
@@ -96,7 +96,7 @@ function instance(overrides: Partial<ApiDeps> = {}) {
 
 /** The session token a response set. */
 function sessionOf(response: Response): string {
-  const match = /opentrack_session=([^;]*)/.exec(response.headers.get("set-cookie") ?? "");
+  const match = /plotstead_session=([^;]*)/.exec(response.headers.get("set-cookie") ?? "");
   if (!match?.[1]) throw new Error("No session cookie was set");
   return match[1];
 }
@@ -189,7 +189,7 @@ describe("S58-04 first-run setup", () => {
   });
 
   it("keeps a workspace made before sign-in, with its projects, and names it", async () => {
-    const workspaceId = await addWorkspace(pool, "OpenTrack");
+    const workspaceId = await addWorkspace(pool, "Plotstead");
     await addProject(pool, workspaceId, "WEB");
     const { api, session } = await setUp();
     const me = await json(await api.send("GET", "/me", { session }));
@@ -229,7 +229,7 @@ describe("S58-05 signing in, and routes that need it", () => {
     });
     expect(signedIn.status).toBe(204);
     expect(signedIn.headers.get("set-cookie")).toMatch(
-      /^opentrack_session=[\w-]{43}; Path=\/; Max-Age=2592000; HttpOnly; SameSite=Lax$/,
+      /^plotstead_session=[\w-]{43}; Path=\/; Max-Age=2592000; HttpOnly; SameSite=Lax$/,
     );
     expect((await api.send("GET", "/me", { session: sessionOf(signedIn) })).status).toBe(200);
 
@@ -289,7 +289,7 @@ describe("S58-06 sessions", () => {
     const { api, session } = await setUp();
     const out = await api.send("POST", "/auth/sign-out", { session });
     expect(out.status).toBe(204);
-    expect(out.headers.get("set-cookie")).toMatch(/^opentrack_session=; Path=\/; Max-Age=0;/);
+    expect(out.headers.get("set-cookie")).toMatch(/^plotstead_session=; Path=\/; Max-Age=0;/);
     expect((await api.send("GET", "/me", { session })).status).toBe(401);
     // Signing out without a session is harmless.
     expect((await api.send("POST", "/auth/sign-out")).status).toBe(204);

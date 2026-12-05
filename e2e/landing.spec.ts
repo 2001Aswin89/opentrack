@@ -3,8 +3,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /**
  * M1 step 8: the landing page and the static site (docs/TEST-PLAN.md, S8-01 to S8-11). The tests
- * build the site under /opentrack/, like a GitHub Pages project site (playwright.config.ts), and
- * open demo pages relative to /opentrack/demo/, so the landing page is "../".
+ * build the site under /plotstead/, like a GitHub Pages project site (playwright.config.ts), and
+ * open demo pages relative to /plotstead/demo/, so the landing page is "../".
  */
 
 const LANDING = "../";
@@ -24,14 +24,14 @@ const loaded = (image: Locator) =>
   image.evaluate((el: HTMLImageElement) => (el.complete ? el.naturalWidth : 0));
 
 async function useTheme(page: Page, theme: "light" | "dark") {
-  await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+  await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
 }
 
 test("S8-01 the landing page leads to the demo", async ({ page }) => {
   await page.goto(LANDING);
   await expect(heroHeading(page)).toBeVisible();
   await demoLink(page).click();
-  await expect(page).toHaveURL(/\/opentrack\/demo\/$/);
+  await expect(page).toHaveURL(/\/plotstead\/demo\/$/);
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Malabar Bakes website/ }).first()).toBeVisible();
 });
@@ -54,17 +54,17 @@ test("S8-05 under a base path every file loads, folders redirect and missing pag
     .evaluateAll((links) => links.map((link) => (link as HTMLLinkElement).href));
   expect(icons).toHaveLength(3);
   for (const href of icons) {
-    expect(href).toContain("/opentrack/");
+    expect(href).toContain("/plotstead/");
     expect((await page.request.get(href)).status(), href).toBe(200);
   }
   expect(failed).toEqual([]);
 
   // A folder address without its slash is redirected, as GitHub Pages does.
-  await page.goto("/opentrack/demo");
-  await expect(page).toHaveURL(/\/opentrack\/demo\/$/);
+  await page.goto("/plotstead/demo");
+  await expect(page).toHaveURL(/\/plotstead\/demo\/$/);
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
 
-  const missing = await page.goto("/opentrack/no/such/page");
+  const missing = await page.goto("/plotstead/no/such/page");
   expect(missing?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
   await page.getByRole("link", { name: "Go to the home page" }).click();
@@ -109,7 +109,7 @@ test.describe("without JavaScript", () => {
     await expect.poll(() => loaded(board)).toBeGreaterThan(0);
 
     const demo = await demoLink(page).getAttribute("href");
-    expect(demo).toBe("/opentrack/demo/");
+    expect(demo).toBe("/plotstead/demo/");
     expect((await page.request.get(demo!)).status()).toBe(200);
   });
 });
@@ -142,14 +142,14 @@ test("S8-09 a shared link shows a title, description and a 1200 x 630 image", as
   await page.goto(LANDING);
   const meta = (key: string) =>
     page.locator(`meta[property="${key}"], meta[name="${key}"]`).getAttribute("content");
-  expect(await meta("og:title")).toBe(`OpenTrack: ${HERO.toLowerCase()}`);
+  expect(await meta("og:title")).toBe(`Plotstead: ${HERO.toLowerCase()}`);
   expect(await meta("og:description")).toContain("for freelancers and small businesses");
   expect(await meta("og:image:width")).toBe("1200");
   expect(await meta("og:image:height")).toBe("630");
   expect(await meta("twitter:card")).toBe("summary_large_image");
-  // Absolute, because previews are fetched by other sites (OPENTRACK_SITE_URL is set for the tests).
+  // Absolute, because previews are fetched by other sites (PLOTSTEAD_SITE_URL is set for the tests).
   const image = await meta("og:image");
-  expect(image).toBe("http://localhost:4173/opentrack/og-image.png");
+  expect(image).toBe("http://localhost:4173/plotstead/og-image.png");
   const response = await page.request.get(image!);
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toBe("image/png");
@@ -157,8 +157,8 @@ test("S8-09 a shared link shows a title, description and a 1200 x 630 image", as
 
 test("S8-10 the demo links back to the landing page", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("link", { name: "About OpenTrack" }).click();
-  await expect(page).toHaveURL(/\/opentrack\/$/);
+  await page.getByRole("link", { name: "About Plotstead" }).click();
+  await expect(page).toHaveURL(/\/plotstead\/$/);
   await expect(heroHeading(page)).toBeVisible();
 });
 
@@ -209,7 +209,7 @@ for (const theme of ["light", "dark"] as const) {
 }
 
 test("S8-03 the 404 page has no WCAG 2.1 AA violations", async ({ page }) => {
-  await page.goto("/opentrack/missing");
+  await page.goto("/plotstead/missing");
   await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

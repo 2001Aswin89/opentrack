@@ -10,7 +10,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Remove Tailwind's built-in colour palette and scales, so only OpenTrack tokens exist.
+ * Remove Tailwind's built-in colour palette and scales, so only Plotstead tokens exist.
  * A class such as bg-blue-600 simply does not compile.
  */
 @theme {

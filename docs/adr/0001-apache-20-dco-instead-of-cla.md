@@ -10,11 +10,11 @@ The project must stay free to self-host, fork and offer as a service, and contri
 
 ## Decision
 
-OpenTrack is licensed under Apache 2.0, which also grants a patent licence. Contributors sign off their commits under the Developer Certificate of Origin instead of signing a CLA. There is no mechanism that asks permission before running OpenTrack as a service.
+Plotstead is licensed under Apache 2.0, which also grants a patent licence. Contributors sign off their commits under the Developer Certificate of Origin instead of signing a CLA. There is no mechanism that asks permission before running Plotstead as a service.
 
 ## Consequences
 
-Anyone, including competitors, may host OpenTrack commercially. The licence grants no trademark rights, so the name and logo need their own policy.
+Anyone, including competitors, may host Plotstead commercially. The licence grants no trademark rights, so the name and logo need their own policy.
 
 ## Where the code stands
 

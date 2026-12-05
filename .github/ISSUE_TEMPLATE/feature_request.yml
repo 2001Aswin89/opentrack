@@ -1,5 +1,5 @@
 name: Feature request
-description: Something OpenTrack could do for you.
+description: Something Plotstead could do for you.
 labels: [enhancement]
 body:
   - type: textarea

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# The OpenTrack server image (LLD-backend 10.1): Next.js standalone output, run as a non-root
+# The Plotstead server image (LLD-backend 10.1): Next.js standalone output, run as a non-root
 # user, migrations applied at start (MIGRATE_ON_BOOT=false turns that off). docker/README.md
 # says how to run it; docker/docker-compose.yml runs it with Postgres.
 
@@ -12,7 +12,7 @@ RUN npm ci --ignore-scripts
 
 FROM deps AS build
 COPY . .
-ENV OPENTRACK_STANDALONE=1 NEXT_TELEMETRY_DISABLED=1
+ENV PLOTSTEAD_STANDALONE=1 NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 # Only what runs: the start script, the command line and the migrations need these too.
@@ -23,9 +23,9 @@ RUN npm ci --omit=dev --ignore-scripts
 
 FROM ${NODE_IMAGE} AS runtime
 ARG VERSION=dev
-LABEL org.opencontainers.image.title="OpenTrack" \
+LABEL org.opencontainers.image.title="Plotstead" \
       org.opencontainers.image.description="Self-hosted project and task tracking" \
-      org.opencontainers.image.source="https://github.com/2001Aswin89/opentrack" \
+      org.opencontainers.image.source="https://github.com/2001Aswin89/plotstead" \
       org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.version="${VERSION}"
 WORKDIR /app

@@ -14,7 +14,7 @@ test("S50-04 the sidebar opens Upcoming, grouped by when tasks are due", async (
     .click();
   await expect(page).toHaveURL(/#\/upcoming$/);
   await expect(main(page).getByRole("heading", { level: 1, name: "Upcoming" })).toBeVisible();
-  await expect(page).toHaveTitle("Upcoming · OpenTrack demo");
+  await expect(page).toHaveTitle("Upcoming · Plotstead demo");
 
   // The samples are due relative to the day they were made: one task yesterday, one today.
   const overdue = group(page, /^Overdue/);
@@ -47,7 +47,7 @@ test("S50-04 with nothing due, Upcoming says so", async ({ page }) => {
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
     localStorage.setItem(
-      "opentrack.demo.v1",
+      "plotstead.demo.v1",
       JSON.stringify({
         schemaVersion: 3,
         projects: [],
@@ -65,7 +65,7 @@ test("S50-04 with nothing due, Upcoming says so", async ({ page }) => {
 
 for (const theme of ["light", "dark"] as const) {
   test(`S50-05 Upcoming has no WCAG 2.1 AA violations (${theme} theme)`, async ({ page }) => {
-    await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+    await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
     await page.goto("./#/upcoming");
     await expect(group(page, /^Overdue/)).toBeVisible();
     const results = await new AxeBuilder({ page })

@@ -13,7 +13,7 @@ import { pathToRoute, routeToLocation, type Route, type SearchInit } from "./rou
  */
 
 /** Sent after this module changes the address, since pushState itself announces nothing. */
-const CHANGE_EVENT = "opentrack:navigate";
+const CHANGE_EVENT = "plotstead:navigate";
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener("popstate", onChange);

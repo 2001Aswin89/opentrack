@@ -118,7 +118,7 @@ test("S56-04 Delete asks once, deletes them all, and Undo restores them", async 
 
 for (const theme of ["light", "dark"] as const) {
   test(`S56-05 a selection has no WCAG 2.1 AA violations (${theme} theme)`, async ({ page }) => {
-    await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+    await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
     await page.goto("./#/projects/MBW/list");
     await select(page, "MBW-5").check();
     await expect(bar(page)).toBeVisible();

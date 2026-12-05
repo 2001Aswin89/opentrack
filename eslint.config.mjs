@@ -79,13 +79,13 @@ const eslintConfig = defineConfig([
   {
     files: ["src/**/*.tsx"],
     ignores: ["src/**/*.test.tsx"],
-    plugins: { opentrack: textPlugin },
+    plugins: { plotstead: textPlugin },
     rules: {
       "react/jsx-no-literals": [
         "warn",
         { noStrings: true, ignoreProps: true, allowedStrings: ALLOWED_TEXT },
       ],
-      "opentrack/attribute-text": "warn",
+      "plotstead/attribute-text": "warn",
     },
   },
   {

@@ -12,7 +12,7 @@ import { DEMO_USER_ID, type DemoData } from "./local-data";
 /**
  * The demo's data as an export (TEST-PLAN S45-01): the same versioned document the server writes
  * (LLD-backend 4.8), so `workspace:import` loads what someone tried in the demo into their own
- * OpenTrack. Every row carries every column the format lists; the few the browser does not keep
+ * Plotstead. Every row carries every column the format lists; the few the browser does not keep
  * (who created a project or task, when a status or label was created) are filled in plainly.
  *
  * The workspace's name is left out on purpose: importing sets the receiving workspace's name from

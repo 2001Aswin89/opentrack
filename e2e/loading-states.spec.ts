@@ -104,7 +104,7 @@ test("L-07 with reduced motion the shimmer stands still", async ({ page }) => {
 
 for (const theme of ["light", "dark"] as const) {
   test(`L-08 loading placeholders pass axe (${theme} theme)`, async ({ page }) => {
-    await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+    await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
     await page.goto(`./?latency=4000#/projects/MBW/board`);
     await expect(
       page

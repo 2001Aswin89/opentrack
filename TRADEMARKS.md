@@ -1,8 +1,8 @@
 # Name and logo policy
 
-> **Draft for the project founder to confirm.** "OpenTrack" is a working name and may change
-> before the first release ([docs/naming-candidates.md](docs/naming-candidates.md)); this policy
-> applies to whatever the final name is, and to the logo.
+> **Draft for the project founder to confirm.** The project's name is Plotstead (chosen on
+> 2026-12-05, [docs/naming-candidates.md](docs/naming-candidates.md)); this policy applies to it
+> and to the logo.
 
 The [Apache License 2.0](LICENSE) lets anyone use, change, share and sell the code. It grants no
 rights to the project's name or logo (section 6 of the licence). This policy says how they may be
@@ -14,7 +14,7 @@ used, so that people can always tell the project's own releases from others.
   project, using its name in plain text.
 - Use the name and logo, unchanged, in articles, talks, videos, books and teaching about it.
 - Run the project's own, unmodified releases for themselves or others, including as a paid
-  service, and call it by its name ("we host OpenTrack for you").
+  service, and call it by its name ("we host Plotstead for you").
 - Keep the name in the code, file names and package names of a fork, where changing it would
   break things.
 

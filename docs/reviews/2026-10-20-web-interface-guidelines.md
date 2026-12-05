@@ -29,7 +29,7 @@ Date: 2026-10-20. Checked `src/components`, `src/features`, `src/app/globals.css
 
 ## Deliberate differences from the guidelines
 
-| Guideline | OpenTrack | Why |
+| Guideline | Plotstead | Why |
 |---|---|---|
 | Title Case for headings and buttons | Sentence case everywhere | DESIGN.md section 10: many languages have no title case, and translation is a goal. |
 | Virtualise large lists | Pages of 50 rows per group and 30 cards per column, and `content-visibility: auto` on list rows | Keeps the page light without virtualisation's cost to find-in-page and screen readers; full virtualisation waits for a measured need (LLD-frontend 4.3). Checked with 5,000 tasks (S7-15). |

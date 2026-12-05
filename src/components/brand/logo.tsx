@@ -4,7 +4,7 @@ import { t } from "@/lib/i18n";
 import mark from "./mark.json";
 
 /**
- * The OpenTrack mark (DESIGN.md 13): an open ring, the track, with a dot in its opening. The ring
+ * The Plotstead mark (DESIGN.md 13): an open ring, the track, with a dot in its opening. The ring
  * takes the text colour and the dot the accent, so it follows the theme; `mono` draws both in the
  * text colour. The same geometry (mark.json) produces the favicon and app icons
  * (scripts/build-brand.mjs).

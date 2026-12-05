@@ -135,7 +135,7 @@ test.describe("with no projects", () => {
     // Saved demo data with nothing in it: the sample projects are not added on top.
     await page.addInitScript(() =>
       localStorage.setItem(
-        "opentrack.demo.v1",
+        "plotstead.demo.v1",
         JSON.stringify({
           schemaVersion: 2,
           projects: [],

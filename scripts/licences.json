@@ -1,5 +1,5 @@
 {
-  "$comment": "Licence policy for production dependencies (scripts/check-licences.mjs, docs/TEST-PLAN.md S38). Allowed: permissive licences compatible with shipping OpenTrack under Apache-2.0. Exceptions: packages allowed by name, each with its reason; a trailing * matches a name prefix.",
+  "$comment": "Licence policy for production dependencies (scripts/check-licences.mjs, docs/TEST-PLAN.md S38). Allowed: permissive licences compatible with shipping Plotstead under Apache-2.0. Exceptions: packages allowed by name, each with its reason; a trailing * matches a name prefix.",
   "allowed": [
     "0BSD",
     "Apache-2.0",

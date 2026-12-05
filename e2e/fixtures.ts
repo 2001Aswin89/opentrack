@@ -3,7 +3,7 @@ import { generateNKeysBetween } from "fractional-indexing";
 
 /** Saved demo data for tests that need more than the sample projects. */
 
-const STORAGE_KEY = "opentrack.demo.v1";
+const STORAGE_KEY = "plotstead.demo.v1";
 const id = (prefix: number, n: number) =>
   `${String(prefix).padStart(8, "0")}-0000-7000-8000-${String(n).padStart(12, "0")}`;
 
