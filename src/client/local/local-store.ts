@@ -6,7 +6,7 @@ import { emptyDemoData, type DemoData } from "./local-data";
  * write, and storage is up to date before the user can open another tab.
  */
 
-export const DEMO_STORAGE_KEY = "opentrack.demo.v1";
+export const DEMO_STORAGE_KEY = "plotstead.demo.v1";
 
 /** The subset of the Web Storage API the store needs (window.localStorage satisfies it). */
 export interface KeyValueStorage {

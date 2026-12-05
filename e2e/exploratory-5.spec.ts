@@ -11,7 +11,7 @@ for (const view of ["list", "board"] as const) {
     await page.getByRole("button", { name: "Copy link to MBW-1" }).click();
     await expect(page.getByText("Link to MBW-1 copied.").first()).toBeVisible();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied.endsWith(`/opentrack/demo/#/projects/MBW/${view}?task=MBW-1`), copied).toBe(true);
+    expect(copied.endsWith(`/plotstead/demo/#/projects/MBW/${view}?task=MBW-1`), copied).toBe(true);
 
     // The link opens the same task.
     await page.goto(copied);

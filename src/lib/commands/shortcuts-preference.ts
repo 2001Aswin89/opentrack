@@ -8,7 +8,7 @@ import { createStoredValue } from "../stored-value";
  * Single-key shortcuts can be turned off (WCAG 2.1.4, DESIGN.md 11). Remembered in this browser.
  */
 
-const SHORTCUTS_STORAGE_KEY = "opentrack.shortcuts";
+const SHORTCUTS_STORAGE_KEY = "plotstead.shortcuts";
 const STATES = ["on", "off"] as const;
 type ShortcutsState = (typeof STATES)[number];
 

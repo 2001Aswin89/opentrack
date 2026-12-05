@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const THEME_KEY = "opentrack.theme";
+const THEME_KEY = "plotstead.theme";
 
 /** Click the visible option, as a user does (the radio input itself is visually hidden). */
 const themeOption = (page: Page, name: string) =>

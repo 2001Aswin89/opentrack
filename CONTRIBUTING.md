@@ -1,4 +1,4 @@
-# Contributing to OpenTrack
+# Contributing to Plotstead
 
 Thank you for helping. This guide covers how to set up the project, the rules every change follows, and how to submit it.
 
@@ -40,7 +40,7 @@ These come from [`docs/HLD.md`](docs/HLD.md) section 4.4 and [`docs/DESIGN.md`](
 
 ## Branches
 
-OpenTrack uses **feature branches**. `main` is always releasable; nobody commits to it directly.
+Plotstead uses **feature branches**. `main` is always releasable; nobody commits to it directly.
 
 1. Start every change from an up-to-date `main`:
 
@@ -57,7 +57,7 @@ OpenTrack uses **feature branches**. `main` is always releasable; nobody commits
 
 ## Sign your commits (DCO)
 
-OpenTrack uses the [Developer Certificate of Origin](https://developercertificate.org/) instead of a CLA. Sign every commit to confirm you have the right to contribute it under the project's licence:
+Plotstead uses the [Developer Certificate of Origin](https://developercertificate.org/) instead of a CLA. Sign every commit to confirm you have the right to contribute it under the project's licence:
 
 ```bash
 git commit -s -m "feat: add label picker"

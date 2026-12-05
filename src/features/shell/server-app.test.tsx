@@ -28,7 +28,7 @@ describe("S25-04 the server does not say who is using the app", () => {
     const answers = [
       new Response("{}", { status: 503 }),
       new Response(
-        JSON.stringify({ user: { id: "u1", name: "You" }, workspace: { name: "OpenTrack" } }),
+        JSON.stringify({ user: { id: "u1", name: "You" }, workspace: { name: "Plotstead" } }),
         { status: 200, headers: { "content-type": "application/json" } },
       ),
     ];
@@ -55,7 +55,7 @@ describe("S25-04 the server does not say who is using the app", () => {
     expect(screen.queryByRole("navigation")).toBeNull();
 
     await userEvent.setup().click(retry);
-    await waitFor(() => expect(screen.getByText("OpenTrack")).toBeTruthy(), { timeout: 8000 });
+    await waitFor(() => expect(screen.getByText("Plotstead")).toBeTruthy(), { timeout: 8000 });
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/me"))).toHaveLength(2);
   }, 20_000);
 });

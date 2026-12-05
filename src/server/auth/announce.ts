@@ -17,7 +17,7 @@ export async function announceSetupToken(
   if (!token) return;
   for (const line of [
     "",
-    "OpenTrack needs to be set up. Open /app on this server and enter this setup token:",
+    "Plotstead needs to be set up. Open /app on this server and enter this setup token:",
     "",
     `    ${token}`,
     "",

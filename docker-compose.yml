@@ -8,18 +8,18 @@ services:
     restart: unless-stopped
     environment:
       # A development-only password; the service is reachable from this computer only (below).
-      POSTGRES_USER: opentrack
-      POSTGRES_PASSWORD: opentrack
-      POSTGRES_DB: opentrack
+      POSTGRES_USER: plotstead
+      POSTGRES_PASSWORD: plotstead
+      POSTGRES_DB: plotstead
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      - opentrack-db:/var/lib/postgresql/data
+      - plotstead-db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U opentrack -d opentrack"]
+      test: ["CMD-SHELL", "pg_isready -U plotstead -d plotstead"]
       interval: 3s
       timeout: 3s
       retries: 20
 
 volumes:
-  opentrack-db:
+  plotstead-db:

@@ -55,7 +55,7 @@ describe("S30-02 the start applies migrations first", () => {
     expect(run.stdout).toMatch(/^Applied \d+: 0001_initial\.sql/);
     expect(await appliedMigrations()).toBe(1);
     expect(run.stderr).toMatch(
-      /No server at .*server\.js: build with OPENTRACK_STANDALONE=1 first\./,
+      /No server at .*server\.js: build with PLOTSTEAD_STANDALONE=1 first\./,
     );
     expect(run.status).toBe(1);
 

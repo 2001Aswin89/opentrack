@@ -142,7 +142,7 @@ function countGroup(query: URLSearchParams): TaskCountGroup {
   return group;
 }
 
-export const API_TITLE = "OpenTrack API";
+export const API_TITLE = "Plotstead API";
 
 const routes: Route<Handler>[] = [
   // ----- health (public)
@@ -211,7 +211,7 @@ const routes: Route<Handler>[] = [
       const day = deps.now().toISOString().slice(0, 10);
       return {
         download: {
-          filename: `opentrack-export-${day}.json`,
+          filename: `plotstead-export-${day}.json`,
           chunks: exportWorkspace({
             pool: deps.pool,
             workspaceId: ctx.workspaceId,

@@ -3,7 +3,7 @@
  * Serves a static build the way plain static hosts (GitHub Pages and similar) do: files only,
  * no rewrites. Like GitHub Pages, a folder address without a trailing slash is redirected to
  * one, and an unknown address gets the site's 404.html with status 404. Used to prove the demo
- * site works on such hosts, at the root of a domain or under a path such as /opentrack.
+ * site works on such hosts, at the root of a domain or under a path such as /plotstead.
  *
  * Usage: node scripts/serve-static.mjs <directory> [port] [base path]
  */

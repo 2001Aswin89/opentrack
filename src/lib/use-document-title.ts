@@ -6,7 +6,7 @@ import { t } from "@/lib/i18n";
 
 /**
  * Names the browser tab after the page, most specific part first (QA round 1, S20-06), e.g.
- * "MBW-1 Design the home page · Malabar Bakes website · OpenTrack demo". Empty parts are skipped.
+ * "MBW-1 Design the home page · Malabar Bakes website · Plotstead demo". Empty parts are skipped.
  *
  * Next.js can write the page's metadata title after the page has rendered, so the title is put
  * back whenever something else changes it while this page shows.

@@ -22,7 +22,7 @@ const columns = (page: Page) =>
     .evaluateAll((list) => list.map((label) => label.textContent?.replace(/, \d+$/, "") ?? ""));
 
 async function openSettings(page: Page, theme: "light" | "dark" = "light") {
-  await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+  await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
   await page.goto("./#/projects/MBW/settings");
   await expect(nameField(page, "Backlog")).toBeVisible();
 }

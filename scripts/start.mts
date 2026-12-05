@@ -59,5 +59,5 @@ if (database?.url) {
 }
 
 const entry = fileURLToPath(new URL("../server.js", import.meta.url));
-if (!existsSync(entry)) fail(`No server at ${entry}: build with OPENTRACK_STANDALONE=1 first.`);
+if (!existsSync(entry)) fail(`No server at ${entry}: build with PLOTSTEAD_STANDALONE=1 first.`);
 await import(pathToFileURL(entry).href);

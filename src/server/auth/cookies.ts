@@ -4,7 +4,7 @@
  * other module reads or writes cookies.
  */
 
-export const SESSION_COOKIE = "opentrack_session";
+export const SESSION_COOKIE = "plotstead_session";
 export const SESSION_DAYS = 30;
 const SESSION_SECONDS = SESSION_DAYS * 86_400;
 /** base64url of 32 random bytes; anything else is not one of ours. */

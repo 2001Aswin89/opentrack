@@ -15,7 +15,7 @@ Each test attaches its numbers as annotations (add `--reporter=json` or open the
 Two traps found while measuring:
 
 - **Playwright's waits cost the page time.** `expect()` builds accessibility snapshots while it polls, and role queries compute accessible names. Both run on the page's main thread. With 1,000 rows in a slowed page, a profile showed 20 to 45 seconds of this, which delayed the app and counted as its own long tasks. Timed steps therefore wait with `page.waitForFunction` and plain selectors. Numbers taken before this change were too high.
-- **Look inside the bundle** with `OPENTRACK_DEMO=1 npx next analyze --output` (Turbopack's analyser). It writes to `dist-demo/diagnostics/analyze`; serve that folder to browse it. For exact per-package sizes, a one-off build with `productionBrowserSourceMaps` and the source maps is more precise, because the analyser compresses each module on its own.
+- **Look inside the bundle** with `PLOTSTEAD_DEMO=1 npx next analyze --output` (Turbopack's analyser). It writes to `dist-demo/diagnostics/analyze`; serve that folder to browse it. For exact per-package sizes, a one-off build with `productionBrowserSourceMaps` and the source maps is more precise, because the analyser compresses each module on its own.
 
 ## Budgets and results
 

@@ -6,7 +6,7 @@ Every release and what changed in it, newest first. The format follows
 format may still change between minor versions; each change is listed here.
 
 A release's notes on GitHub are its section below (`scripts/release-notes.mjs`), so write them for
-the people who run OpenTrack. [docs/RELEASING.md](docs/RELEASING.md) has the steps.
+the people who run Plotstead. [docs/RELEASING.md](docs/RELEASING.md) has the steps.
 
 ## [Unreleased]
 
@@ -35,6 +35,8 @@ The first release: a project tracker for a small team, run on your own server.
 
 - Passwords hashed with scrypt; sessions in HttpOnly, SameSite cookies; first-run setup protected
   by a setup token; sign-in and export rate limits; a content security policy.
+- Next.js 16.4.6, which fixes the cache, cookie and image-optimisation advisories that affect
+  16.0 to 16.4.4.
 
-[Unreleased]: https://github.com/2001Aswin89/opentrack/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/2001Aswin89/opentrack/releases/tag/v0.1.0
+[Unreleased]: https://github.com/2001Aswin89/plotstead/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/2001Aswin89/plotstead/releases/tag/v0.1.0

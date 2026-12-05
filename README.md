@@ -1,4 +1,4 @@
-# OpenTrack
+# Plotstead
 
 Free, self-hosted project tracking for freelancers and small businesses.
 
@@ -7,8 +7,8 @@ Free, self-hosted project tracking for freelancers and small businesses.
 ## Run it on your own server
 
 ```bash
-git clone https://github.com/2001Aswin89/opentrack.git
-cd opentrack/docker
+git clone https://github.com/2001Aswin89/plotstead.git
+cd plotstead/docker
 cp .env.example .env           # set POSTGRES_PASSWORD
 docker compose up -d --build   # then open http://localhost:3000/app
 ```
@@ -21,7 +21,7 @@ or [on Render](docker/guides/render.md), with no command line.
 [`docker/README.md`](docker/README.md) covers your own domain with HTTPS, backups, moving data with
 an export (the demo can download one too), upgrades and every setting.
 
-## Why OpenTrack
+## Why Plotstead
 
 - **Free and open source** under the Apache 2.0 licence. Anyone may run it, change it and offer it to others.
 - **Your data stays with you.** It runs on your own server, or on your own computer; nothing is sent anywhere else.
@@ -69,4 +69,4 @@ Contributions are welcome; see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Licence
 
-[Apache License 2.0](LICENSE). "OpenTrack" is a working name and may change before the first release.
+[Apache License 2.0](LICENSE). The name and logo are covered by [TRADEMARKS.md](TRADEMARKS.md).

@@ -18,7 +18,7 @@ const SHARE_IMAGE = { path: "/og-image.png", width: 1200, height: 630 };
 
 /**
  * Titles and share previews (S8-09). Link previews need an absolute image address, so the image is
- * listed only when the site's public address (OPENTRACK_SITE_URL) is known.
+ * listed only when the site's public address (PLOTSTEAD_SITE_URL) is known.
  */
 export const metadata: Metadata = {
   title: { default: t("landing.title"), template: "%s" },

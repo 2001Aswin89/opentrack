@@ -1,6 +1,6 @@
 # Design System
 
-OpenTrack (working name). Status: **Draft v0.1**.
+Plotstead. Status: **Draft v0.1**.
 
 This document explains **every visual and copy decision**: colours, type, spacing, shape, motion, component appearance, and writing style. The actual values live in code, in one file (section 0). [LLD-frontend.md](LLD-frontend.md) owns behaviour and links here for appearance; [HLD.md](HLD.md) records only the decisions. Every colour pair below was checked against WCAG 2.1 contrast ratios before it was written down (section 3.8).
 
@@ -333,7 +333,7 @@ A one-page site published next to the demo on free static hosting (Demo gate), e
 - **Built at the Demo gate (2026-10-21)**: hero, a real board screenshot, "Made for people who run their own work" with a phone screenshot and the three sample projects, "What works today" (shipped features only), "Cost and your data" (questions that open without JavaScript), a closing "Try the demo", and a footer. Screenshots are captured from the demo in light and dark by `npm run screenshots` and shown in the page's theme. Differences from the plan above, until the self-hosted release (M3): the second button is "Source code" instead of "Self-host it", there is no "Run it in 3 steps" section, and there is no video yet. Type sizes `text-3xl` and `text-display` exist for this site only (section 4.2).
 - **Expanded for M4 (2026-11-04)**: the hero's second button is now "Self-host it" (the install page); "Run it in three steps" shows the install guides' own commands; "What works today" ends with a real capture of a task open in the demo; the questions (now "Common questions") cover hosting without sign-in, working as a team, and backups. A new install page (`/install/`) renders `docker/guides/` at build time with the site's type, so the guides and the site never disagree; links to other repository files open on GitHub, and long commands scroll inside their box (focusable for the keyboard). The header and footer link the install page and the full self-hosting guide. Still no video.
 
-## 13. Brand (pending the final name)
+## 13. Brand
 
 - **Logo**: a simple mark that works at 16 px (favicon) and in one colour, built around the idea of a path or progress line; wordmark in Geist Sans 600. No mascots, no generic lightning bolts or sparkles.
 - **Deliverables before the demo is public**: logo mark + wordmark (light and dark), favicon set (`favicon.svg`, 32 px PNG, `apple-touch-icon`), social share image (1200 x 630).

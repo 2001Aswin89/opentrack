@@ -58,20 +58,20 @@ describe("S45-03 the demo offers its data as an export file", () => {
     renderWithApp(
       <ThemeProvider>
         <DataExportProvider
-          value={{ kind: "file", create, fileName: () => "opentrack-export-2026-11-04.json" }}
+          value={{ kind: "file", create, fileName: () => "plotstead-export-2026-11-04.json" }}
         >
           <SettingsScreen />
         </DataExportProvider>
       </ThemeProvider>,
       { repositories: setupLocal(), route: { name: "settings" } },
     );
-    expect(screen.getByText(/Load it into your own OpenTrack/)).toBeTruthy();
+    expect(screen.getByText(/Load it into your own Plotstead/)).toBeTruthy();
     expect(create).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Download export" }));
     expect(create).toHaveBeenCalledOnce();
     expect(objectUrl).toHaveBeenCalledWith(file);
     expect(clicked).toEqual([
-      { href: "blob:export", download: "opentrack-export-2026-11-04.json" },
+      { href: "blob:export", download: "plotstead-export-2026-11-04.json" },
     ]);
     vi.restoreAllMocks();
   });

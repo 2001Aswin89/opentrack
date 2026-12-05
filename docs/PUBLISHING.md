@@ -6,15 +6,15 @@ The demo site is static: a landing page at its root and the demo under `demo/`. 
 
 These are the owner's decisions; the build does not depend on them.
 
-1. **Name.** "OpenTrack" is a working name that collides with other projects (PLAN.md section 7). The name appears in one place, `app.name` in `src/messages/en.json`; the logo mark does not depend on it. After changing it, run the asset steps below.
-2. **Repository visibility.** The landing page links to the source code. While the repository is private those links show GitHub's 404 page, and GitHub Pages for a private repository needs a paid GitHub plan. Make the repository public, or set `OPENTRACK_REPOSITORY_URL` to a public address.
+1. **Name.** Plotstead, chosen on 2026-12-05 (PLAN.md section 7). The name shown on screen comes from one place, `app.name` in `src/messages/en.json`; the logo mark does not depend on it. After changing it, run the asset steps below.
+2. **Repository visibility.** The landing page links to the source code. While the repository is private those links show GitHub's 404 page, and GitHub Pages for a private repository needs a paid GitHub plan. Make the repository public, or set `PLOTSTEAD_REPOSITORY_URL` to a public address.
 3. **A look on a real phone** in light and dark (TEST-PLAN S7-10).
 
 ## Publish with GitHub Pages
 
 1. In the repository on GitHub: **Settings > Pages > Build and deployment > Source: GitHub Actions**.
 2. **Actions > Publish the demo site > Run workflow.** With the defaults, the site is published at `https://<owner>.github.io/<repository>/`.
-3. For a custom domain, set it up under Settings > Pages first, then run the workflow with `site_url` set to the domain (for example `https://opentrack.example.org`) and `base_path` empty.
+3. For a custom domain, set it up under Settings > Pages first, then run the workflow with `site_url` set to the domain (for example `https://plotstead.example.org`) and `base_path` empty.
 
 The workflow only runs when started by hand, so nothing is published by accident. Each run replaces the published site.
 
@@ -24,22 +24,22 @@ Read once at build time and validated in `src/server/config/site.ts`; an invalid
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `OPENTRACK_BASE_PATH` | empty | Where the site lives on its host, such as `/opentrack` for a project site. |
-| `OPENTRACK_SITE_URL` | none | Public address, for the image in link previews. Without it, previews show the title and description only. |
-| `OPENTRACK_REPOSITORY_URL` | this repository | The "Source code" and licence links. |
-| `OPENTRACK_DEMO_DIST` | `dist-demo` | Output folder. |
+| `PLOTSTEAD_BASE_PATH` | empty | Where the site lives on its host, such as `/plotstead` for a project site. |
+| `PLOTSTEAD_SITE_URL` | none | Public address, for the image in link previews. Without it, previews show the title and description only. |
+| `PLOTSTEAD_REPOSITORY_URL` | this repository | The "Source code" and licence links. |
+| `PLOTSTEAD_DEMO_DIST` | `dist-demo` | Output folder. |
 
 To try a build locally, as a project site would be served:
 
 ```bash
-npx cross-env OPENTRACK_BASE_PATH=/opentrack npm run build:demo
+npx cross-env PLOTSTEAD_BASE_PATH=/plotstead npm run build:demo
 ```
 
 ```bash
-node scripts/serve-static.mjs dist-demo 4173 /opentrack
+node scripts/serve-static.mjs dist-demo 4173 /plotstead
 ```
 
-Then open http://localhost:4173/opentrack/. The end-to-end tests always build this way (into `dist-e2e`), so every test also checks the base path.
+Then open http://localhost:4173/plotstead/. The end-to-end tests always build this way (into `dist-e2e`), so every test also checks the base path.
 
 ## Screenshots and brand files
 

@@ -8,4 +8,4 @@ Report it privately through GitHub: open the repository's **Security** tab and c
 
 ## Supported versions
 
-OpenTrack has not had a release yet. Until version 1.0, only the latest release receives security fixes.
+Plotstead has not had a release yet. Until version 1.0, only the latest release receives security fixes.

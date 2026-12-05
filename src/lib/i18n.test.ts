@@ -8,7 +8,7 @@ import { t, tp, type MessageKey } from "./i18n";
 
 describe("S0-05 i18n", () => {
   it("returns catalog text", () => {
-    expect(t("app.name")).toBe("OpenTrack");
+    expect(t("app.name")).toBe("Plotstead");
   });
 
   it("fills parameters and leaves unknown ones as they are", () => {

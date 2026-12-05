@@ -19,7 +19,7 @@ const taskRow = (page: Page, title: string) =>
     .filter({ has: page.getByRole("link", { name: title }) });
 
 async function openSettings(page: Page, theme: "light" | "dark" = "light") {
-  await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+  await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
   await page.goto("./#/settings");
   await expect(nameField(page, "Admin")).toBeVisible();
 }
@@ -136,6 +136,11 @@ test("S18-06 the labels section works by keyboard and fits a phone", async ({ pa
   await page.keyboard.press("Enter");
   // Focus starts on Cancel once the dialog is ready for keys.
   await expect(page.getByRole("alertdialog").getByRole("button", { name: "Cancel" })).toBeFocused();
+  // Let the dialog finish opening: from Next.js 16.4.6 an Escape sent within milliseconds of
+  // the focus move could arrive before the dialog listens for it (no person is that fast).
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((animation) => animation.finished)),
+  );
   await page.keyboard.press("Escape");
   await expect(nameField(page, "On hold")).toBeVisible();
   const sideways = await page.evaluate(

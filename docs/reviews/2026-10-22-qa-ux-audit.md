@@ -27,7 +27,7 @@ Building this round also brought up a separate finding: Next.js 16.4.0 has a cri
 | B7 | **Fixed** (S20-03). Form dialogs open near the top and grow downwards, so an error never moves them; the project name and key are one above the other, so the key's error and help have the full width. |
 | B8 | Not a bug: the sample tasks are created directly in their status, so their history starts with "Created the task". Status, priority, assignee, labels, dates and subtask changes are recorded (tests S4-18 and S19-05). |
 | B9 | **Fixed for delete** (S20-05): "Task deleted" now has Undo, which brings the task and its subtasks back and says so in its history. Undo for moves and status changes is not planned for v0.1 (a move is one drag back). |
-| B10 | **Fixed** (S20-06): the tab reads, for example, "MBW-1 Design the home page · Malabar Bakes website · List · OpenTrack demo". |
+| B10 | **Fixed** (S20-06): the tab reads, for example, "MBW-1 Design the home page · Malabar Bakes website · List · Plotstead demo". |
 | B11 | **Fixed** (S20-07): "Priority: High", or "Priority: Urgent +1" for more. |
 | B12 | **Fixed**: list rows since M1.5 step 8, and now the drawer too (S20-08), show dates as cards do ("24 Oct"), with "Add a due date" when empty; the date field appears when you use it. |
 | B13 | **Changed, not disabled** (S20-09): DESIGN.md 9 keeps buttons enabled until a request starts, because disabled buttons cannot explain themselves. "Unsaved changes" now shows beside Save, and Save with nothing changed says "No changes to save." |

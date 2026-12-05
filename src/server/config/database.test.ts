@@ -4,7 +4,7 @@ import { loadDatabaseSettings } from "./database";
 
 /** Database settings (docs/TEST-PLAN.md S21-08). */
 
-const URL = "postgres://opentrack:opentrack@localhost:5432/opentrack";
+const URL = "postgres://plotstead:plotstead@localhost:5432/plotstead";
 
 describe("S21-08 database settings", () => {
   it("has no database by default, and defaults for the rest", () => {
@@ -21,7 +21,7 @@ describe("S21-08 database settings", () => {
     expect(
       loadDatabaseSettings({ DATABASE_URL: URL, DB_POOL_MAX: "20", IDLE_TX_TIMEOUT_MS: "5000" }),
     ).toMatchObject({ url: URL, migrateUrl: URL, poolMax: 20, idleTransactionTimeoutMs: 5000 });
-    const direct = "postgres://owner:secret@db:5432/opentrack";
+    const direct = "postgres://owner:secret@db:5432/plotstead";
     expect(
       loadDatabaseSettings({ DATABASE_URL: URL, DATABASE_URL_MIGRATE: direct, DB_POOLED: "true" }),
     ).toMatchObject({ pooled: true, migrateUrl: direct });

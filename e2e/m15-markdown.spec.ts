@@ -7,7 +7,7 @@ const panel = (page: Page) => page.getByRole("complementary", { name: "Task MBW-
 
 async function openTask(page: Page, theme: "light" | "dark" = "light") {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+  await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
   await page.goto("./#/projects/MBW/list?task=MBW-9");
   await expect(panel(page).getByLabel("Task title")).toHaveValue(
     "Update the Google Business profile",

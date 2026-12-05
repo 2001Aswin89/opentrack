@@ -89,15 +89,15 @@ test("S20-05 a deleted task comes back with Undo", async ({ page }) => {
 
 test("S20-06 the browser tab names the page", async ({ page }) => {
   await page.goto("./");
-  await expect(page).toHaveTitle("Projects · OpenTrack demo");
+  await expect(page).toHaveTitle("Projects · Plotstead demo");
   await page.goto("./#/projects/MBW/list");
-  await expect(page).toHaveTitle("Malabar Bakes website · List · OpenTrack demo");
+  await expect(page).toHaveTitle("Malabar Bakes website · List · Plotstead demo");
   await page.getByRole("link", { name: "Design the home page" }).click();
   await expect(page).toHaveTitle(
-    "MBW-1 Design the home page · Malabar Bakes website · List · OpenTrack demo",
+    "MBW-1 Design the home page · Malabar Bakes website · List · Plotstead demo",
   );
   await page.goto("./#/settings");
-  await expect(page).toHaveTitle("Settings · OpenTrack demo");
+  await expect(page).toHaveTitle("Settings · Plotstead demo");
 });
 
 test("S20-07 a filter names what it is set to", async ({ page }) => {

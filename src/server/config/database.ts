@@ -22,7 +22,7 @@ const PostgresUrl = (name: string) =>
     .check(
       z.regex(
         /^postgres(ql)?:\/\/\S+$/,
-        `${name} must be a Postgres address such as postgres://user:password@localhost:5432/opentrack.`,
+        `${name} must be a Postgres address such as postgres://user:password@localhost:5432/plotstead.`,
       ),
     );
 

@@ -38,7 +38,7 @@ describe("S43-03 the install page shows the guides from docker/guides", () => {
   });
 
   it("opens links to other repository files on GitHub and leaves the rest alone", () => {
-    const file = (path: string) => `https://github.com/2001Aswin89/opentrack/blob/main/${path}`;
+    const file = (path: string) => `https://github.com/2001Aswin89/plotstead/blob/main/${path}`;
     const guide = "docker/guides/vps.md";
     expect(guideHref("../README.md#4-upgrading", guide, file)).toBe(
       file("docker/README.md#4-upgrading"),

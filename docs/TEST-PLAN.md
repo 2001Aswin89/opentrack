@@ -304,7 +304,7 @@ Delivers LLD-frontend 15 step 8 with DESIGN.md sections 12 and 13. The static si
 | S8-02 | Logo and favicon appear in both themes. | M | covered (manual: the mark reviewed at 16, 32, 64, 180 and 512 px on light and dark; `landing.spec.ts` checks it renders in both themes) |
 | S8-03 | Landing page passes axe and has no sideways scroll on a phone. | A, E | covered (`landing.spec.ts`) |
 | S8-04 | Feedback from 5 to 10 target users recorded; go, adjust or stop decided. | M | gap: the owner runs the sessions and records them in docs/demo-feedback.md |
-| S8-05 | Built with a base path (a GitHub Pages project site such as `/opentrack/`), every page, script, style, icon and screenshot loads, the demo's refresh and deep links work, and unknown addresses show the site's 404 page. | E | covered (`landing.spec.ts`; every other end-to-end test also runs under `/opentrack/`, including refresh and deep links in `demo-routing.spec.ts`) |
+| S8-05 | Built with a base path (a GitHub Pages project site such as `/plotstead/`), every page, script, style, icon and screenshot loads, the demo's refresh and deep links work, and unknown addresses show the site's 404 page. | E | covered (`landing.spec.ts`; every other end-to-end test also runs under `/plotstead/`, including refresh and deep links in `demo-routing.spec.ts`) |
 | S8-06 | The hero (headline, one supporting sentence, "Try the demo") fits the first screen on a laptop (1280 x 720) and a phone (375 x 667). | E | covered (`landing.spec.ts`) |
 | S8-07 | The landing page reads in full with JavaScript turned off, and its links work. | E | covered (`landing.spec.ts`) |
 | S8-08 | The product screenshot is a real capture of the demo and follows the theme (light screenshot in light, dark in dark). | E | covered (`landing.spec.ts`; captured by `scripts/capture-screenshots.mts`) |
@@ -589,7 +589,7 @@ From LLD-backend 4.8 and R16. A workspace is written as one versioned JSON docum
 | S29-07 | `GET /api/v1/export` downloads the document as an attachment, at most once a minute per workspace (`RATE_LIMIT_EXPORT_PER_MIN`). | I | covered (`export.int.test.ts`) |
 | S29-08 | `workspace:export --file` and `workspace:import --file` work on the only workspace or the one named by id or slug; several workspaces, an unknown one, a missing or unreadable file and a failed import end with a message and a non-zero code. | U | covered (`cli.test.ts`) |
 | S29-09 | Settings link to the export on the server (the demo's own export: S45-03). | C | covered (`settings-screen.test.tsx`) |
-| S29-10 | On the server, Download export in settings saves an `opentrack-export-<date>.json` file holding the export. | E | covered (`server-app.spec.ts`) |
+| S29-10 | On the server, Download export in settings saves an `plotstead-export-<date>.json` file holding the export. | E | covered (`server-app.spec.ts`) |
 
 ### M3 step 2: Container image and compose
 
@@ -737,7 +737,7 @@ From PLAN.md M4 and HLD 16. Update pull requests arrive by themselves, and issue
 | ID | Scenario | Level | Status |
 |---|---|---|---|
 | S40-01 | Dependabot proposes updates weekly for npm (minor and patch together in one pull request, majors one by one), for GitHub Actions and for the Dockerfile's base image, with Conventional Commit titles. | U | covered (`community-files.test.mjs`) |
-| S40-02 | A bug report asks for the version, how OpenTrack runs (demo, Docker, without Docker), the steps, and what was expected and seen; a feature request asks for the problem first; blank issues are off and security reports go to SECURITY.md. | U | covered (`community-files.test.mjs`) |
+| S40-02 | A bug report asks for the version, how Plotstead runs (demo, Docker, without Docker), the steps, and what was expected and seen; a feature request asks for the problem first; blank issues are off and security reports go to SECURITY.md. | U | covered (`community-files.test.mjs`) |
 | S40-03 | The pull request template lists every gate command AGENTS.md requires, the DCO sign-off and the scenario IDs the change covers. | U | covered (`community-files.test.mjs`) |
 
 ### M4 step 2: Architecture decision records and map
@@ -766,7 +766,7 @@ From DESIGN.md 12 and PLAN.md M4. The landing page grows into the site for the a
 | ID | Scenario | Level | Status |
 |---|---|---|---|
 | S43-01 | The hero's second button is "Self-host it" and opens the install page; the header and footer link the install page and the full self-hosting guide; the hero still fits the first screen (S8-06). | E | covered (`website.spec.ts`) |
-| S43-02 | "Run it in three steps" shows the commands to get, configure and start OpenTrack, each one exactly as the install guides write it, and leads to the install page. | U, E | covered (`website.test.ts`, `website.spec.ts`) |
+| S43-02 | "Run it in three steps" shows the commands to get, configure and start Plotstead, each one exactly as the install guides write it, and leads to the install page. | U, E | covered (`website.test.ts`, `website.spec.ts`) |
 | S43-03 | The install page shows both guides from `docker/guides/` (the same text, so it cannot drift), each with its note on the first sign-in first, links to the rest of the documentation that open on GitHub, and code that scrolls inside its box rather than the page on a phone. | U, E | covered (`website.test.ts`, `website.spec.ts`) |
 | S43-04 | The questions answer what self-hosters ask: cost, where the data is, hosting today (the setup token), working as a team, backups and moving, and tracking; each opens without JavaScript. | E | covered (`website.spec.ts`) |
 | S43-05 | The site shows a real capture of a task open in the demo, in the page's theme. | E | covered (`website.spec.ts`; captured by `scripts/capture-screenshots.mts`) |
@@ -789,13 +789,13 @@ Found by trying the demo by hand on 2026-11-04 (desktop, keyboard). Each finding
 
 ### Export from the demo (exploratory round 2)
 
-Found in round 2: someone who tries the demo and then installs OpenTrack cannot take their projects along, because the demo keeps them in the browser and only the server can export. The demo now writes the same versioned export the server writes (M3 step 1), so `workspace:import` loads it. This replaces the demo half of S29-09.
+Found in round 2: someone who tries the demo and then installs Plotstead cannot take their projects along, because the demo keeps them in the browser and only the server can export. The demo now writes the same versioned export the server writes (M3 step 1), so `workspace:import` loads it. This replaces the demo half of S29-09.
 
 | ID | Scenario | Level | Status |
 |---|---|---|---|
 | S45-01 | The demo's data becomes an export of schema version 1 with every section and, in every row, every column the server's format lists: tasks with their number, subtasks and deleted ones, task labels in their order, history and comments; the project's next number follows its highest task. | U | covered (`demo-export.test.ts`) |
 | S45-02 | A demo export loads with `workspace:import` into an empty workspace on the server, and exporting that workspace again gives the same projects, statuses, labels, tasks and comments. | I | covered (`demo-export.int.test.ts`) |
-| S45-03 | In the demo, Settings offers Download export, which builds the file only when asked and saves `opentrack-export-<date>.json`, and says the file can be loaded into your own OpenTrack; on the server the download is the server's own, as before. | C, E | covered (`settings-screen.test.tsx`, `exploratory-2.spec.ts`) |
+| S45-03 | In the demo, Settings offers Download export, which builds the file only when asked and saves `plotstead-export-<date>.json`, and says the file can be loaded into your own Plotstead; on the server the download is the server's own, as before. | C, E | covered (`settings-screen.test.tsx`, `exploratory-2.spec.ts`) |
 
 ### Exploratory round 3
 

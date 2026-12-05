@@ -207,7 +207,7 @@ export function buildOpenApi(input: OpenApiInput): Json {
         session: {
           type: "apiKey",
           in: "cookie",
-          name: "opentrack_session",
+          name: "plotstead_session",
           description: "Set by POST /auth/sign-in or POST /setup; HttpOnly, 30 days from last use.",
         },
       },

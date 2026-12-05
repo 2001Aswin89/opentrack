@@ -35,7 +35,7 @@ export async function findOrCreateWorkspace(pool: Pool, newId: () => string): Pr
     if (!id) {
       id = newId();
       await db.query(
-        "insert into workspace (id, name, slug) values ($1, 'OpenTrack', 'workspace')",
+        "insert into workspace (id, name, slug) values ($1, 'Plotstead', 'workspace')",
         [id],
       );
     }

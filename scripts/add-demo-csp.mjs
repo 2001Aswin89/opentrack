@@ -5,8 +5,8 @@ import { extname, join } from "node:path";
 
 import { withDemoCsp } from "./csp.mjs";
 
-// The same folder the build wrote to (OPENTRACK_DEMO_DIST, see src/server/config/site.ts).
-const dir = process.argv[2] ?? process.env.OPENTRACK_DEMO_DIST ?? "dist-demo";
+// The same folder the build wrote to (PLOTSTEAD_DEMO_DIST, see src/server/config/site.ts).
+const dir = process.argv[2] ?? process.env.PLOTSTEAD_DEMO_DIST ?? "dist-demo";
 
 function* pages(folder) {
   for (const entry of readdirSync(folder, { withFileTypes: true })) {

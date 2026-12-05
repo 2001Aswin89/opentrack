@@ -10,7 +10,7 @@ const sheet = (page: Page) => page.getByRole("dialog", { name: "Filters" });
 
 async function openPhoneList(page: Page, theme: "light" | "dark" = "light") {
   await page.setViewportSize(PHONE);
-  await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
+  await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
   await page.goto("./#/projects/MBW/list");
   await expect(page.getByRole("link", { name: "Design the home page" })).toBeVisible();
 }

@@ -1,6 +1,6 @@
 # Name candidates
 
-"OpenTrack" is a working name that collides with other open-source projects (PLAN.md section 7). These candidates were screened on 2026-10-22. The screen lowers the risk but is **not a trademark clearance**: before adopting a name, search the trademark registers listed under "Still to check" and, ideally, ask a trademark professional.
+**Decided on 2026-12-05: Plotstead.** The working name "OpenTrack" collided with other projects and a company (PLAN.md section 7), so these candidates were screened on 2026-10-22, and Plotstead, the first choice, was checked again on 2026-12-05 (still free on npm, GitHub and the web). The screen lowers the risk but is **not a trademark clearance**: before adopting a name, search the trademark registers listed under "Still to check" and, ideally, ask a trademark professional.
 
 ## What was checked
 
@@ -40,9 +40,6 @@ The logo mark (an open ring with a dot) does not depend on the name, so any of t
 2. Register the domain and the GitHub organisation as soon as a name is chosen.
 3. Social and app-store names, if they will be used.
 
-## Renaming, once decided
+## The rename (2026-12-05)
 
-- The product name: `app.name` in `src/messages/en.json`, then `npm run build:demo`, `npm run screenshots` and `npm run brand` (docs/PUBLISHING.md).
-- Text that names the product in the catalog, README, docs and package name.
-- Browser storage keys start with `opentrack.`; renaming them makes the demo forget data saved under the old keys, so either keep them or move the data once.
-- The test base path `/opentrack` (playwright.config.ts) and the repository name, which sets the GitHub Pages address.
+Done before the first release, so nothing outside the repository had the old name yet: the product name (`app.name` in `src/messages/en.json`), the package and image names, every `PLOTSTEAD_` setting, the session cookie (`plotstead_session`), the browser storage keys (`plotstead.`), the Compose database and service names, the test base path `/plotstead`, the docs, and the brand files and screenshots (`npm run brand`, `npm run screenshots`). The demo had never been published, so no saved data was lost. Left for the owner: renaming the GitHub repository to `plotstead` (the links already point there; GitHub redirects the old address) and the trademark-register search above.

@@ -8,7 +8,7 @@
  *
  *   node --experimental-strip-types scripts/release-check.mts
  *
- * - `RELEASE_CHECK_IMAGE`: the image being released (default: built here as opentrack:release-check).
+ * - `RELEASE_CHECK_IMAGE`: the image being released (default: built here as plotstead:release-check).
  * - `RELEASE_CHECK_FROM_IMAGE`: a published release to create the data on first, for a real upgrade.
  * - `RELEASE_CHECK_KEEP=true`: leave the projects and their folders for a look afterwards.
  */
@@ -21,7 +21,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const image = process.env.RELEASE_CHECK_IMAGE || "opentrack:release-check";
+const image = process.env.RELEASE_CHECK_IMAGE || "plotstead:release-check";
 const fromImage = process.env.RELEASE_CHECK_FROM_IMAGE || "";
 const keep = process.env.RELEASE_CHECK_KEEP === "true";
 const run = randomBytes(3).toString("hex");
@@ -76,19 +76,19 @@ function freePort(): Promise<number> {
 }
 
 async function createInstall(label: string, appImage: string, extra: Record<string, string> = {}) {
-  const dir = mkdtempSync(join(tmpdir(), `opentrack-${label}-`));
+  const dir = mkdtempSync(join(tmpdir(), `plotstead-${label}-`));
   copyFileSync(join(root, "docker", "docker-compose.yml"), join(dir, "docker-compose.yml"));
   copyFileSync(join(root, "docker", "Caddyfile"), join(dir, "Caddyfile"));
   const port = await freePort();
   const install: Install = {
-    name: `opentrack-check-${run}-${label}`,
+    name: `plotstead-check-${run}-${label}`,
     dir,
     port,
     // Only the password is required (S37-01); the port is chosen so checks can run side by side.
     env: {
       POSTGRES_PASSWORD: randomBytes(18).toString("hex"),
       APP_PORT: String(port),
-      OPENTRACK_IMAGE: appImage,
+      PLOTSTEAD_IMAGE: appImage,
       ...extra,
     },
   };
@@ -230,7 +230,7 @@ async function main() {
     await waitReady(first);
     same("After a restart", expected, await snapshot(first));
 
-    first.env.OPENTRACK_IMAGE = image;
+    first.env.PLOTSTEAD_IMAGE = image;
     writeEnv(first);
     compose(first, ["up", "-d", "--no-build", "--wait", "--force-recreate", "app"]);
     await waitReady(first);
@@ -244,15 +244,15 @@ async function main() {
       "db",
       "pg_dump",
       "-U",
-      "opentrack",
+      "plotstead",
       "-Fc",
-      "opentrack",
+      "plotstead",
     ]);
     const restored = await createInstall("b", image);
     await up(restored, ["db"]);
     compose(
       restored,
-      ["exec", "-T", "db", "pg_restore", "-U", "opentrack", "-d", "opentrack", "--no-owner"],
+      ["exec", "-T", "db", "pg_restore", "-U", "plotstead", "-d", "plotstead", "--no-owner"],
       dump,
     );
     await up(restored);

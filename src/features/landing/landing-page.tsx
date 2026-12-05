@@ -82,7 +82,7 @@ export function SiteFrame({ links, children }: { links: SiteLinks; children: Rea
 }
 
 /**
- * The site's home page next to the demo (DESIGN.md 12): what OpenTrack is, who it is for, how to
+ * The site's home page next to the demo (DESIGN.md 12): what Plotstead is, who it is for, how to
  * run it, what works today, common questions, and the way into the demo. Rendered at build time; no client code.
  */
 export function LandingPage({ links }: { links: SiteLinks }) {

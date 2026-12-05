@@ -1,12 +1,12 @@
-# Running OpenTrack on your own server
+# Running Plotstead on your own server
 
-OpenTrack is one container and a Postgres database. These steps run both with Docker Compose on
+Plotstead is one container and a Postgres database. These steps run both with Docker Compose on
 any machine with Docker: a 1 GB virtual server, a home server or your own computer.
 
 Step by step from nothing: [on a 1 GB virtual server](guides/vps.md),
 [on your own computer](guides/own-computer.md) or [on Render](guides/render.md) (no command line).
 
-> **Your first sign-in.** The first time you open OpenTrack it asks for a setup token, then you
+> **Your first sign-in.** The first time you open Plotstead it asks for a setup token, then you
 > make the owner account. The app prints the token in its log when it first starts
 > (`docker compose logs app`), or uses `SETUP_TOKEN` if you set one in `.env`. Compose opens the
 > app to this computer only (`APP_BIND`); to reach it from the internet, use your own domain with
@@ -15,8 +15,8 @@ Step by step from nothing: [on a 1 GB virtual server](guides/vps.md),
 ## 1. Start it
 
 ```bash
-git clone https://github.com/2001Aswin89/opentrack.git
-cd opentrack/docker
+git clone https://github.com/2001Aswin89/plotstead.git
+cd plotstead/docker
 cp .env.example .env
 ```
 
@@ -28,14 +28,14 @@ docker compose up -d --build
 ```
 
 The first start builds the image from this checkout, creates the database and applies the
-migrations (with a published image in `OPENTRACK_IMAGE`, leave out `--build`). Open
+migrations (with a published image in `PLOTSTEAD_IMAGE`, leave out `--build`). Open
 <http://localhost:3000/app>, enter the setup token from `docker compose logs app` and make your
 account. `docker compose logs -f app` shows what it is doing. Lost the token? Make a new one with
 `docker compose exec app node --experimental-strip-types scripts/cli.mts setup:token --rotate`.
 
 ## 2. Your own domain with HTTPS
 
-To reach OpenTrack from anywhere, on your own domain. Sign-in cookies are marked Secure on HTTPS.
+To reach Plotstead from anywhere, on your own domain. Sign-in cookies are marked Secure on HTTPS.
 
 1. Point your domain's DNS (an `A` record) at the server.
 2. In `.env`, set `DOMAIN=tracker.example.com` and `TRUST_PROXY=true`.
@@ -78,9 +78,9 @@ services:
   app:
     labels:
       - traefik.enable=true
-      - traefik.http.routers.opentrack.rule=Host(`tracker.example.com`)
-      - traefik.http.routers.opentrack.tls.certresolver=letsencrypt
-      - traefik.http.services.opentrack.loadbalancer.server.port=3000
+      - traefik.http.routers.plotstead.rule=Host(`tracker.example.com`)
+      - traefik.http.routers.plotstead.tls.certresolver=letsencrypt
+      - traefik.http.services.plotstead.loadbalancer.server.port=3000
 ```
 
 Traefik passes the host by itself.
@@ -90,18 +90,18 @@ Traefik passes the host by itself.
 Back up before every upgrade. A database dump holds everything:
 
 ```bash
-docker compose exec -T db pg_dump -U opentrack -Fc opentrack > opentrack-$(date +%F).dump
+docker compose exec -T db pg_dump -U plotstead -Fc plotstead > plotstead-$(date +%F).dump
 ```
 
 To restore it into a fresh installation (start only the database, restore, then start the rest):
 
 ```bash
 docker compose up -d --wait db
-docker compose exec -T db pg_restore -U opentrack -d opentrack --no-owner < opentrack-2026-11-03.dump
+docker compose exec -T db pg_restore -U plotstead -d plotstead --no-owner < plotstead-2026-11-03.dump
 docker compose up -d
 ```
 
-An **export** is the portable alternative: one JSON file that any OpenTrack server of the same or
+An **export** is the portable alternative: one JSON file that any Plotstead server of the same or
 a newer version can load. Download it in Settings (Your data), or:
 
 (The online demo has the same Download export in its Settings, so what you tried there can be
@@ -125,12 +125,12 @@ command's input and output rather than `docker compose cp`.)
 ## 4. Upgrading
 
 ```bash
-docker compose exec -T db pg_dump -U opentrack -Fc opentrack > before-upgrade.dump
+docker compose exec -T db pg_dump -U plotstead -Fc plotstead > before-upgrade.dump
 git pull
 docker compose up -d --build
 ```
 
-With a published image (`OPENTRACK_IMAGE`) use `docker compose pull` and `docker compose up -d`
+With a published image (`PLOTSTEAD_IMAGE`) use `docker compose pull` and `docker compose up -d`
 instead of `--build`. New migrations are applied when the app starts. They only move forward; if
 an upgrade goes wrong, restore the dump with the previous version.
 
@@ -184,7 +184,7 @@ These ones are read by Compose itself:
 | `POSTGRES_PASSWORD` | none (required) | The database password. |
 | `APP_PORT` | 3000 | The port the app is published on. |
 | `APP_BIND` | 127.0.0.1 | Where that port is open: this computer only, or `0.0.0.0` for every network. |
-| `OPENTRACK_IMAGE` | `ghcr.io/2001aswin89/opentrack:latest` | The image to run; `docker compose up --build` builds it from this checkout instead. |
+| `PLOTSTEAD_IMAGE` | `ghcr.io/2001aswin89/plotstead:latest` | The image to run; `docker compose up --build` builds it from this checkout instead. |
 | `DOMAIN` | localhost | The domain Caddy serves with the `https` profile. |
 
 ## 6. Running without Docker
@@ -193,10 +193,10 @@ With Node 22 and Postgres 15 or newer:
 
 ```bash
 npm ci
-OPENTRACK_STANDALONE=1 npm run build
+PLOTSTEAD_STANDALONE=1 npm run build
 cp -r .next/static .next/standalone/.next/ && cp -r public .next/standalone/
-DATABASE_URL=postgres://user:password@localhost:5432/opentrack npm run db:migrate
-DATABASE_URL=postgres://user:password@localhost:5432/opentrack node .next/standalone/server.js
+DATABASE_URL=postgres://user:password@localhost:5432/plotstead npm run db:migrate
+DATABASE_URL=postgres://user:password@localhost:5432/plotstead node .next/standalone/server.js
 ```
 
 ## 7. The command line
@@ -209,5 +209,5 @@ DATABASE_URL=postgres://user:password@localhost:5432/opentrack node .next/standa
 
 `npm run release:check` runs this compose file in throwaway projects the way these steps do:
 start, settings, restart and upgrade, a backup and an export restored into fresh installations.
-`RELEASE_CHECK_FROM_IMAGE=ghcr.io/2001aswin89/opentrack:<version>` starts from a published release,
+`RELEASE_CHECK_FROM_IMAGE=ghcr.io/2001aswin89/plotstead:<version>` starts from a published release,
 so the upgrade is real.

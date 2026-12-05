@@ -3,12 +3,12 @@
 > **Draft for the project founder to confirm.** It describes how the project is meant to run
 > once it has more than one maintainer (PLAN.md M4). Until it is confirmed, the founder decides.
 
-OpenTrack aims to outlive any one person (HLD goal G7). This document says who decides what, how
+Plotstead aims to outlive any one person (HLD goal G7). This document says who decides what, how
 people join and leave, and how releases happen.
 
 ## Roles
 
-- **Users** run OpenTrack and report what works and what does not.
+- **Users** run Plotstead and report what works and what does not.
 - **Contributors** send issues, pull requests, reviews, documentation or designs. Anyone can be
   one; the [contribution guide](CONTRIBUTING.md) says how.
 - **Maintainers** review and merge pull requests, triage issues, publish releases and look after

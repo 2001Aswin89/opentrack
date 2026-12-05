@@ -12,7 +12,7 @@ export function installSteps(clone: string): InstallStep[] {
     {
       title: "landing.stepGetTitle",
       body: "landing.stepGetBody",
-      commands: [`git clone ${clone}`, "cd opentrack/docker"],
+      commands: [`git clone ${clone}`, "cd plotstead/docker"],
     },
     {
       title: "landing.stepPasswordTitle",

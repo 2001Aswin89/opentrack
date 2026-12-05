@@ -9,7 +9,7 @@ import { migrate, readMigrations } from "../migrate";
  * `TEST_DATABASE_URL_RUN`, and drops it at the end (LLD-backend 10.4).
  */
 
-const DEFAULT_ADMIN_URL = "postgres://opentrack:opentrack@localhost:5432/postgres";
+const DEFAULT_ADMIN_URL = "postgres://plotstead:plotstead@localhost:5432/postgres";
 const MIGRATIONS_DIR = fileURLToPath(new URL("../../../../migrations", import.meta.url));
 
 export const RUN_URL_VARIABLE = "TEST_DATABASE_URL_RUN";

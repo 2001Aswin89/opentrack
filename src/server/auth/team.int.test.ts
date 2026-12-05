@@ -82,7 +82,7 @@ function instance(overrides: Partial<ApiDeps> = {}) {
         method,
         headers: {
           "content-type": "application/json",
-          ...(init.session ? { cookie: `opentrack_session=${init.session}` } : {}),
+          ...(init.session ? { cookie: `plotstead_session=${init.session}` } : {}),
           ...init.headers,
         },
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
@@ -92,7 +92,7 @@ function instance(overrides: Partial<ApiDeps> = {}) {
 type Send = ReturnType<typeof instance>;
 
 function sessionOf(response: Response): string {
-  const match = /opentrack_session=([^;]*)/.exec(response.headers.get("set-cookie") ?? "");
+  const match = /plotstead_session=([^;]*)/.exec(response.headers.get("set-cookie") ?? "");
   if (!match?.[1]) throw new Error("No session cookie was set");
   return match[1];
 }

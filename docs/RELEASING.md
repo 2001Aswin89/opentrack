@@ -48,7 +48,7 @@ npm run release:check
 ```
 
 From the second release on, also check the upgrade from the release before, with
-`RELEASE_CHECK_FROM_IMAGE=ghcr.io/<owner>/opentrack:<previous version>` set
+`RELEASE_CHECK_FROM_IMAGE=ghcr.io/<owner>/plotstead:<previous version>` set
 ([docker/README.md](../docker/README.md#8-checking-a-release)).
 
 ## 2. Set the version and the date
@@ -78,7 +78,7 @@ git pull
 ```
 
 ```bash
-git tag -a v0.2.0 -m "OpenTrack 0.2.0"
+git tag -a v0.2.0 -m "Plotstead 0.2.0"
 ```
 
 ```bash
@@ -89,9 +89,9 @@ git push origin v0.2.0
 
 1. **Actions**: the Release workflow passed.
 2. **Releases**: the new release shows the changelog section.
-3. **Packages**: `opentrack` has the version, `0.2` and `latest` tags. The first time, open the
+3. **Packages**: `plotstead` has the version, `0.2` and `latest` tags. The first time, open the
    package's settings and make it public, or nobody else can pull it.
 4. On a spare machine or a throwaway folder, follow [docker/guides/own-computer.md](../docker/guides/own-computer.md)
-   with `OPENTRACK_IMAGE=ghcr.io/<owner>/opentrack:0.2.0` in `.env`, and sign in.
+   with `PLOTSTEAD_IMAGE=ghcr.io/<owner>/plotstead:0.2.0` in `.env`, and sign in.
 
 If something is wrong, do not move the tag: fix it on `main` and release the next patch version.

@@ -48,9 +48,9 @@ jobs:
           site_url="$SITE_URL_INPUT"
           if [ -z "$site_url" ]; then site_url="https://${OWNER,,}.github.io$base_path"; fi
           {
-            echo "OPENTRACK_BASE_PATH=$base_path"
-            echo "OPENTRACK_SITE_URL=$site_url"
-            echo "OPENTRACK_REPOSITORY_URL=${{ github.server_url }}/${{ github.repository }}"
+            echo "PLOTSTEAD_BASE_PATH=$base_path"
+            echo "PLOTSTEAD_SITE_URL=$site_url"
+            echo "PLOTSTEAD_REPOSITORY_URL=${{ github.server_url }}/${{ github.repository }}"
           } >> "$GITHUB_ENV"
           echo "Publishing to $site_url/"
 

@@ -452,7 +452,7 @@ test("S7-15 ?seed=large: 5,000 tasks in memory only; the list and board stay usa
   await expect(page.getByText(/^Moved BULK-1 to To do/)).toBeAttached();
 
   // Nothing was saved.
-  expect(await page.evaluate(() => localStorage.getItem("opentrack.demo.v1"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("plotstead.demo.v1"))).toBeNull();
 });
 
 test("S7-16 search typed just before switching view is applied, not lost", async ({ page }) => {

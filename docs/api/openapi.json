@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "OpenTrack API",
+    "title": "Plotstead API",
     "version": "0.1.0"
   },
   "security": [
@@ -3216,7 +3216,7 @@
       "session": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "opentrack_session",
+        "name": "plotstead_session",
         "description": "Set by POST /auth/sign-in or POST /setup; HttpOnly, 30 days from last use."
       }
     },
