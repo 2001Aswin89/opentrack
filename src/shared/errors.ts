@@ -29,12 +29,20 @@ export type FieldError = { path: string; message: string };
 export class AppError extends Error {
   readonly code: ErrorCode;
   readonly fieldErrors: readonly FieldError[];
+  /** For `rate_limited`: how many seconds until the caller may try again. */
+  readonly retryAfterSeconds?: number;
 
-  constructor(code: ErrorCode, message?: string, fieldErrors: readonly FieldError[] = []) {
+  constructor(
+    code: ErrorCode,
+    message?: string,
+    fieldErrors: readonly FieldError[] = [],
+    retryAfterSeconds?: number,
+  ) {
     super(message ?? code);
     this.name = "AppError";
     this.code = code;
     this.fieldErrors = fieldErrors;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 

@@ -530,10 +530,20 @@ From LLD-frontend 2 and 3.2. The same screens as the demo, with the HTTP reposit
 
 | ID | Scenario | Level |
 |---|---|---|
-| S25-01 | The app opens at `/app`, asks the server who is using it, shows the workspace and the person's name from the server, and none of the demo's notes or reset control. | E |
-| S25-02 | A project and a task made in the app are kept: after a reload, in the API's own answers, and for a second browser with nothing stored. | E |
-| S25-03 | Renaming, deleting and Undo work on the server and survive a reload. | E |
-| S25-04 | When the server does not answer who is using the app, the app says so with a Try again, not a blank page. | U |
+| S25-01 | The app opens at `/app`, asks the server who is using it, shows the workspace and the person's name from the server, and none of the demo's notes or reset control. | E | covered |
+| S25-02 | A project and a task made in the app are kept: after a reload, in the API's own answers, and for a second browser with nothing stored. | E | covered |
+| S25-03 | Renaming, deleting and Undo work on the server and survive a reload. | E | covered |
+| S25-04 | When the server does not answer who is using the app, the app says so with a Try again, not a blank page. | U | covered |
+
+### M2 step 8: Rate limits
+
+From LLD-backend 5.4. In-process token buckets per person for reads and for changes; settings `RATE_LIMIT_READ_PER_MIN` and `RATE_LIMIT_WRITE_PER_MIN` (0 turns a limit off). Scenarios written before building.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S26-01 | A bucket lets the limit through, then refuses with the seconds to wait; waiting refills it; keys are separate; the limiter forgets idle keys and never holds more than its maximum. | U | covered |
+| S26-02 | The API answers 429 `rate_limited` with a `Retry-After` header once a person has used up their changes, while reads still pass; the health check is never limited. | K | covered |
+| S26-03 | Rate limit settings default to 600 reads and 120 changes a minute, read from the environment, and reject bad values. | U | covered |
 
 ### Later milestones
 
