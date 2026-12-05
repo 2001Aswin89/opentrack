@@ -210,7 +210,7 @@ SOLID is a review criterion for every change, applied through concrete structure
 | ORM / migrations | Drizzle + drizzle-kit, SQL migrations in the repo | Light, SQL-first. Prisma rejected (engine binaries complicate the image). Re-check maintenance status at M2. |
 | Contract | zod, with OpenAPI generated from the same schemas | One source for forms, API validation and docs. |
 | Auth | Better Auth, isolated behind `server/auth` | Self-hosted library storing in our Postgres; an M2 spike confirms the configuration; an in-house fallback is specified. |
-| UI | React, Tailwind CSS v4, shadcn/ui (Radix) restyled to DESIGN.md, Phosphor icons, Geist fonts (self-hosted) | Components copied into the repo; no runtime UI-kit lock-in. Lucide rejected as the stock look; hosted fonts rejected (no outside requests). |
+| UI | React, Tailwind CSS v4, our own shadcn-style components on Radix primitives (`radix-ui`), Phosphor icons, Geist fonts (self-hosted) | Owned component code; no runtime UI-kit lock-in. The shadcn CLI rejected (its `init` rewrites the theme source); Lucide rejected as the stock look; hosted fonts rejected (no outside requests). |
 | Client data | TanStack Query | Caching, optimistic updates, retries. |
 | Forms | react-hook-form + zod | Same schemas as the API. |
 | Drag and drop | dnd-kit | Keyboard sensor available. |
@@ -496,6 +496,7 @@ Definition of done: schema and types, service and data code, tests, UI states, d
 | 0024 | Geist fonts self-hosted and Phosphor icons |
 | 0025 | Single theme source (`src/theme/tokens.css`) with a runtime `THEME_FILE` override |
 | 0026 | SOLID through interfaces and a plain-function composition root; no DI framework |
+| 0027 | Own shadcn-style components on Radix primitives; no shadcn CLI |
 
 ---
 
@@ -581,6 +582,7 @@ Definition of done: schema and types, service and data code, tests, UI states, d
 | R47 | All design values in one file (`src/theme/tokens.css`); runtime theme override for Docker operators (`THEME_FILE`); later per-workspace accent |
 | R48 | Engineering principles (HLD 4.4): SOLID applied through concrete structures; a single home for every kind of value, enforced by lint and tests |
 | R49 | Colour names validated only against `src/shared/palette.ts` (database check constraint removed so the list lives in one place) |
+| R50 | Components on Radix primitives without the shadcn CLI; theme applied before paint with an inline script plus `useSyncExternalStore` |
 
 ### v0.2: first architecture review (R1-R19)
 

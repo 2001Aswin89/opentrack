@@ -4,6 +4,8 @@ import { FolderSimpleIcon } from "@phosphor-icons/react";
 
 import { errorMessageKey } from "@/client/errors";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { NavLink, useNavigation } from "@/lib/nav/context";
 import { t } from "@/lib/i18n";
 import { paletteVar } from "@/shared/palette";
@@ -31,9 +33,11 @@ export function ProjectsIndexScreen() {
         </h2>
 
         {projects.isPending ? (
-          <p className="text-sm text-fg-muted" aria-live="polite">
-            {t("projects.loading")}
-          </p>
+          <LoadingRegion label={t("projects.loadingLabel")} className="flex flex-col gap-2">
+            <Skeleton className="h-(--size-row) w-full" />
+            <Skeleton className="h-(--size-row) w-full" />
+            <Skeleton className="h-(--size-row) w-full" />
+          </LoadingRegion>
         ) : projects.isError ? (
           <div role="alert" className="flex items-center gap-3 text-sm text-danger">
             {t(errorMessageKey(projects.error))}
@@ -42,11 +46,11 @@ export function ProjectsIndexScreen() {
             </Button>
           </div>
         ) : projects.data.data.length === 0 ? (
-          <div className="flex flex-col items-start gap-2 rounded-card border border-dashed border-border p-6">
-            <FolderSimpleIcon aria-hidden className="size-5 text-fg-muted" />
-            <p className="text-lg font-semibold text-fg">{t("projects.emptyHeading")}</p>
-            <p className="text-sm text-fg-secondary">{t("projects.emptyBody")}</p>
-          </div>
+          <EmptyState
+            icon={<FolderSimpleIcon />}
+            heading={t("projects.emptyHeading")}
+            body={t("projects.emptyBody")}
+          />
         ) : (
           <ul className="divide-y divide-border rounded-card border border-border bg-surface">
             {projects.data.data.map((project) => (

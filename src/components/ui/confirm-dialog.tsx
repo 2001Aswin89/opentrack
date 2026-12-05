@@ -1,0 +1,75 @@
+"use client";
+
+import { AlertDialog } from "radix-ui";
+import { useState, type ReactNode } from "react";
+
+import { t } from "@/lib/i18n";
+
+import { Button } from "./button";
+
+type ConfirmDialogProps = {
+  /** The element that opens the dialog, for example a "Delete task…" button. */
+  trigger: ReactNode;
+  /** Names the object: "Delete task WEB-12?" */
+  title: ReactNode;
+  description: ReactNode;
+  /** Names the action: "Delete task". */
+  confirmLabel: ReactNode;
+  tone?: "danger" | "default";
+  onConfirm: () => void | Promise<void>;
+};
+
+/**
+ * Confirmation for destructive actions (DESIGN.md 9, LLD-frontend 4.8). Uses an alert dialog:
+ * focus starts on Cancel, Escape cancels, and clicking outside does not confirm anything.
+ */
+export function ConfirmDialog({
+  trigger,
+  title,
+  description,
+  confirmLabel,
+  tone = "danger",
+  onConfirm,
+}: ConfirmDialogProps) {
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  async function confirm() {
+    setPending(true);
+    try {
+      await onConfirm();
+      setOpen(false);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <AlertDialog.Root open={open} onOpenChange={setOpen}>
+      <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className="fixed inset-0 z-(--layer-dialog) bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-(--layer-dialog) flex w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 rounded-dialog border border-border bg-surface-raised p-6 text-fg shadow-3 data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in">
+          <div className="flex flex-col gap-1">
+            <AlertDialog.Title className="text-lg font-semibold">{title}</AlertDialog.Title>
+            <AlertDialog.Description className="text-sm text-fg-secondary">
+              {description}
+            </AlertDialog.Description>
+          </div>
+          <div className="flex flex-wrap justify-end gap-2">
+            <AlertDialog.Cancel asChild>
+              <Button variant="secondary">{t("common.cancel")}</Button>
+            </AlertDialog.Cancel>
+            <Button
+              variant={tone === "danger" ? "danger" : "primary"}
+              pending={pending}
+              onClick={confirm}
+            >
+              {confirmLabel}
+            </Button>
+          </div>
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
+  );
+}
