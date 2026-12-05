@@ -10,6 +10,7 @@ import { useCommandState } from "@/lib/commands/commands";
 import { t } from "@/lib/i18n";
 
 import { Breadcrumbs } from "./breadcrumbs";
+import { ShortcutsSheet } from "./shortcuts-sheet";
 import { Sidebar } from "./sidebar";
 import { useSidebarOpen } from "./sidebar-preference";
 import { UserMenu } from "./user-menu";
@@ -87,6 +88,7 @@ export function AppShell({ children, notice }: { children: ReactNode; notice?: R
           <main id={MAIN_ID} tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
             {children}
           </main>
+          <ShortcutsSheet />
         </div>
       </div>
     </DialogPrimitive.Root>

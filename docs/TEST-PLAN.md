@@ -312,6 +312,20 @@ Delivers LLD-frontend 15 step 8 with DESIGN.md sections 12 and 13. The static si
 | S8-11 | The SVG favicon follows the browser's light or dark setting; the PNG icons and the share image are generated from the design tokens, and a test fails if they drift. | U, E | covered (`brand-assets.test.ts`, `landing.spec.ts`) |
 | S8-12 | The base path and site address are build settings, validated in one place; an invalid value stops the build with a clear message. | U | covered (`site.test.ts`) |
 
+### M1.5 step 1: Keyboard polish (done)
+
+Optional polish after the Demo gate (PLAN.md M1.5), started before the testers' feedback because it improves what they will see. It adds the `?` shortcuts list (LLD-frontend 4.1) and answers the two findings recorded in the step 7 review (docs/reviews): slow keyboard movement through long lists, and no warning when leaving project settings with unsaved edits. Scenarios written before building.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S9-01 | `?` opens "Keyboard shortcuts", listing every shortcut by where it works; Escape closes it and focus returns to where it was. | E | covered (`m15-keyboard.spec.ts`; axe in `accessibility.spec.ts`) |
+| S9-02 | The list also opens from the account menu and from Settings, so it is reachable without single-key shortcuts; with them turned off, `?` does nothing and the list says they are off. | E | covered (`m15-keyboard.spec.ts`) |
+| S9-03 | `?`, `j` and `k` never act while typing in a field, like the other shortcuts. | U, E | covered (`commands.test.tsx`, `m15-keyboard.spec.ts`) |
+| S9-04 | In the list, Down and Up on a task move focus to the next or previous task, across status groups (collapsed groups are skipped); at either end focus stays. | U, E | covered (`keyboard-nav.test.ts`, `m15-keyboard.spec.ts`) |
+| S9-05 | On the board, Down and Up move within a column, Left and Right to the nearest card in the neighbouring column that has cards; while a card is picked up, the arrows move the card instead. | U, E | covered (`keyboard-nav.test.ts`, `m15-keyboard.spec.ts`) |
+| S9-06 | `j` and `k` do the same as Down and Up, and with no task focused start at the first task; they do nothing when shortcuts are off. | E | covered (`keyboard-nav.test.ts`, `m15-keyboard.spec.ts`) |
+| S9-07 | Leaving project settings with unsaved edits, by a link or by closing the tab, asks first; Stay keeps the edits, Leave goes; nothing is asked without edits or after saving. The browser's Back button is not intercepted (recorded). | C, E | covered (`leave-guard.test.tsx`, `m15-keyboard.spec.ts`; axe in `accessibility.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

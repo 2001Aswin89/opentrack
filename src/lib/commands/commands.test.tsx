@@ -9,10 +9,16 @@ import { shortcutsPreference } from "./shortcuts-preference";
 
 function Screen() {
   const [runs, setRuns] = useState(0);
+  const [others, setOthers] = useState<string[]>([]);
   useCommand("new-task", () => setRuns((n) => n + 1));
+  const record = (name: string) => () => setOthers((list) => [...list, name]);
+  useCommand("show-shortcuts", record("?"));
+  useCommand("next-task", record("j"));
+  useCommand("previous-task", record("k"));
   return (
     <>
       <p>runs: {runs}</p>
+      <p>others: {others.join(" ")}</p>
       <input aria-label="Search" />
       <textarea aria-label="Notes" />
       <div role="menu" tabIndex={-1} aria-label="Menu" />
@@ -54,6 +60,19 @@ describe("shortcuts and commands", () => {
     await user.click(screen.getByRole("button", { name: "Plain button" }));
     await user.keyboard("c");
     expect(screen.getByText("runs: 1")).toBeTruthy();
+  });
+
+  it("S9-03 ?, j and k run their commands, but never while typing", async () => {
+    const user = userEvent.setup();
+    render(<App withScreen />);
+    await user.click(screen.getByRole("textbox", { name: "Search" }));
+    await user.keyboard("?jk");
+    await user.click(screen.getByRole("textbox", { name: "Notes" }));
+    await user.keyboard("?jk");
+    expect(screen.getByText("others:")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Plain button" }));
+    await user.keyboard("?jk");
+    expect(screen.getByText("others: ? j k")).toBeTruthy();
   });
 
   it("S5-10 never fires while typing or inside a menu, or with a modifier", async () => {

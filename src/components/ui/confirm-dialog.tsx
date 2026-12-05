@@ -18,6 +18,8 @@ type ConfirmDialogProps = {
   description: ReactNode;
   /** Names the action: "Delete task". */
   confirmLabel: ReactNode;
+  /** The safe choice; "Cancel" unless something clearer fits ("Stay"). */
+  cancelLabel?: ReactNode;
   tone?: "danger" | "default";
   onConfirm: () => void | Promise<void>;
 };
@@ -31,6 +33,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = t("common.cancel"),
   tone = "danger",
   onConfirm,
   open: controlledOpen,
@@ -68,7 +71,7 @@ export function ConfirmDialog({
           </div>
           <div className="flex flex-wrap justify-end gap-2">
             <AlertDialog.Cancel asChild>
-              <Button variant="secondary">{t("common.cancel")}</Button>
+              <Button variant="secondary">{cancelLabel}</Button>
             </AlertDialog.Cancel>
             <Button
               variant={tone === "danger" ? "danger" : "primary"}

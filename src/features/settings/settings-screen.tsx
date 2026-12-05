@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ThemeSelect } from "@/components/ui/theme-select";
 import { useToast } from "@/components/ui/toast";
+import { useCommandState } from "@/lib/commands/commands";
 import { useShortcutsEnabled } from "@/lib/commands/shortcuts-preference";
 import { t } from "@/lib/i18n";
 
@@ -64,6 +65,7 @@ export function SettingsScreen() {
 
 function ShortcutsSection() {
   const [enabled, setEnabled] = useShortcutsEnabled();
+  const showShortcuts = useCommandState("show-shortcuts");
   const id = useId();
   return (
     <section
@@ -91,6 +93,9 @@ function ShortcutsSection() {
           </p>
         </div>
       </div>
+      <Button variant="secondary" size="compact" onClick={showShortcuts.run}>
+        {t("shortcuts.showAll")}
+      </Button>
     </section>
   );
 }
