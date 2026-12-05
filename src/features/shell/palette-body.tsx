@@ -120,7 +120,7 @@ export function PaletteBody({
             if (item) onRun(item.run);
           }
         }}
-        className="h-12 w-full shrink-0 border-b border-border bg-transparent px-4 text-md text-fg outline-none placeholder:text-fg-muted"
+        className="h-12 w-full shrink-0 border-b border-border bg-transparent px-4 text-md text-fg outline-offset-[calc(var(--focus-width)*-1)] placeholder:text-fg-muted"
       />
       <div
         id={listId}

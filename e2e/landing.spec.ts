@@ -27,6 +27,18 @@ async function useTheme(page: Page, theme: "light" | "dark") {
   await page.addInitScript((value) => localStorage.setItem("plotstead.theme", value), theme);
 }
 
+test("S63-02 what works today includes team work and export, with no gap in the grid", async ({
+  page,
+}) => {
+  await page.goto(LANDING);
+  const section = page.getByRole("region", { name: "What works today" });
+  await expect(section.getByRole("heading", { level: 3, name: "Work as a team" })).toBeVisible();
+  await expect(
+    section.getByRole("heading", { level: 3, name: "Take your data with you" }),
+  ).toBeVisible();
+  expect((await section.getByRole("heading", { level: 3 }).count()) % 2).toBe(0);
+});
+
 test("S8-01 the landing page leads to the demo", async ({ page }) => {
   await page.goto(LANDING);
   await expect(heroHeading(page)).toBeVisible();

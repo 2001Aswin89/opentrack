@@ -16,6 +16,31 @@ async function choose(page: Page, option: string | RegExp) {
   await expect(palette(page)).toBeHidden();
 }
 
+test("S63-01 the palette's field shows the focus outline inside it", async ({ page }) => {
+  await page.goto("./#/projects/MBW/list");
+  await openPalette(page);
+  await expect(field(page)).toBeFocused();
+  const outline = await field(page).evaluate((el) => {
+    const style = getComputedStyle(el);
+    const probe = document.createElement("span");
+    probe.style.color = "var(--accent)";
+    document.body.append(probe);
+    const accent = getComputedStyle(probe).color;
+    probe.remove();
+    return {
+      style: style.outlineStyle,
+      width: parseFloat(style.outlineWidth),
+      offset: parseFloat(style.outlineOffset),
+      matchesAccent: style.outlineColor === accent,
+    };
+  });
+  expect(outline.style).toBe("solid");
+  expect(outline.width).toBeGreaterThan(0);
+  expect(outline.matchesAccent).toBe(true);
+  // Inside the field: the dialog's edge would clip an outline drawn outside it.
+  expect(outline.offset).toBeLessThanOrEqual(-outline.width);
+});
+
 test("S10-01 Ctrl+K opens the palette anywhere, the search button too, and focus returns", async ({
   page,
 }) => {

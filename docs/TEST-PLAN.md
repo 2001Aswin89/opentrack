@@ -923,6 +923,15 @@ From PLAN.md M3 (release workflow, one-click templates) and M4 (semantic version
 | S62-02 | `docs/RELEASING.md` names only real npm scripts and files and runs every gate before the tag. | U | covered (`release.test.mjs`) |
 | S62-03 | The Render blueprint sets only settings in the settings reference, including the database, the setup token and the proxy, checks the real health address on the image's port and uses the Compose file's Postgres version; its guide passes the install-guide checks and is on the install page. | U | covered (`release.test.mjs`, `install-docs.test.mjs`, `website.test.ts`) |
 
+### Design notes follow-up
+
+From the review of the design skills (docs/design-skills-notes.md, 2026-12-06). Scenarios written before building. Checklist: a focus style removed without a replacement, a "what works today" list behind what shipped.
+
+| ID | Scenario | Level | Status |
+|---|---|---|---|
+| S63-01 | The command palette's search field shows the accent focus outline, inside the field, while it has the keyboard. | E | covered (`m15-palette.spec.ts`) |
+| S63-02 | The landing page's "What works today" lists working as a team and taking your data with you, and has an even number of features, so the two-column grid has no gap. | E | covered (`landing.spec.ts`) |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.

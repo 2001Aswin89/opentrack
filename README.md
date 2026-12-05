@@ -40,6 +40,7 @@ an export (the demo can download one too), upgrades and every setting.
 | [`docs/LLD-frontend.md`](docs/LLD-frontend.md) | Screens, state, drag and drop |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | Design system: colours, type, components, writing style |
 | [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md) | Test scenarios for every step |
+| [`docs/MANUAL-TESTING.md`](docs/MANUAL-TESTING.md) | Step-by-step plan for testing by hand |
 | [`CHANGELOG.md`](CHANGELOG.md) | What changed in each release |
 | [`docs/RELEASING.md`](docs/RELEASING.md) | Making a release |
 | [`docs/PUBLISHING.md`](docs/PUBLISHING.md) | Publishing the demo site, screenshots and brand files |
