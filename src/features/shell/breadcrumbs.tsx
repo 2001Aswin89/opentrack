@@ -3,8 +3,9 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { Fragment, type ReactNode } from "react";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { useProject } from "@/features/projects/queries";
-import { NavLink, useRoute } from "@/lib/nav/context";
+import { NavLink, useNavigation } from "@/lib/nav/context";
 import type { Route } from "@/lib/nav/routes";
 import { t } from "@/lib/i18n";
 
@@ -12,6 +13,14 @@ type Crumb = { label: ReactNode; to?: Route };
 
 function ProjectName({ projectKey }: { projectKey: string }) {
   const project = useProject(projectKey);
+  if (project.isPending) {
+    return (
+      <span className="inline-flex align-middle">
+        <Skeleton className="h-4 w-28" />
+        <span className="sr-only">{t("project.loading")}</span>
+      </span>
+    );
+  }
   return <>{project.data?.name ?? projectKey.toUpperCase()}</>;
 }
 
@@ -42,7 +51,8 @@ function crumbsFor(route: Route): Crumb[] {
 
 /** Where you are; on phones only the current page is shown to save space. */
 export function Breadcrumbs() {
-  const crumbs = crumbsFor(useRoute());
+  const navigation = useNavigation();
+  const crumbs = navigation.ready ? crumbsFor(navigation.route) : [];
   if (crumbs.length === 0) return null;
   return (
     <nav aria-label={t("shell.breadcrumbs")} className="min-w-0 flex-1">

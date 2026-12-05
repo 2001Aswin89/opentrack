@@ -6,7 +6,7 @@ import { useState } from "react";
 import { errorMessageKey } from "@/client/errors";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
+import { LoadingRegion } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { NavLink, useNavigation } from "@/lib/nav/context";
 import { t } from "@/lib/i18n";
@@ -14,6 +14,7 @@ import { paletteVar } from "@/shared/palette";
 import type { Project } from "@/shared/schemas/project";
 
 import { NewProjectDialog } from "./new-project-dialog";
+import { ProjectRowSkeleton } from "./project-skeletons";
 import { useProjectIndex } from "./queries";
 import { TemplateDialog } from "./template-dialog";
 
@@ -82,10 +83,13 @@ export function ProjectsIndexScreen() {
 
       <section aria-label={t(archived ? "projects.archived" : "projects.active")}>
         {projects.isPending ? (
-          <LoadingRegion label={t("projects.loadingLabel")} className="flex flex-col gap-2">
-            <Skeleton className="h-(--size-row) w-full" />
-            <Skeleton className="h-(--size-row) w-full" />
-            <Skeleton className="h-(--size-row) w-full" />
+          <LoadingRegion
+            label={t("projects.loadingLabel")}
+            className="divide-y divide-border rounded-card border border-border bg-surface"
+          >
+            <ProjectRowSkeleton />
+            <ProjectRowSkeleton />
+            <ProjectRowSkeleton />
           </LoadingRegion>
         ) : projects.isError ? (
           <div role="alert" className="flex items-center gap-3 text-sm text-danger">

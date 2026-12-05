@@ -6,11 +6,14 @@ import { ProjectSettingsScreen } from "@/features/projects/project-settings-scre
 import { ProjectsIndexScreen } from "@/features/projects/projects-index-screen";
 import { SettingsScreen } from "@/features/settings/settings-screen";
 import { NotFoundScreen } from "@/features/shell/not-found-screen";
-import { useRoute } from "@/lib/nav/context";
+import { PageSkeleton } from "@/features/shell/page-skeleton";
+import { useNavigation } from "@/lib/nav/context";
 
 /** Maps the current route to its screen. The real app uses Next.js pages instead (from M2). */
 export function DemoOutlet() {
-  const route = useRoute();
+  const navigation = useNavigation();
+  const route = navigation.route;
+  if (!navigation.ready) return <PageSkeleton />;
   switch (route.name) {
     case "home":
       return <ProjectsIndexScreen />;

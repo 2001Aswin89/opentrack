@@ -275,7 +275,7 @@ Built in `components/ui` as our own shadcn-style components on Radix primitives,
 
 | Component | Appearance and behaviour |
 |---|---|
-| **Button** | Variants: `primary` (ink), `secondary` (surface + `--border-strong` outline), `ghost` (no fill, hover `--surface-muted`), `danger` (`--danger-fill`), `accent` (onboarding only). Labels are specific verbs ("Create project", not "Submit"); one line at all widths. Loading shows a spinner inside the button and the label "Saving…"; the button is disabled only once the request starts. |
+| **Button** | Variants: `primary` (ink), `secondary` (surface + `--border-strong` outline), `ghost` (no fill, hover `--surface-muted`), `danger` (`--danger-fill`), `accent` (onboarding only). Labels are specific verbs ("Create project", not "Submit"); one line at all widths. While saving, a shimmer sweeps across the button (in its own text colour) and it is marked busy; no spinners; the button is disabled only once the request starts. |
 | **Input / textarea** | `--surface` background, 1 px `--border-strong` outline, label **above**, helper text below, error text below in `--danger` with an icon. Never placeholder-as-label. Placeholders end with "…" and show an example ("Search tasks…", "e.g. Send invoice to Asha…"). |
 | **Select, combobox, date picker** | Radix-based popovers at elevation 2; full keyboard support; native `<select>` only on phones, styled with explicit colours for Windows dark mode. |
 | **Checkbox** | 16 px, 4 px radius, checked = `--accent` fill; label and box share one click target. |
@@ -287,7 +287,7 @@ Built in `components/ui` as our own shadcn-style components on Radix primitives,
 | **Drawer / sheet** | `--surface`, elevation 3, header with key + title + close button (aria-label "Close task"), sections separated by 24 px and dividers. |
 | **Dialog** | Only for confirmations and short forms. Destructive confirmations name the object ("Delete task WEB-12?") and use a `danger` button labelled with the action ("Delete task"). |
 | **Toast** | Bottom-right (desktop) or bottom above the safe area (phone), elevation 2, max 2 lines, optional action ("Retry", "Undo"). In an `aria-live="polite"` region. No exclamation marks. |
-| **Skeleton** | `--surface-muted` blocks matching the final layout; gentle shimmer (disabled under reduced motion). No spinners for page loads. |
+| **Skeleton (shimmer)** | **Every loading state is a shimmer**: `--skeleton` blocks shaped like the final layout (board columns with cards, list rows, the project header, form fields) with a `--skeleton-highlight` sweep; it stands still under reduced motion. Never spinners or visible "Loading…" text; the busy region carries a hidden label for screen readers. |
 | **Empty state** | 20 px icon, one-line heading (`text-2xl` only on first-run screens, otherwise `text-lg`), one sentence explaining what goes here, primary action. First-run project list offers **"Create project"** and **"Start from a template"**. No custom illustrations. |
 | **Kbd** | Geist Mono `text-xs`, 4 px radius, `--surface-muted` background, `--border` outline. |
 | **Focus ring** | `outline: 2px solid var(--accent); outline-offset: 2px` via `:focus-visible` only; never removed without this replacement. Sticky headers never cover the focused element (`scroll-margin-top`). |

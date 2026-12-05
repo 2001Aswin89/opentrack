@@ -12,6 +12,11 @@ export type NavigateOptions = {
  * (docs/LLD-frontend.md section 2.1).
  */
 export interface Navigation {
+  /**
+   * False while the address is not known yet: the static demo's prebuilt page cannot see the part
+   * after "#", so the first render waits for the browser. Always true with a server router.
+   */
+  readonly ready: boolean;
   readonly route: Route;
   readonly search: URLSearchParams;
   /** A real href for <a> elements, so Cmd/Ctrl+click and middle-click open new tabs. */

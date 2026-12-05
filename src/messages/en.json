@@ -26,7 +26,7 @@
   "projects.keyHelp": "2 to 10 letters or digits, used in task numbers such as WEB-12. Leave empty to suggest one.",
   "projects.keyInvalid": "Use 2 to 10 capital letters or digits, starting with a letter.",
   "projects.create": "Create project",
-  "project.loading": "Loading project…",
+  "project.loading": "Loading project",
   "project.views": "Views",
   "project.viewList": "List",
   "project.viewBoard": "Board",
@@ -182,5 +182,6 @@
   "templates.title": "Start from a template",
   "templates.description": "A template adds statuses and starter tasks. You can change everything later.",
   "templates.choose": "Template",
-  "templates.taskCount": "{count} starter tasks"
+  "templates.taskCount": "{count} starter tasks",
+  "shell.loadingPage": "Loading page"
 }

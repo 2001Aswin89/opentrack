@@ -7,7 +7,8 @@ import { cn } from "@/lib/cn";
  * readers; the surrounding region announces loading instead (see LoadingRegion).
  */
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("skeleton-shimmer rounded-chip", className)} />;
+  // A span, so placeholders are valid inside text such as breadcrumbs.
+  return <span aria-hidden className={cn("block skeleton-shimmer rounded-chip", className)} />;
 }
 
 /** Wraps skeletons with an accessible busy state and a hidden loading label. */

@@ -179,6 +179,11 @@
   /* Backdrop behind dialogs and sheets */
   --overlay: rgb(9 9 11 / 0.4);
 
+  /* Loading shimmer: placeholder base, the moving highlight, and the sweep over a busy button */
+  --skeleton: #ebebed;
+  --skeleton-highlight: #f8f8f9;
+  --pending-sweep-opacity: 0.18;
+
   --elevation-1: 0 1px 2px rgb(24 24 27 / 0.06);
   --elevation-2: 0 8px 24px -6px rgb(24 24 27 / 0.12);
   --elevation-3: 0 24px 48px -12px rgb(24 24 27 / 0.18);
@@ -247,6 +252,10 @@
   --cat-pink-dot: #f472b6;
 
   --overlay: rgb(0 0 0 / 0.6);
+
+  --skeleton: #1f1f23;
+  --skeleton-highlight: #2e2e34;
+  --pending-sweep-opacity: 0.22;
 
   --elevation-1: 0 1px 2px rgb(0 0 0 / 0.4);
   --elevation-2: 0 8px 24px -6px rgb(0 0 0 / 0.6);

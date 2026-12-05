@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { errorMessageKey } from "@/client/errors";
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { Button } from "@/components/ui/button";
+import { LoadingRegion } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { t } from "@/lib/i18n";
 import { isAppError } from "@/shared/errors";
@@ -15,18 +16,17 @@ import { useProject, useSetProjectArchived } from "./queries";
 /** Loads a project by key and shows loading and not-found states, for every project page. */
 export function ProjectGate({
   projectKey,
+  fallback,
   children,
 }: {
   projectKey: string;
+  /** Shimmer placeholder shaped like the page. */
+  fallback: ReactNode;
   children: (project: ProjectWithStatuses) => ReactNode;
 }) {
   const project = useProject(projectKey);
   if (project.isPending) {
-    return (
-      <p className="text-sm text-fg-muted" aria-live="polite">
-        {t("project.loading")}
-      </p>
-    );
+    return <LoadingRegion label={t("project.loading")}>{fallback}</LoadingRegion>;
   }
   if (project.isError) {
     return (

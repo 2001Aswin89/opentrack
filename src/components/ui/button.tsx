@@ -1,4 +1,3 @@
-import { CircleNotchIcon } from "@phosphor-icons/react/dist/ssr";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ButtonHTMLAttributes } from "react";
 
@@ -32,7 +31,7 @@ export const buttonVariants = cva(
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
   VariantProps<typeof buttonVariants> & {
-    /** Shows a spinner and marks the button busy while a request runs. */
+    /** Shows a shimmer sweep and marks the button busy while a request runs. */
     pending?: boolean;
   };
 
@@ -49,14 +48,16 @@ export function Button({
   return (
     <button
       type={type}
-      className={cn(buttonVariants({ variant, size }), className)}
+      className={cn(
+        buttonVariants({ variant, size }),
+        // Busy, not unavailable: keep full strength so the shimmer reads clearly.
+        pending && "pending-shimmer disabled:opacity-100",
+        className,
+      )}
       disabled={disabled || pending}
       aria-busy={pending || undefined}
       {...props}
     >
-      {pending ? (
-        <CircleNotchIcon aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
-      ) : null}
       {children}
     </button>
   );
