@@ -24,7 +24,7 @@ function start(): Running {
   const pool = createPool(database);
   const handle = createApi({
     pool,
-    authenticate: singleUserAuthenticator({ pool, newId }),
+    authenticate: singleUserAuthenticator({ pool, newId, name: t("userMenu.you") }),
     now: () => new Date(),
     newId,
     translate: t,

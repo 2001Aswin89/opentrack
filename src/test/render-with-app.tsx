@@ -31,7 +31,11 @@ function polyfillBrowser() {
   };
 }
 
-export const TEST_ME = { id: "00000000-0000-7000-8000-000000000001", name: "Tester" };
+export const TEST_ME = {
+  id: "00000000-0000-7000-8000-000000000001",
+  name: "Tester",
+  workspaceName: "Test workspace",
+};
 
 export function renderWithApp(
   ui: ReactNode,

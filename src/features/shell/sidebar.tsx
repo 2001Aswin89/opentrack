@@ -8,6 +8,7 @@ import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { useProjects } from "@/features/projects/queries";
 import { NavLink, useNavigation } from "@/lib/nav/context";
 import type { Route } from "@/lib/nav/routes";
+import { useMe } from "@/client/session";
 import { t } from "@/lib/i18n";
 import { paletteVar } from "@/shared/palette";
 
@@ -53,6 +54,7 @@ export function Sidebar({ footer, onNavigate }: { footer?: ReactNode; onNavigate
   const navigation = useNavigation();
   // Nothing is marked current until the address is known (see Navigation.ready).
   const route = navigation.ready ? navigation.route : undefined;
+  const { workspaceName } = useMe();
   const projects = useProjects();
   const activeKey = projectKeyOf(route);
 
@@ -63,11 +65,9 @@ export function Sidebar({ footer, onNavigate }: { footer?: ReactNode; onNavigate
           aria-hidden
           className="inline-flex size-6 items-center justify-center rounded-control bg-ink text-xs font-semibold text-ink-fg"
         >
-          {t("shell.workspaceName").charAt(0)}
+          {workspaceName.charAt(0)}
         </span>
-        <span className="min-w-0 truncate text-sm font-semibold text-fg">
-          {t("shell.workspaceName")}
-        </span>
+        <span className="min-w-0 truncate text-sm font-semibold text-fg">{workspaceName}</span>
       </div>
 
       <nav

@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/tooltip";
+import { useMe } from "@/client/session";
 import { useCommandState } from "@/lib/commands/commands";
 import { useNavigation } from "@/lib/nav/context";
 import { t, type MessageKey } from "@/lib/i18n";
@@ -28,6 +29,7 @@ const THEME_LABELS: Record<ThemePreference, MessageKey> = {
 /** Account and theme (LLD-frontend 4.1). The demo has one local user and no sign-out. */
 export function UserMenu() {
   const navigation = useNavigation();
+  const me = useMe();
   const { preference, setPreference } = useTheme();
   const showShortcuts = useCommandState("show-shortcuts");
 
@@ -37,7 +39,7 @@ export function UserMenu() {
         <IconButton label={t("userMenu.open")} icon={<UserIcon />} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuLabel>{t("userMenu.demoUser")}</DropdownMenuLabel>
+        <DropdownMenuLabel>{me.name}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuLabel>{t("theme.label")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup

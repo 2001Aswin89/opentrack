@@ -51,7 +51,12 @@ import { findRoute, type Route } from "./router";
  */
 
 /** Who is calling and for which workspace; sign-in replaces the single-user stand-in. */
-export type Caller = { workspaceId: string; actorId: string | null };
+export type Caller = {
+  workspaceId: string;
+  actorId: string | null;
+  /** What to call the person; the single-user stand-in says "You". */
+  name?: string;
+};
 
 export type ApiDeps = {
   pool: Pool;
@@ -67,6 +72,7 @@ export type ApiDeps = {
 };
 
 type Input = {
+  caller: Caller;
   ctx: ServiceContext;
   params: Record<string, string>;
   query: URLSearchParams;
@@ -127,6 +133,23 @@ const routes: Route<Handler>[] = [
     pattern: "/version",
     isPublic: true,
     handler: async (_input, deps) => ok({ version: deps.version }),
+  },
+
+  // ----- who is calling
+  {
+    method: "GET",
+    pattern: "/me",
+    handler: async ({ ctx, caller }, deps) => {
+      const { rows } = await deps.pool.query("select id, name from workspace where id = $1", [
+        ctx.workspaceId,
+      ]);
+      return ok({
+        user: { id: ctx.actorId, name: caller.name ?? "" },
+        workspace: { id: String(rows[0]?.id), name: String(rows[0]?.name) },
+        // Roles arrive with members (M2.5); until then the one person owns the workspace.
+        role: "owner",
+      });
+    },
   },
 
   // ----- projects
@@ -377,7 +400,7 @@ export function createApi(deps: ApiDeps): (request: Request) => Promise<Response
         translate: deps.translate,
       };
       const result = await match.route.handler(
-        { ctx, params: match.params, query: url.searchParams, body },
+        { caller, ctx, params: match.params, query: url.searchParams, body },
         deps,
       );
 

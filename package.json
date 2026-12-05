@@ -26,6 +26,7 @@
     "screenshots": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/capture-screenshots.mts",
     "brand": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/build-brand.mts",
     "test:perf": "cross-env OPENTRACK_PERF=1 playwright test --project=performance --workers=1",
+    "test:server": "cross-env OPENTRACK_SERVER_E2E=1 playwright test --project=server --workers=1",
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose stop db",
     "db:migrate": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/db-migrate.mts",

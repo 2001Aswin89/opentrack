@@ -524,6 +524,17 @@ From LLD-backend 1.2, 5.3, 6 and 14. Built ahead of sign-in: a single-user stand
 | S24-08 | The single-user stand-in makes exactly one workspace, even when the first requests arrive together, and uses the demo's user id. | I | covered (`api.int.test.ts`) |
 | S24-09 | Every response carries a request id (a valid one sent in is kept), `Cache-Control: no-store` and the API stability header. | I | covered (`api.int.test.ts`) |
 
+### M2 step 7: The app on the server
+
+From LLD-frontend 2 and 3.2. The same screens as the demo, with the HTTP repository for the data. Scenarios written before building. These run only with `npm run test:server`, which builds the app and starts it on a fresh database (it needs Postgres); they are not part of `npx playwright test`. Checklist: first load and failure, persistence, a second browser, edit and Undo.
+
+| ID | Scenario | Level |
+|---|---|---|
+| S25-01 | The app opens at `/app`, asks the server who is using it, shows the workspace and the person's name from the server, and none of the demo's notes or reset control. | E |
+| S25-02 | A project and a task made in the app are kept: after a reload, in the API's own answers, and for a second browser with nothing stored. | E |
+| S25-03 | Renaming, deleting and Undo work on the server and survive a reload. | E |
+| S25-04 | When the server does not answer who is using the app, the app says so with a Try again, not a blank page. | U |
+
 ### Later milestones
 
 Scenario lists for these are written in full before each milestone starts, from the sources given. The headline scenarios are fixed now.
