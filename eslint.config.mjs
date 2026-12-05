@@ -13,6 +13,45 @@ const NO_INNER_HTML = {
     "Only src/components/inline-script.tsx and the markdown renderer may set raw HTML (LLD-frontend 13).",
 };
 
+/**
+ * Interface text comes from the catalog through t() (HLD 4.4, LLD-frontend 11). These warn, never
+ * fail, when text is written straight into a component. Characters that are not words (separators)
+ * may stay as they are.
+ */
+const ALLOWED_TEXT = ["/", "·", ",", "(", ")", ":", "-", "+"];
+const TEXT_ATTRIBUTES = new Set(["aria-label", "placeholder", "title", "alt", "label"]);
+
+const textPlugin = {
+  rules: {
+    "attribute-text": {
+      meta: {
+        type: "suggestion",
+        messages: {
+          text: 'Text the user sees comes from t() (src/messages/en.json), not "{{text}}".',
+        },
+      },
+      create(context) {
+        const literal = (value) => {
+          if (value?.type === "Literal") return value.value;
+          if (value?.type === "JSXExpressionContainer" && value.expression.type === "Literal") {
+            return value.expression.value;
+          }
+          return undefined;
+        };
+        return {
+          JSXAttribute(node) {
+            if (node.name.type !== "JSXIdentifier" || !TEXT_ATTRIBUTES.has(node.name.name)) return;
+            const text = literal(node.value);
+            if (typeof text === "string" && text.trim() && !ALLOWED_TEXT.includes(text.trim())) {
+              context.report({ node, messageId: "text", data: { text } });
+            }
+          },
+        };
+      },
+    },
+  },
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -35,6 +74,18 @@ const eslintConfig = defineConfig([
         },
       ],
       "no-restricted-syntax": ["error", NO_PROCESS_ENV, NO_INNER_HTML],
+    },
+  },
+  {
+    files: ["src/**/*.tsx"],
+    ignores: ["src/**/*.test.tsx"],
+    plugins: { opentrack: textPlugin },
+    rules: {
+      "react/jsx-no-literals": [
+        "warn",
+        { noStrings: true, ignoreProps: true, allowedStrings: ALLOWED_TEXT },
+      ],
+      "opentrack/attribute-text": "warn",
     },
   },
   {
