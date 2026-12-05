@@ -57,6 +57,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "dist-demo/**",
+    "dist-e2e/**",
     "coverage/**",
     "test-results/**",
     "playwright-report/**",

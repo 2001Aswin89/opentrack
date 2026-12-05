@@ -25,7 +25,7 @@ async function expectNoSpinnerOrLoadingText(page: Page) {
 }
 
 test("L-01 the projects page shows shimmer rows, then the projects", async ({ page }) => {
-  await page.goto(`/?latency=${SLOW}#/`);
+  await page.goto(`./?latency=${SLOW}#/`);
   const main = page.getByRole("main");
   const region = await expectShimmer(main, "Loading projects");
   await expectNoSpinnerOrLoadingText(page);
@@ -35,7 +35,7 @@ test("L-01 the projects page shows shimmer rows, then the projects", async ({ pa
 
 test("L-02 the sidebar shows shimmer rows while projects load", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/?latency=${SLOW}#/`);
+  await page.goto(`./?latency=${SLOW}#/`);
   const nav = page.getByRole("navigation", { name: "Main" });
   await expectShimmer(nav, "Loading projects");
   await expect(nav.getByRole("link", { name: /Malabar Bakes website/ })).toBeVisible();
@@ -45,7 +45,7 @@ test("L-03 a project board shows a board-shaped shimmer and a breadcrumb shimmer
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/?latency=${SLOW}#/projects/MBW/board`);
+  await page.goto(`./?latency=${SLOW}#/projects/MBW/board`);
   await expectShimmer(page.getByRole("main"), "Loading project");
   const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
   expect(await crumbs.locator(".skeleton-shimmer").count()).toBe(1);
@@ -57,7 +57,7 @@ test("L-03 a project board shows a board-shaped shimmer and a breadcrumb shimmer
 });
 
 test("L-04 the task preview shows its own shimmer after the project loads", async ({ page }) => {
-  await page.goto(`/?latency=${SLOW}#/projects/MBW/list`);
+  await page.goto(`./?latency=${SLOW}#/projects/MBW/list`);
   await expect(
     page.getByRole("heading", { level: 1, name: "Malabar Bakes website" }),
   ).toBeVisible();
@@ -66,13 +66,13 @@ test("L-04 the task preview shows its own shimmer after the project loads", asyn
 });
 
 test("L-05 project settings show a form-shaped shimmer", async ({ page }) => {
-  await page.goto(`/?latency=${SLOW}#/projects/MBW/settings`);
+  await page.goto(`./?latency=${SLOW}#/projects/MBW/settings`);
   await expectShimmer(page.getByRole("main"), "Loading project");
   await expect(page.getByLabel("Project name")).toHaveValue("Malabar Bakes website");
 });
 
 test("L-06 a saving button shimmers instead of spinning, and is marked busy", async ({ page }) => {
-  await page.goto(`/?latency=${SLOW}#/`);
+  await page.goto(`./?latency=${SLOW}#/`);
   await page.getByRole("button", { name: "New project" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByLabel("Project name").fill("Invoices");
@@ -87,7 +87,7 @@ test("L-06 a saving button shimmers instead of spinning, and is marked busy", as
 test("L-07 with reduced motion the shimmer stands still", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   // Longer than the others: the shimmer must still be there when its style is read.
-  await page.goto(`/?latency=${SLOW * 4}#/`);
+  await page.goto(`./?latency=${SLOW * 4}#/`);
   const shimmer = page.getByRole("main").locator(".skeleton-shimmer").first();
   await expect(shimmer).toBeVisible();
   expect(await shimmer.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
@@ -96,7 +96,7 @@ test("L-07 with reduced motion the shimmer stands still", async ({ page }) => {
 for (const theme of ["light", "dark"] as const) {
   test(`L-08 loading placeholders pass axe (${theme} theme)`, async ({ page }) => {
     await page.addInitScript((value) => localStorage.setItem("opentrack.theme", value), theme);
-    await page.goto(`/?latency=4000#/projects/MBW/board`);
+    await page.goto(`./?latency=4000#/projects/MBW/board`);
     await expect(
       page
         .getByRole("main")
@@ -116,7 +116,7 @@ test.describe("before the app starts", () => {
   test("L-09 the prebuilt page shows a neutral shimmer, not the projects page", async ({
     page,
   }) => {
-    await page.goto("/#/projects/MBW/board");
+    await page.goto("./#/projects/MBW/board");
     const main = page.getByRole("main");
     await expect(main.getByRole("status").filter({ hasText: /^Loading page$/ })).toBeAttached();
     await expect(main.getByText("Loading projects")).toHaveCount(0);
@@ -125,7 +125,7 @@ test.describe("before the app starts", () => {
 });
 
 test("S3-21 when loading fails, the projects page offers Try again", async ({ page }) => {
-  await page.goto(`/?failRate=1#/`);
+  await page.goto(`./?failRate=1#/`);
   const alert = page.getByRole("main").getByRole("alert");
   // Unknown failures are retried twice before the error shows.
   await expect(alert).toContainText("Something went wrong. Try again.", { timeout: 15_000 });

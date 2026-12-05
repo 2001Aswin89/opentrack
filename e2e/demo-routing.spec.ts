@@ -19,7 +19,7 @@ test("S1-01 S1-02 a project created in the browser survives refresh and deep lin
   page,
   context,
 }) => {
-  await page.goto("/");
+  await page.goto("./");
   await createProject(page, "Website refresh for Malabar Bakes");
 
   await expect(page).toHaveURL(/#\/projects\/WRFM$/);
@@ -34,7 +34,7 @@ test("S1-01 S1-02 a project created in the browser survives refresh and deep lin
   await expect(page.getByRole("link", { name: "Board" })).toHaveAttribute("aria-current", "page");
 
   const deepLink = await context.newPage();
-  await deepLink.goto("/#/projects/WRFM/list");
+  await deepLink.goto("./#/projects/WRFM/list");
   await expect(
     deepLink.getByRole("heading", { level: 1, name: "Website refresh for Malabar Bakes" }),
   ).toBeVisible();
@@ -45,7 +45,7 @@ test("S1-01 S1-02 a project created in the browser survives refresh and deep lin
 });
 
 test("S1-03 project links are real links that work in a new tab", async ({ page, context }) => {
-  await page.goto("/");
+  await page.goto("./");
   await createProject(page, "Invoices");
   await mainNav(page).getByRole("link", { name: "All projects" }).click();
 
@@ -60,17 +60,17 @@ test("S1-03 project links are real links that work in a new tab", async ({ page,
 });
 
 test("S1-04 unknown projects and pages show helpful messages", async ({ page }) => {
-  await page.goto("/#/projects/NOPE/board");
+  await page.goto("./#/projects/NOPE/board");
   await expect(page.getByRole("heading", { name: "Project not found" })).toBeVisible();
 
-  await page.goto("/#/does-not-exist");
+  await page.goto("./#/does-not-exist");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await page.getByRole("link", { name: "Go to projects" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
 });
 
 test("S1-06 a duplicate key shows an inline error", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await createProject(page, "Website", "web");
   await mainNav(page).getByRole("link", { name: "All projects" }).click();
 

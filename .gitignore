@@ -17,6 +17,7 @@
 /.next/
 /out/
 /dist-demo/
+/dist-e2e/
 
 # production
 /build
