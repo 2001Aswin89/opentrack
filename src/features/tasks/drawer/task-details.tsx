@@ -3,13 +3,11 @@
 import { TrashIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useState, type ReactNode, type RefObject } from "react";
 
-import { errorMessageKey } from "@/client/errors";
 import type { ProjectWithStatuses } from "@/client/repositories";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
-import { useToast } from "@/components/ui/toast";
 import { IconButton } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import type { ListState } from "@/lib/nav/list-state";
@@ -21,7 +19,8 @@ import { isAppError } from "@/shared/errors";
 import type { Task } from "@/shared/schemas/task";
 
 import { AssigneeField, DueDateField, LabelsField, PriorityField, StatusField } from "../fields";
-import { useRemoveTask, useTask } from "../queries";
+import { useTask } from "../queries";
+import { useDeleteTask } from "../use-delete-task";
 import { DrawerSkeleton } from "../task-skeletons";
 import { useTaskEdit } from "../use-task-edit";
 
@@ -114,8 +113,7 @@ function LoadedTask(props: DetailsProps & { task: Task }) {
   const today = useToday();
   const text = useTextAutosave(task);
   const edit = useTaskEdit(task);
-  const remove = useRemoveTask();
-  const { toast } = useToast();
+  const deleteTask = useDeleteTask();
   const [titleError, setTitleError] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   // `s` opens the status menu (LLD-frontend 6.2).
@@ -273,6 +271,12 @@ function LoadedTask(props: DetailsProps & { task: Task }) {
           {property(
             t("task.dueDate"),
             <DueDateField
+              // Reads like dates elsewhere; the date field appears when used (S20-08).
+              lazy={{
+                today,
+                done: status?.category === "done",
+                emptyText: t("task.addDueDate"),
+              }}
               label={t("task.dueDate")}
               value={edit.dueDate}
               overdue={status?.category !== "done" && edit.dueDate !== null && edit.dueDate < today}
@@ -318,11 +322,10 @@ function LoadedTask(props: DetailsProps & { task: Task }) {
               confirmLabel={t("drawer.deleteConfirm")}
               onConfirm={async () => {
                 try {
-                  await remove.mutateAsync(task.id);
+                  await deleteTask(task);
                   onClose();
-                  toast({ title: t("drawer.deleted", { key: task.key }) });
-                } catch (error) {
-                  toast({ title: t(errorMessageKey(error)), tone: "danger" });
+                } catch {
+                  // The notification has said why.
                 }
               }}
             />

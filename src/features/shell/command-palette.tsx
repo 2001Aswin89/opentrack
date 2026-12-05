@@ -45,7 +45,7 @@ export function CommandPalette() {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-(--layer-dialog) bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-(--layer-dialog) bg-overlay data-[state=closed]:pointer-events-none! data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           onOpenAutoFocus={returnFocus.onOpenAutoFocus}
@@ -56,7 +56,7 @@ export function CommandPalette() {
             // After focus has gone back, so an action that moves focus has the last word.
             if (action) setTimeout(action, 0);
           }}
-          className="fixed top-[12dvh] left-1/2 z-(--layer-dialog) flex max-h-[76dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 flex-col overflow-hidden rounded-dialog border border-border bg-surface-raised text-fg shadow-3 data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in"
+          className="fixed top-[12dvh] left-1/2 z-(--layer-dialog) flex max-h-[76dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 flex-col overflow-hidden rounded-dialog border border-border bg-surface-raised text-fg shadow-3 data-[state=closed]:pointer-events-none! data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in"
         >
           <VisuallyHidden.Root asChild>
             <DialogPrimitive.Title>{t("palette.title")}</DialogPrimitive.Title>

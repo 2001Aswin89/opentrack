@@ -91,7 +91,7 @@ function NewProjectForm({
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+      <div className="grid gap-4">
         <TextField
           label={t("projects.nameLabel")}
           name="projectName"
@@ -117,7 +117,7 @@ function NewProjectForm({
             clearError("key");
           }}
           error={errors.key}
-          helper={t("projects.keyHelp")}
+          helper={t("projects.keyHelp", { key: key || t("projects.keyExample") })}
         />
       </div>
       <ColorPicker label={t("projects.colorLabel")} value={color} onChange={setColor} />

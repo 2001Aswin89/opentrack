@@ -47,14 +47,15 @@ export function DialogContent({
 }: DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-(--layer-dialog) bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-(--layer-dialog) bg-overlay data-[state=closed]:pointer-events-none! data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
       <DialogPrimitive.Content
         onOpenAutoFocus={focusFirstField}
         onCloseAutoFocus={onCloseAutoFocus}
         className={cn(
-          "fixed top-1/2 left-1/2 z-(--layer-dialog) flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-4 overflow-y-auto overscroll-contain",
+          // Near the top and growing downwards, so an error appearing never moves the dialog (S20-03).
+          "fixed top-[10dvh] left-1/2 z-(--layer-dialog) flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 flex-col gap-4 overflow-y-auto overscroll-contain",
           "rounded-dialog border border-border bg-surface-raised p-6 text-fg shadow-3",
-          "data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in",
+          "data-[state=closed]:pointer-events-none! data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in",
           className,
         )}
       >

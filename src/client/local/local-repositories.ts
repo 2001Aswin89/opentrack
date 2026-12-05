@@ -31,6 +31,7 @@ export function createRepositoriesFromCommands(commands: LocalCommands): Reposit
       update: async (id, input) => commands.updateTask(id, input),
       move: async (id, input) => commands.moveTask(id, input),
       remove: async (id) => commands.removeTask(id),
+      restore: async (id) => commands.restoreTask(id),
       setLabels: async (id, labelIds) => commands.setTaskLabels(id, labelIds),
       activity: async (id) => commands.taskActivity(id),
     },

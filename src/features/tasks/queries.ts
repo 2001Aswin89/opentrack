@@ -68,9 +68,9 @@ export function useStatusTasks(filter: TaskFilter, enabled: boolean) {
   });
 }
 
-export function useTask(key: string) {
+export function useTask(key: string, enabled = true) {
   const { tasks } = useRepositories();
-  return useQuery({ queryKey: qk.task(key), queryFn: () => tasks.getByKey(key) });
+  return useQuery({ queryKey: qk.task(key), queryFn: () => tasks.getByKey(key), enabled });
 }
 
 /** Subtasks are few; they load in one page, ordered like the board. */
@@ -139,6 +139,15 @@ export function useRemoveTask() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => tasks.remove(id),
+    onSettled: () => refreshTasks(queryClient),
+  });
+}
+
+export function useRestoreTask() {
+  const { tasks } = useRepositories();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => tasks.restore(id),
     onSettled: () => refreshTasks(queryClient),
   });
 }

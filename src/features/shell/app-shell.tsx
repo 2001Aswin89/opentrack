@@ -88,10 +88,10 @@ export function AppShell({ children, notice }: { children: ReactNode; notice?: R
         ) : null}
 
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-(--layer-sidebar-overlay) bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in lg:hidden" />
+          <DialogPrimitive.Overlay className="fixed inset-0 z-(--layer-sidebar-overlay) bg-overlay data-[state=closed]:pointer-events-none! data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in lg:hidden" />
           <DialogPrimitive.Content
             aria-describedby={undefined}
-            className="fixed inset-y-0 start-0 z-(--layer-sidebar-overlay) w-(--width-sidebar-drawer) max-w-[85vw] bg-surface-muted pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-3 data-[state=closed]:animate-drawer-start-out data-[state=open]:animate-drawer-start-in lg:hidden"
+            className="fixed inset-y-0 start-0 z-(--layer-sidebar-overlay) w-(--width-sidebar-drawer) max-w-[85vw] bg-surface-muted pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-3 data-[state=closed]:pointer-events-none! data-[state=closed]:animate-drawer-start-out data-[state=open]:animate-drawer-start-in lg:hidden"
           >
             <VisuallyHidden.Root asChild>
               <DialogPrimitive.Title>{t("shell.navigation")}</DialogPrimitive.Title>

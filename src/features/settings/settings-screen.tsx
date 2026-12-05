@@ -11,11 +11,13 @@ import { useToast } from "@/components/ui/toast";
 import { useCommandState } from "@/lib/commands/commands";
 import { useShortcutsEnabled } from "@/lib/commands/shortcuts-preference";
 import { t } from "@/lib/i18n";
+import { useDocumentTitle } from "@/lib/use-document-title";
 
 import { LabelsSection } from "./labels-section";
 
 /** Workspace settings (LLD-frontend 4.8): theme, shortcuts, labels, and in the demo, resetting its data. */
 export function SettingsScreen() {
+  useDocumentTitle([t("settings.title")]);
   const demo = useDemoControls();
   const queryClient = useQueryClient();
   const { toast } = useToast();

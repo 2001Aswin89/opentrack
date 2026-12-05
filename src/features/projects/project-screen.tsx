@@ -11,12 +11,14 @@ import { DRAWER_BESIDE_QUERY, TaskDrawer } from "@/features/tasks/drawer/task-dr
 import { FilterBar } from "@/features/tasks/filters/filter-bar";
 import { ListViewOptions } from "@/features/tasks/list/list-options";
 import { TaskList } from "@/features/tasks/list/task-list";
+import { useTask } from "@/features/tasks/queries";
 import { BoardSkeleton } from "@/features/tasks/task-skeletons";
 import { cn } from "@/lib/cn";
 import { NavLink, useNavigation } from "@/lib/nav/context";
 import { listStateToSearch, parseListState, type ListState } from "@/lib/nav/list-state";
 import { PROJECT_VIEWS, type ProjectView } from "@/lib/nav/routes";
 import { t, type MessageKey } from "@/lib/i18n";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { paletteVar } from "@/shared/palette";
 
@@ -85,6 +87,12 @@ function ProjectPage({
   // List settings replace the history entry; opening a task (a link) adds one, so Back closes it.
   const setState = (next: ListState) =>
     navigation.navigate(route, { search: listStateToSearch(next), replace: true });
+  const open = useTask(state.task ?? "", state.task !== undefined);
+  useDocumentTitle([
+    open.data ? `${open.data.key} ${open.data.title}` : state.task,
+    project.name,
+    t(VIEW_LABELS[view]),
+  ]);
 
   return (
     <div className="flex min-w-0 flex-1">

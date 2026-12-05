@@ -15,7 +15,7 @@ export type ToastOptions = {
   description?: string;
   /** "danger" for failures: announced immediately and shown with an error icon. */
   tone?: "default" | "danger";
-  action?: { label: string; onClick: () => void };
+  action?: { label: string; onClick: () => void | Promise<void> };
 };
 
 type ToastItem = ToastOptions & { id: number; open: boolean };
@@ -57,7 +57,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             onAnimationEnd={() => (item.open ? undefined : remove(item.id))}
             className={cn(
               "flex items-start gap-3 rounded-card border border-border bg-surface-raised p-3 text-fg shadow-2",
-              "data-[state=closed]:animate-toast-out data-[state=open]:animate-toast-in",
+              "data-[state=closed]:pointer-events-none! data-[state=closed]:animate-toast-out data-[state=open]:animate-toast-in",
             )}
           >
             {item.tone === "danger" ? (

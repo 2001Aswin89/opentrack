@@ -3,9 +3,10 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { DotsThreeIcon } from "@phosphor-icons/react";
-import type { MouseEvent } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 
 import type { ProjectWithStatuses } from "@/client/repositories";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,17 +17,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { formatCalendarDate } from "@/lib/format";
-import { NavLink } from "@/lib/nav/context";
+import { NavLink, useNavigation } from "@/lib/nav/context";
 import { listStateToSearch, type ListState } from "@/lib/nav/list-state";
-import type { ProjectView } from "@/lib/nav/routes";
+import type { ProjectView, Route, SearchInit } from "@/lib/nav/routes";
 import { t } from "@/lib/i18n";
 import type { Task } from "@/shared/schemas/task";
 
 import { priorityName } from "../priority";
 import { StatusIcon } from "../status-icon";
 import { TaskCard } from "../task-card";
+import { useDeleteTask } from "../use-delete-task";
 
 export type CardMoves = {
   /** Move to the end of another status's column. */
@@ -109,6 +112,8 @@ export function BoardCard({
         search={listStateToSearch({ ...state, task: task.key })}
         data-task-link={task.key}
         aria-label={name}
+        // The whole title on hover; the card shows two lines (S20-11).
+        title={task.title}
         aria-describedby={disabled ? undefined : attributes["aria-describedby"]}
         aria-roledescription={disabled ? undefined : t("board.cardRole")}
         aria-current={state.task === task.key ? "true" : undefined}
@@ -125,51 +130,128 @@ export function BoardCard({
       >
         <TaskCard task={task} today={today} done={done} />
       </NavLink>
-      {disabled ? null : <CardMenu task={task} project={project} moves={moves} />}
+      {disabled ? null : (
+        <CardMenu
+          task={task}
+          project={project}
+          moves={moves}
+          link={{
+            to: { name: "project", key: project.key, view },
+            search: listStateToSearch({ ...state, task: task.key }),
+          }}
+        />
+      )}
     </li>
   );
 }
 
+/**
+ * The card's menu (S20-12): open the task, copy its link, move it without dragging, delete it.
+ * Delete asks first and offers Undo, as from the task itself.
+ */
 function CardMenu({
   task,
   project,
   moves,
+  link,
 }: {
   task: Task;
   project: ProjectWithStatuses;
   moves: CardMoves;
+  link: { to: Route; search: SearchInit };
 }) {
+  const navigation = useNavigation();
+  const deleteTask = useDeleteTask();
+  const { toast } = useToast();
+  const [confirming, setConfirming] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  // Open waits for the menu to close; focus then belongs to the task, not this menu's button.
+  const opening = useRef(false);
+
+  async function copyLink() {
+    const url = new URL(navigation.href(link.to, link.search), window.location.href).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ title: t("board.linkCopied", { key: task.key }) });
+    } catch {
+      toast({ title: t("board.linkNotCopied"), tone: "danger" });
+    }
+  }
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={t("board.moveMenu", { key: task.key })}
-        className="absolute end-1.5 top-1.5 inline-flex size-(--size-icon-button) items-center justify-center rounded-control text-fg-muted transition-feedback hover:bg-surface-muted hover:text-fg data-[state=open]:bg-surface-muted"
-      >
-        <DotsThreeIcon aria-hidden weight="bold" className="size-4" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel>{t("board.moveTo")}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={task.statusId}
-          onValueChange={(statusId) => {
-            if (statusId !== task.statusId) moves.toStatus(statusId);
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          ref={trigger}
+          aria-label={t("board.cardMenu", { key: task.key })}
+          className="absolute end-1.5 top-1.5 inline-flex size-(--size-icon-button) items-center justify-center rounded-control text-fg-muted transition-feedback hover:bg-surface-muted hover:text-fg data-[state=open]:bg-surface-muted"
+        >
+          <DotsThreeIcon aria-hidden weight="bold" className="size-4" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          onCloseAutoFocus={(event) => {
+            if (!opening.current) return;
+            opening.current = false;
+            // Opened once the menu has gone, so the drawer that opens keeps focus.
+            event.preventDefault();
+            navigation.navigate(link.to, { search: link.search });
           }}
         >
-          {project.statuses.map((status) => (
-            <DropdownMenuRadioItem key={status.id} value={status.id}>
-              <StatusIcon category={status.category} />
-              {status.name}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={!moves.up} onSelect={() => moves.up?.()}>
-          {t("board.moveUp")}
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={!moves.down} onSelect={() => moves.down?.()}>
-          {t("board.moveDown")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <DropdownMenuItem
+            onSelect={() => {
+              opening.current = true;
+            }}
+          >
+            {t("board.open")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void copyLink()}>
+            {t("board.copyLink")}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>{t("board.moveTo")}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={task.statusId}
+            onValueChange={(statusId) => {
+              if (statusId !== task.statusId) moves.toStatus(statusId);
+            }}
+          >
+            {project.statuses.map((status) => (
+              <DropdownMenuRadioItem key={status.id} value={status.id}>
+                <StatusIcon category={status.category} />
+                {status.name}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem disabled={!moves.up} onSelect={() => moves.up?.()}>
+            {t("board.moveUp")}
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!moves.down} onSelect={() => moves.down?.()}>
+            {t("board.moveDown")}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem className="text-danger" onSelect={() => setConfirming(true)}>
+            {t("drawer.delete")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={t("drawer.deleteTitle", { key: task.key })}
+        description={t("drawer.deleteBody")}
+        confirmLabel={t("drawer.deleteConfirm")}
+        // The card goes away with the task, so focus moves to the board.
+        returnFocusTo={() => trigger.current?.closest<HTMLElement>("[role='region']") ?? null}
+        onConfirm={async () => {
+          try {
+            await deleteTask(task);
+          } catch {
+            // The notification has said why.
+          }
+        }}
+      />
+    </>
   );
 }

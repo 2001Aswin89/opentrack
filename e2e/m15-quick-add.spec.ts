@@ -33,13 +33,13 @@ test("S12-05 shortcuts are previewed while typing and set the new task's fields"
   await expect(task.getByRole("button", { name: /^Priority/ })).toContainText("High");
   await expect(task.getByRole("button", { name: /^Assignee/ })).toContainText("Me");
   await expect(task.getByRole("button", { name: /^Labels:/ })).toContainText("Design");
+  // Shown as dates are elsewhere, in the page's locale (S20-08).
   const tomorrow = await page.evaluate(() => {
     const date = new Date();
     date.setDate(date.getDate() + 1);
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
   });
-  await expect(task.getByLabel("Due date", { exact: true })).toHaveValue(tomorrow);
+  await expect(task.getByRole("button", { name: `Due date: Due soon, ${tomorrow}` })).toBeVisible();
 });
 
 test("S12-06 text made only of shortcuts asks for a title and creates nothing", async ({

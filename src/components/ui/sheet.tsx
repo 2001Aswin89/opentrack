@@ -27,12 +27,12 @@ type SheetContentProps = {
 export function SheetContent({ title, description, children, className }: SheetContentProps) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-(--layer-drawer) bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-(--layer-drawer) bg-overlay data-[state=closed]:pointer-events-none! data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
       <DialogPrimitive.Content
         className={cn(
           "fixed inset-y-0 end-0 z-(--layer-drawer) flex w-full flex-col bg-surface text-fg shadow-3 md:max-w-(--width-drawer) md:rounded-s-dialog",
           "pt-[env(safe-area-inset-top)] pe-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)]",
-          "data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in",
+          "data-[state=closed]:pointer-events-none! data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in",
           className,
         )}
       >

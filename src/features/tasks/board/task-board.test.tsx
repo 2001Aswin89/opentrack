@@ -54,7 +54,7 @@ describe("board moves", () => {
   it("S6-08 a failed move puts the card back and offers Retry, which moves it", async () => {
     const failMoves = { count: 1 };
     const { local, user } = await setup(failMoves);
-    await user.click(screen.getByRole("button", { name: "Move WEB-1" }));
+    await user.click(screen.getByRole("button", { name: "More actions for WEB-1" }));
     await user.click(await screen.findByRole("menuitemradio", { name: "Done" }));
 
     // Back in its column once the save fails, with a notification that offers Retry.

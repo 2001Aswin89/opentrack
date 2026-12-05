@@ -10,6 +10,7 @@ import { LoadingRegion } from "@/components/ui/skeleton";
 import { useCommand } from "@/lib/commands/commands";
 import { cn } from "@/lib/cn";
 import { NavLink, useNavigation } from "@/lib/nav/context";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { t } from "@/lib/i18n";
 import { paletteVar } from "@/shared/palette";
 import type { Project } from "@/shared/schemas/project";
@@ -21,6 +22,7 @@ import { TemplateDialog } from "./template-dialog";
 
 /** All projects with task counts, active or archived (LLD-frontend 4.2). */
 export function ProjectsIndexScreen() {
+  useDocumentTitle([t("projects.title")]);
   const navigation = useNavigation();
   const [archived, setArchived] = useState(false);
   const projects = useProjectIndex(archived);

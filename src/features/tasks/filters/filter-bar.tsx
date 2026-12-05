@@ -51,7 +51,10 @@ export function FilterBar({ project, state, onStateChange, viewOptions }: Filter
 
   const menus = (
     <>
-      <FilterMenu name={t("task.status")} count={state.status.length}>
+      <FilterMenu
+        name={t("task.status")}
+        selected={project.statuses.filter((s) => state.status.includes(s.id)).map((s) => s.name)}
+      >
         {project.statuses.map((status) => (
           <DropdownMenuCheckboxItem
             key={status.id}
@@ -64,7 +67,13 @@ export function FilterBar({ project, state, onStateChange, viewOptions }: Filter
         ))}
       </FilterMenu>
 
-      <FilterMenu name={t("task.priorityLabel")} count={state.priority.length}>
+      <FilterMenu
+        name={t("task.priorityLabel")}
+        selected={[...PRIORITIES]
+          .reverse()
+          .filter((p) => state.priority.includes(p))
+          .map((p) => t(priorityName(p)))}
+      >
         {[...PRIORITIES].reverse().map((priority) => (
           <DropdownMenuCheckboxItem
             key={priority}
@@ -77,7 +86,10 @@ export function FilterBar({ project, state, onStateChange, viewOptions }: Filter
         ))}
       </FilterMenu>
 
-      <FilterMenu name={t("task.labels")} count={state.label.length}>
+      <FilterMenu
+        name={t("task.labels")}
+        selected={(labels.data ?? []).filter((l) => state.label.includes(l.id)).map((l) => l.name)}
+      >
         {(labels.data ?? []).length === 0 ? (
           <p className="px-2 py-1.5 text-sm text-fg-muted">{t("filters.noLabels")}</p>
         ) : (
@@ -93,11 +105,7 @@ export function FilterBar({ project, state, onStateChange, viewOptions }: Filter
         )}
       </FilterMenu>
 
-      <FilterMenu
-        name={t("task.dueDate")}
-        count={state.due ? 1 : 0}
-        value={state.due ? t(DUE_NAMES[state.due]) : undefined}
-      >
+      <FilterMenu name={t("task.dueDate")} selected={state.due ? [t(DUE_NAMES[state.due])] : []}>
         <DropdownMenuRadioGroup
           value={state.due ?? ANY_DUE}
           onValueChange={(value) =>
@@ -184,23 +192,30 @@ function PhoneFilters({ count, children }: { count: number; children: ReactNode 
   );
 }
 
+/**
+ * One filter's menu. Its button names what is chosen: "Priority: High", or the first choice and
+ * how many more, "Priority: Urgent +1" (S20-07).
+ */
 function FilterMenu({
   name,
-  count,
-  value,
+  selected,
   children,
 }: {
   name: string;
-  count: number;
-  /** Shown instead of a count for single-choice filters. */
-  value?: string;
+  /** The chosen options' names, in the menu's order. */
+  selected: string[];
   children: ReactNode;
 }) {
-  const summary = value ?? (count > 0 ? t("filters.selected", { count }) : undefined);
+  const [first] = selected;
+  const summary =
+    first === undefined
+      ? undefined
+      : selected.length === 1
+        ? first
+        : t("filters.firstAndMore", { first, count: selected.length - 1 });
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={summary ? `${name}: ${summary}` : name}
         className={cn(
           "inline-flex h-(--size-control-compact) items-center gap-1.5 rounded-control border px-2.5 text-sm",
           "transition-feedback hover:bg-surface-muted data-[state=open]:bg-surface-muted",
@@ -209,8 +224,7 @@ function FilterMenu({
             : "border-border-strong bg-surface text-fg-secondary",
         )}
       >
-        {name}
-        {summary ? <span aria-hidden>· {summary}</span> : null}
+        {summary ? t("filters.summary", { name, summary }) : name}
         <CaretDownIcon aria-hidden className="size-3 opacity-60" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-80">

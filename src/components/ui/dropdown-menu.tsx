@@ -35,7 +35,7 @@ export function DropdownMenuContent({
         collisionPadding={8}
         className={cn(
           "z-(--layer-popover) min-w-48 overflow-y-auto overscroll-contain rounded-card border border-border bg-surface-raised p-1 shadow-2",
-          "data-[state=closed]:animate-popover-out data-[state=open]:animate-popover-in",
+          "data-[state=closed]:pointer-events-none! data-[state=closed]:animate-popover-out data-[state=open]:animate-popover-in",
           className,
         )}
         {...props}
