@@ -2,6 +2,7 @@ import {
   ArrowRightIcon,
   CaretDownIcon,
   DeviceMobileIcon,
+  DownloadSimpleIcon,
   GithubLogoIcon,
   HardDrivesIcon,
   KanbanIcon,
@@ -12,6 +13,7 @@ import {
   ReceiptIcon,
   SquaresFourIcon,
   StorefrontIcon,
+  UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react";
 
@@ -214,6 +216,12 @@ const FEATURES: { icon: Icon; title: MessageKey; body: MessageKey }[] = [
     icon: SquaresFourIcon,
     title: "landing.featureTemplateTitle",
     body: "landing.featureTemplateBody",
+  },
+  { icon: UsersThreeIcon, title: "landing.featureTeamTitle", body: "landing.featureTeamBody" },
+  {
+    icon: DownloadSimpleIcon,
+    title: "landing.featureExportTitle",
+    body: "landing.featureExportBody",
   },
   {
     icon: DeviceMobileIcon,
