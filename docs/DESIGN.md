@@ -360,6 +360,8 @@ A one-page site published next to the demo on free static hosting (Demo gate), e
 
 ## 15. Which design skill to use when
 
+[design-skills-notes.md](design-skills-notes.md) explains what the skills agree on, where they disagree and which side this product takes, and has a checklist for UI changes.
+
 | Task | Skill |
 |---|---|
 | Checking real UI code (from M1 step 7 onward) | `web-design-guidelines` |
